@@ -1,12 +1,13 @@
 // Content script (ISOLATED world): playback speed keys and the second subtitle overlay.
 (() => {
-  const SECOND_LANG = 'ja'; // shortcut: fixed language until the M3 popup lets people choose one
   const CDN = /^https:\/\/[a-z0-9.-]+\.oca\.nflxvideo\.net\//;
   const {parseVtt, activeCues} = globalThis.CaptionGearVtt;
+  const Settings = globalThis.CaptionGearSettings;
   const CSS = `
     .wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif}
-    .sub{position:absolute;top:8%;left:5%;right:5%;text-align:center;color:#fff;font-size:3.6cqh;line-height:1.4;
+    .sub{position:absolute;top:8%;left:5%;right:5%;text-align:center;color:#fff;font-size:calc(3.6cqh * var(--scale, 1));line-height:1.4;
       text-shadow:0 0 .12em #000,0 0 .12em #000,.04em .04em .08em #000}
+    .sub.bottom{top:auto;bottom:4%}
     rt{font-size:.5em}
     .osd{position:absolute;top:4%;right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
       font-size:3cqh;opacity:0;transition:opacity .2s}
@@ -15,6 +16,28 @@
   const tracksByMovie = new Map();
   let movieId = null, loadedFor = null, gen = 0, cues = [], shown = null, visible = true;
   let host = null, box = null, osd = null, osdTimer = 0, video = null;
+  let settings = Settings.DEFAULTS, rateFor = null; // rateFor: movie whose default rate was applied
+
+  Settings.load().then(s => { apply(s); }, e => console.debug('caption-gear: settings', e));
+  browser.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue)); });
+
+  function apply(s) {
+    const old = settings.second;
+    settings = s;
+    styleBox();
+    if (JSON.stringify(old) !== JSON.stringify(s.second)) { loadedFor = null; gen++; cues = []; shown = null; if (movieId) load(); }
+  }
+
+  // Popup asks for the current movie's languages; only what the popup needs leaves this script.
+  browser.runtime.onMessage.addListener(msg => {
+    if (!msg || msg.type !== 'caption-gear:tracks') return;
+    const seen = new Set();
+    const tracks = (tracksByMovie.get(movieId) || [])
+      .filter(t => !t.forced && !t.none && t.urls.some(u => CDN.test(u)))
+      .filter(t => { const k = t.lang + (t.cc ? ':cc' : ''); return !seen.has(k) && seen.add(k); })
+      .map(t => ({lang: t.lang, cc: t.cc, label: t.label}));
+    return Promise.resolve({movieId, tracks});
+  });
 
   window.addEventListener('message', e => {
     const d = e.data;
@@ -47,7 +70,8 @@
     if (!host || !host.isConnected) attach();
     if (!video || !video.isConnected) findVideo();
     if (!video || !box) return;
-    const now = visible ? activeCues(cues, video.currentTime) : [];
+    if (rateFor !== movieId && video.readyState >= 1) { rateFor = movieId; video.playbackRate = settings.defaultRate; }
+    const now = visible ? activeCues(cues, video.currentTime - settings.offsetMs / 1000) : [];
     const key = now.map(c => c.start).join();
     if (key !== shown) { shown = key; render(now); }
   }
@@ -69,7 +93,14 @@
     wrap.append(box, osd);
     root.append(style, wrap);
     player.append(host);
+    styleBox();
     shown = null;
+  }
+
+  function styleBox() {
+    if (!box) return;
+    box.classList.toggle('bottom', settings.position === 'bottom');
+    box.style.setProperty('--scale', settings.fontScale / 100);
   }
 
   function findVideo() {
@@ -103,9 +134,9 @@
   async function load() {
     if (loadedFor === movieId) return;
     const tracks = tracksByMovie.get(movieId) || [];
-    const pick = tracks
-      .filter(t => t.lang === SECOND_LANG && !t.forced && !t.none && t.urls.some(u => CDN.test(u)))
-      .sort((a, b) => a.cc - b.cc)[0];
+    const want = settings.second;
+    if (!want) return;
+    const pick = tracks.find(t => t.lang === want.lang && t.cc === want.cc && !t.forced && !t.none && t.urls.some(u => CDN.test(u)));
     if (!pick) return; // a later manifest for this movie may still bring it
     loadedFor = movieId;
     const myGen = gen;

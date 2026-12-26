@@ -1,5 +1,5 @@
 # Minimal Marionette client, run inside the container: python3 mn.py <cmd> [arg]
-# cmds: shot <out.png> | url | go <url> | js <script> | chromejs <script>
+# cmds: shot <out.png> | chromeshot <out.png> (whole window) | url | go <url> | js <script> | chromejs <script>
 import base64, json, socket, sys
 
 s = socket.create_connection(("127.0.0.1", 2828))
@@ -30,7 +30,9 @@ def call(name, params=None):
 recv()  # hello
 call("WebDriver:NewSession", {"capabilities": {}})
 cmd = sys.argv[1]
-if cmd == "shot":
+if cmd in ("shot", "chromeshot"):
+    if cmd == "chromeshot":
+        call("Marionette:SetContext", {"value": "chrome"})
     png = call("WebDriver:TakeScreenshot", {"full": False})["value"]
     open(sys.argv[2], "wb").write(base64.b64decode(png))
 elif cmd == "url":

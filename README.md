@@ -3,7 +3,7 @@
 Netflix（Web 版）を Firefox で見るときに、再生速度を変え、2 本目の字幕を同時に出す拡張機能。
 仕様書: https://claude.ai/artifact/2YAnW5zZsVKBTYdtotz4XT
 
-## 使い方（v0.1 時点）
+## 使い方
 
 | キー | 動作 |
 | --- | --- |
@@ -11,7 +11,7 @@ Netflix（Web 版）を Firefox で見るときに、再生速度を変え、2 �
 | `R` | 1.0 倍に戻す |
 | `V` | 2 本目の字幕の表示・非表示 |
 
-1 本目は Netflix 本来の字幕（Netflix のメニューで選ぶ）。2 本目は日本語に固定（言語の選択は M3 で追加）。
+1 本目は Netflix 本来の字幕（Netflix のメニューで選ぶ）。2 本目の言語・位置・文字の大きさ・表示のずれ・既定の再生速度は、再生ページでツールバーのボタンから開くポップアップで選ぶ。2 本目の言語は次の動画でも引き継ぐ。
 
 ## 開発
 
@@ -19,3 +19,4 @@ Netflix（Web 版）を Firefox で見るときに、再生速度を変え、2 �
 - テスト: `node --test test/`
 - 検査: `npx web-ext lint --source-dir extension`
 - `tools/mn.py`: 検証用 Firefox（Marionette 有効）を操作する最小クライアント。コンテナ内で `python3 mn.py shot|url|go|js|jsf|click|key|install …`。
+- `tools/popup.py`: ポップアップをタブで開いて操作する（`chromejs` と同じく Firefox を `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` で起動しておく）。

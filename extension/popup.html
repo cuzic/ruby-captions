@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<h1>caption-gear</h1>
+<label for="second">2 本目の字幕</label>
+<select id="second"><option value="">オフ</option></select>
+<p id="note" role="status"></p>
+
+<fieldset>
+  <legend>2 本目の位置</legend>
+  <label><input type="radio" name="position" value="top"> 上</label>
+  <label><input type="radio" name="position" value="bottom"> 下</label>
+</fieldset>
+
+<label for="fontScale">文字の大きさ <output id="fontScaleOut"></output></label>
+<input id="fontScale" type="range" min="50" max="200" step="10">
+
+<label for="offsetMs">表示のずれ（ミリ秒、+ で遅く）</label>
+<input id="offsetMs" type="number" min="-2000" max="2000" step="100">
+
+<label for="defaultRate">既定の再生速度</label>
+<input id="defaultRate" type="number" min="0.25" max="3" step="0.05">
+
+<p class="keys">キー: <kbd>[</kbd> <kbd>]</kbd> 速度 ±0.1 / <kbd>R</kbd> 1.0 倍 / <kbd>V</kbd> 2 本目の表示切替</p>
+<script src="settings.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
