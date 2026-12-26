@@ -16,7 +16,8 @@
   const tracksByMovie = new Map();
   let movieId = null, loadedFor = null, gen = 0, cues = [], shown = null, visible = true;
   let host = null, box = null, osd = null, osdTimer = 0, video = null;
-  let settings = Settings.DEFAULTS, rateFor = null; // rateFor: movie whose default rate was applied
+  let settings = Settings.DEFAULTS, rateVideo = null; // rateVideo: element the default rate was set on
+  let failed = false; // every CDN URL of the current pick failed; shown in the popup
 
   Settings.load().then(s => { apply(s); }, e => console.debug('caption-gear: settings', e));
   browser.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue)); });
@@ -25,7 +26,7 @@
     const old = settings.second;
     settings = s;
     styleBox();
-    if (JSON.stringify(old) !== JSON.stringify(s.second)) { loadedFor = null; gen++; cues = []; shown = null; if (movieId) load(); }
+    if (JSON.stringify(old) !== JSON.stringify(s.second)) { reset(); if (movieId) load(); }
   }
 
   // Popup asks for the current movie's languages; only what the popup needs leaves this script.
@@ -33,16 +34,20 @@
     if (!msg || msg.type !== 'caption-gear:tracks') return;
     const seen = new Set();
     const tracks = (tracksByMovie.get(movieId) || [])
-      .filter(t => !t.forced && !t.none && t.urls.some(u => CDN.test(u)))
+      .filter(t => !t.forced && !t.none && t.urls.length)
       .filter(t => { const k = t.lang + (t.cc ? ':cc' : ''); return !seen.has(k) && seen.add(k); })
       .map(t => ({lang: t.lang, cc: t.cc, label: t.label}));
-    return Promise.resolve({movieId, tracks});
+    return Promise.resolve({movieId, tracks, failed});
   });
 
   window.addEventListener('message', e => {
     const d = e.data;
     if (e.source !== window || !d || d.source !== 'caption-gear-main' || d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
-    tracksByMovie.set(String(d.movieId), d.tracks);
+    // the page can post anything here: keep only well-typed fields
+    tracksByMovie.set(String(d.movieId), d.tracks.filter(t => t && typeof t === 'object').map(t => ({
+      lang: String(t.lang || ''), label: String(t.label || ''), cc: !!t.cc, forced: !!t.forced, none: !!t.none,
+      urls: Array.isArray(t.urls) ? t.urls.filter(u => typeof u === 'string' && CDN.test(u)) : [],
+    })));
     if (String(d.movieId) === movieId) load();
   });
 
@@ -65,12 +70,13 @@
     requestAnimationFrame(tick);
     const m = location.pathname.match(/^\/watch\/(\d+)/);
     const id = m ? m[1] : null;
-    if (id !== movieId) { movieId = id; loadedFor = null; gen++; cues = []; shown = null; if (id) load(); }
+    if (id !== movieId) { movieId = id; video = null; reset(); if (id) load(); }
     if (!id) return;
     if (!host || !host.isConnected) attach();
     if (!video || !video.isConnected) findVideo();
     if (!video || !box) return;
-    if (rateFor !== movieId && video.readyState >= 1) { rateFor = movieId; video.playbackRate = settings.defaultRate; }
+    // a new movie or a replaced <video> starts at 1.0, so set the default rate again
+    if (rateVideo !== video && video.readyState >= 1) { rateVideo = video; video.playbackRate = settings.defaultRate; }
     const now = visible ? activeCues(cues, video.currentTime - settings.offsetMs / 1000) : [];
     const key = now.map(c => c.start).join();
     if (key !== shown) { shown = key; render(now); }
@@ -79,7 +85,10 @@
   function attach() {
     const player = document.querySelector('[data-uia="player"]');
     if (!player) return;
+    // a previous copy of this script (before an extension update) leaves its overlay behind
+    for (const old of player.querySelectorAll(':scope > [data-caption-gear]')) old.remove();
     host = document.createElement('div');
+    host.dataset.captionGear = '';
     host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1';
     const root = host.attachShadow({mode: 'open'});
     const style = document.createElement('style');
@@ -105,8 +114,10 @@
 
   function findVideo() {
     video = document.querySelector('[data-uia="player"] video') || document.querySelector('video');
-    if (video) video.addEventListener('ratechange', () => showOsd(`${video.playbackRate}×`));
+    if (video) video.addEventListener('ratechange', onRate); // same function: re-adding is a no-op
   }
+
+  function onRate(e) { showOsd(`${e.target.playbackRate}×`); }
 
   function render(now) {
     box.replaceChildren(...now.flatMap(c => c.lines.map(line => {
@@ -131,16 +142,18 @@
     osdTimer = setTimeout(() => osd.classList.remove('on'), 1000);
   }
 
+  function reset() { loadedFor = null; gen++; cues = []; shown = null; failed = false; }
+
   async function load() {
     if (loadedFor === movieId) return;
     const tracks = tracksByMovie.get(movieId) || [];
     const want = settings.second;
     if (!want) return;
-    const pick = tracks.find(t => t.lang === want.lang && t.cc === want.cc && !t.forced && !t.none && t.urls.some(u => CDN.test(u)));
+    const pick = tracks.find(t => t.lang === want.lang && t.cc === want.cc && !t.forced && !t.none && t.urls.length);
     if (!pick) return; // a later manifest for this movie may still bring it
     loadedFor = movieId;
     const myGen = gen;
-    for (const url of pick.urls.filter(u => CDN.test(u))) {
+    for (const url of pick.urls) {
       try {
         const res = await fetch(url, {credentials: 'omit'});
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -148,13 +161,14 @@
         if (myGen !== gen) return;
         cues = parseVtt(text);
         shown = null;
+        failed = false;
         console.debug('caption-gear: second subtitle', pick.lang, pick.label, cues.length, 'cues');
         return;
       } catch (err) {
         console.debug('caption-gear: subtitle fetch failed, trying next CDN', err);
       }
     }
-    if (myGen === gen) loadedFor = null;
+    if (myGen === gen) { loadedFor = null; failed = true; }
   }
 
   requestAnimationFrame(tick);

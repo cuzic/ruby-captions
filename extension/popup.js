@@ -5,23 +5,26 @@
   const key = t => t.lang + (t.cc ? ':cc' : '');
 
   // Language list comes from the open Netflix tab (only it knows the current movie's tracks).
-  let info = null;
+  let info = null, tab = null;
   try {
-    const [tab] = await browser.tabs.query({active: true, currentWindow: true});
+    [tab] = await browser.tabs.query({active: true, currentWindow: true});
     info = await browser.tabs.sendMessage(tab.id, {type: 'caption-gear:tracks'});
-  } catch (e) { /* not a Netflix tab: no content script answers */ }
+  } catch (e) { /* not a Netflix tab, or a tab opened before the extension was installed */ }
 
   const sel = $('second');
   let missing = false; // remembered language absent from this movie: keep it unless the user picks another
   if (!info || !info.movieId) {
     sel.disabled = true;
-    $('note').textContent = 'Netflix の再生ページで開いてください';
+    // tab.url is visible because the content script's host permission covers Netflix
+    $('note').textContent = /^https:\/\/www\.netflix\.com\/watch\//.test(tab && tab.url || '')
+      ? 'ページを再読み込みしてください' : 'Netflix の再生ページで開いてください';
   } else {
-    if (!info.tracks.length) $('note').textContent = '字幕の一覧がまだ届いていません。再生が始まってから開き直してください';
+    if (!info.tracks.length) $('note').textContent = '字幕の一覧を取れていません。ページを再読み込みしてください';
+    else if (info.failed) $('note').textContent = '2 本目の字幕を取得できませんでした。ページを再読み込みしてください';
     for (const t of info.tracks.sort((a, b) => a.label.localeCompare(b.label))) sel.add(new Option((t.label || t.lang) + (t.cc ? ' (CC)' : ''), key(t)));
     if (s.second && !info.tracks.some(t => key(t) === key(s.second))) {
       missing = true;
-      $('note').textContent = `この動画には前回の言語（${s.second.lang}${s.second.cc ? ' CC' : ''}）がないので、2 本目はオフです`;
+      if (info.tracks.length) $('note').textContent = `この動画には前回の言語（${s.second.lang}${s.second.cc ? ' CC' : ''}）がないので、2 本目はオフです`;
     }
   }
   sel.value = s.second ? key(s.second) : '';

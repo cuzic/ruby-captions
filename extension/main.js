@@ -2,6 +2,7 @@
 // and hands the subtitle track list to content.js. Never changes what Netflix gets back.
 (() => {
   const VTT = 'webvtt-lssdh-ios8';
+  if (typeof module === 'object' && module.exports) { module.exports = {manifestTracks, VTT}; return; } // node tests
   const parse = JSON.parse;
   const stringify = JSON.stringify;
 
@@ -16,18 +17,22 @@
   JSON.parse = function (...args) {
     const result = parse.apply(this, args);
     try {
-      const m = result && result.result;
-      const tracks = m && (m.timedtexttracks || m.textTracks);
-      if (m && m.movieId && Array.isArray(tracks)) {
-        window.postMessage({source: 'caption-gear-main', type: 'tracks', movieId: String(m.movieId), tracks: tracks.map(summary)}, location.origin);
-      }
+      const found = manifestTracks(result);
+      if (found) window.postMessage({source: 'caption-gear-main', type: 'tracks', ...found}, location.origin);
     } catch (e) { console.debug('caption-gear: parse hook', e); }
     return result;
   };
 
+  // {movieId, tracks} when a parsed JSON value is a Netflix playback manifest, else null.
+  function manifestTracks(value) {
+    const m = value && value.result;
+    const tracks = m && (m.timedtexttracks || m.textTracks);
+    return m && m.movieId && Array.isArray(tracks) ? {movieId: String(m.movieId), tracks: tracks.map(summary)} : null;
+  }
+
   function summary(t) {
     const d = (t.ttDownloadables || t.downloadables || {})[VTT];
-    const urls = d ? (d.urls || []).map(u => u.url) : Object.values((d && d.downloadUrls) || {});
+    const urls = !d ? [] : d.urls ? d.urls.map(u => u && u.url) : Object.values(d.downloadUrls || {});
     return {
       id: String(t.new_track_id || t.id || t.trackId || ''),
       lang: String(t.language || t.bcp47 || ''),

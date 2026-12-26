@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "caption-gear",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Netflix の再生速度の変更と、2 本目の字幕の同時表示",
   "browser_specific_settings": {
     "gecko": {
