@@ -13,6 +13,13 @@ Netflix（Web 版）を Firefox で見るときに、再生速度を変え、2 �
 
 1 本目は Netflix 本来の字幕（Netflix のメニューで選ぶ）。2 本目の言語・位置・文字の大きさ・表示のずれ・既定の再生速度は、再生ページでツールバーのボタンから開くポップアップで選ぶ。2 本目の言語は次の動画でも引き継ぐ。
 
+## 自分の Firefox に入れる（AMO の非公開署名）
+
+1. https://addons.mozilla.org/developers/addon/api/key/ で API キーを発行する。
+2. `~/.config/caption-gear/amo.env` を作り（`chmod 600`）、`WEB_EXT_API_KEY=` と `WEB_EXT_API_SECRET=` の 2 行を書く。
+3. `scripts/sign.sh` を実行すると、署名済みの `dist/*.xpi` ができる。Firefox にドラッグ＆ドロップで入れる。
+4. 版を上げるときは `extension/manifest.json` の `version` を上げてから署名する（同じ版は再署名できない）。
+
 ## 開発
 
 - `extension/` が拡張機能そのもの。ビルドは無し。`about:debugging` →「一時的なアドオンを読み込む」で `extension/manifest.json` を選ぶ。

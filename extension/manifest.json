@@ -45,6 +45,11 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "caption-gear"
+    "default_title": "caption-gear",
+    "default_icon": "icons/icon.svg"
+  },
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
   }
 }
