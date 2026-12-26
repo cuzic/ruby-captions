@@ -1,0 +1,130 @@
+// Content script (ISOLATED world): playback speed keys and the second subtitle overlay.
+(() => {
+  const SECOND_LANG = 'ja'; // shortcut: fixed language until the M3 popup lets people choose one
+  const CDN = /^https:\/\/[a-z0-9.-]+\.oca\.nflxvideo\.net\//;
+  const {parseVtt, activeCues} = globalThis.CaptionGearVtt;
+  const CSS = `
+    .wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif}
+    .sub{position:absolute;top:8%;left:5%;right:5%;text-align:center;color:#fff;font-size:3.6cqh;line-height:1.4;
+      text-shadow:0 0 .12em #000,0 0 .12em #000,.04em .04em .08em #000}
+    rt{font-size:.5em}
+    .osd{position:absolute;top:4%;right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
+      font-size:3cqh;opacity:0;transition:opacity .2s}
+    .osd.on{opacity:1}`;
+
+  const tracksByMovie = new Map();
+  let movieId = null, loadedFor = null, gen = 0, cues = [], shown = null, visible = true;
+  let host = null, box = null, osd = null, osdTimer = 0, video = null;
+
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (e.source !== window || !d || d.source !== 'caption-gear-main' || d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
+    tracksByMovie.set(String(d.movieId), d.tracks);
+    if (String(d.movieId) === movieId) load();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey || !movieId || !video) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    let rate;
+    if (e.key === '[') rate = video.playbackRate - 0.1;
+    else if (e.key === ']') rate = video.playbackRate + 0.1;
+    else if (e.key === 'r' || e.key === 'R') rate = 1;
+    else if (e.key === 'v' || e.key === 'V') { visible = !visible; shown = null; showOsd(visible ? '2 本目の字幕: 表示' : '2 本目の字幕: 非表示'); }
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (rate !== undefined) video.playbackRate = Math.min(3, Math.max(0.25, Math.round(rate * 10) / 10));
+  }, true);
+
+  function tick() {
+    requestAnimationFrame(tick);
+    const m = location.pathname.match(/^\/watch\/(\d+)/);
+    const id = m ? m[1] : null;
+    if (id !== movieId) { movieId = id; loadedFor = null; gen++; cues = []; shown = null; if (id) load(); }
+    if (!id) return;
+    if (!host || !host.isConnected) attach();
+    if (!video || !video.isConnected) findVideo();
+    if (!video || !box) return;
+    const now = visible ? activeCues(cues, video.currentTime) : [];
+    const key = now.map(c => c.start).join();
+    if (key !== shown) { shown = key; render(now); }
+  }
+
+  function attach() {
+    const player = document.querySelector('[data-uia="player"]');
+    if (!player) return;
+    host = document.createElement('div');
+    host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1';
+    const root = host.attachShadow({mode: 'open'});
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    const wrap = document.createElement('div');
+    wrap.className = 'wrap';
+    box = document.createElement('div');
+    box.className = 'sub';
+    osd = document.createElement('div');
+    osd.className = 'osd';
+    wrap.append(box, osd);
+    root.append(style, wrap);
+    player.append(host);
+    shown = null;
+  }
+
+  function findVideo() {
+    video = document.querySelector('[data-uia="player"] video') || document.querySelector('video');
+    if (video) video.addEventListener('ratechange', () => showOsd(`${video.playbackRate}×`));
+  }
+
+  function render(now) {
+    box.replaceChildren(...now.flatMap(c => c.lines.map(line => {
+      const div = document.createElement('div');
+      for (const s of line) {
+        if (s.base === undefined) { div.append(s.text); continue; }
+        const ruby = document.createElement('ruby');
+        const rt = document.createElement('rt');
+        rt.textContent = s.rt;
+        ruby.append(s.base, rt);
+        div.append(ruby);
+      }
+      return div;
+    })));
+  }
+
+  function showOsd(text) {
+    if (!osd) return;
+    osd.textContent = text;
+    osd.classList.add('on');
+    clearTimeout(osdTimer);
+    osdTimer = setTimeout(() => osd.classList.remove('on'), 1000);
+  }
+
+  async function load() {
+    if (loadedFor === movieId) return;
+    const tracks = tracksByMovie.get(movieId) || [];
+    const pick = tracks
+      .filter(t => t.lang === SECOND_LANG && !t.forced && !t.none && t.urls.some(u => CDN.test(u)))
+      .sort((a, b) => a.cc - b.cc)[0];
+    if (!pick) return; // a later manifest for this movie may still bring it
+    loadedFor = movieId;
+    const myGen = gen;
+    for (const url of pick.urls.filter(u => CDN.test(u))) {
+      try {
+        const res = await fetch(url, {credentials: 'omit'});
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        if (myGen !== gen) return;
+        cues = parseVtt(text);
+        shown = null;
+        console.debug('caption-gear: second subtitle', pick.lang, pick.label, cues.length, 'cues');
+        return;
+      } catch (err) {
+        console.debug('caption-gear: subtitle fetch failed, trying next CDN', err);
+      }
+    }
+    if (myGen === gen) loadedFor = null;
+  }
+
+  requestAnimationFrame(tick);
+})();
