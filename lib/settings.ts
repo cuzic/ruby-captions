@@ -49,6 +49,3 @@ export function clean(raw: unknown): Settings {
 
 export const load = async () => clean((await chrome.storage.local.get('settings')).settings);
 export const save = (s: unknown) => chrome.storage.local.set({settings: clean(s)});
-
-// shortcut: content.js (still JS) reads these as globals; W5 turns it into modules that import them.
-Object.assign(globalThis, {RubyCaptionsSettings: {DEFAULTS, SKIPS, clean, load, save}});

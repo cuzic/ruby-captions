@@ -1,0 +1,83 @@
+// Where the second subtitle comes from: the tracks main.ts finds in Netflix's manifest, the CDN, or #rc-demo.
+import type {Second, Settings} from './settings';
+import {parseVtt, repeatCues, type Cue} from './vtt';
+
+export interface Track { lang: string; label: string; cc: boolean; forced: boolean; none: boolean; urls: string[] }
+const CDN = /^https:\/\/[a-z0-9.-]+\.oca\.nflxvideo\.net\//;
+const usable = (t: Track) => !t.forced && !t.none && t.urls.length > 0;
+
+export const tracksByMovie = new Map<string, Track[]>();
+let loadedFor: string | null = null, jaFor: string | null = null, gen = 0;
+export let failed = false; // every CDN URL of the current pick failed; shown in the popup
+
+// A new movie or another pick: answers still on their way are dropped.
+export function reset() { loadedFor = null; jaFor = null; gen++; failed = false; }
+
+// The page can post anything to the content script: keep only well-typed fields and CDN URLs.
+export const cleanTracks = (raw: unknown[]): Track[] => raw.filter((t): t is Record<string, unknown> => !!t && typeof t === 'object').map(t => ({
+  lang: String(t.lang || ''), label: String(t.label || ''), cc: !!t.cc, forced: !!t.forced, none: !!t.none,
+  urls: Array.isArray(t.urls) ? t.urls.filter((u): u is string => typeof u === 'string' && CDN.test(u)) : [],
+}));
+
+// What the popup lists: one entry per language and cc.
+export function popupTracks(movieId: string | null) {
+  const seen = new Set<string>();
+  return (tracksByMovie.get(movieId ?? '') || []).filter(usable)
+    .filter(t => { const k = t.lang + (t.cc ? ':cc' : ''); return !seen.has(k) && !!seen.add(k); })
+    .map(t => ({lang: t.lang, cc: t.cc, label: t.label}));
+}
+
+// The chosen second subtitle; null when there is none yet (a later manifest may bring it), it is loaded already, or it is stale.
+export async function loadSecond(movieId: string, want: Second | null, demo: boolean): Promise<Cue[] | null> {
+  if (loadedFor === movieId) return null;
+  if (demo) return loadDemo(movieId);
+  const pick = want && (tracksByMovie.get(movieId) || []).find(t => t.lang === want.lang && t.cc === want.cc && usable(t));
+  if (!pick) return null;
+  loadedFor = movieId;
+  const myGen = gen;
+  try {
+    const text = await fetchFirst(pick.urls);
+    if (myGen !== gen) return null;
+    failed = false;
+    const cues = parseVtt(text);
+    console.debug('ruby-captions: second subtitle', pick.lang, pick.label, cues.length, 'cues');
+    return cues;
+  } catch { if (myGen === gen) { loadedFor = null; failed = true; } return null; }
+}
+
+// settings.below 'pair': Netflix's Japanese subtitle, shown under each line below the video (not with #rc-demo)
+export async function loadJa(movieId: string | null, s: Settings, demo: boolean): Promise<Cue[] | null> {
+  if (s.below !== 'pair' || demo || !movieId || jaFor === movieId) return null;
+  const ja = (tracksByMovie.get(movieId) || []).filter(t => /^ja\b/.test(t.lang) && usable(t)).sort((a, b) => Number(a.cc) - Number(b.cc))[0];
+  if (!ja) return null; // a later manifest may bring it
+  jaFor = movieId;
+  const myGen = gen;
+  try {
+    const text = await fetchFirst(ja.urls);
+    return myGen === gen ? parseVtt(text) : null;
+  } catch { if (myGen === gen) jaFor = null; return null; }
+}
+
+// The first CDN URL that answers; throws when none does.
+async function fetchFirst(urls: string[]) {
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, {credentials: 'omit'});
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    } catch (err) {
+      console.debug('ruby-captions: subtitle fetch failed, trying next CDN', err);
+    }
+  }
+  throw new Error('no CDN answered');
+}
+
+// #rc-demo: the bundled English test subtitle instead of Netflix's, looped over 4 hours
+async function loadDemo(movieId: string) {
+  loadedFor = movieId;
+  const myGen = gen;
+  try {
+    const text = await (await fetch(chrome.runtime.getURL('demo.vtt'))).text();
+    return myGen === gen ? repeatCues(parseVtt(text), 40, 4 * 3600) : null;
+  } catch (err) { console.debug('ruby-captions: demo subtitle', err); if (myGen === gen) loadedFor = null; return null; }
+}

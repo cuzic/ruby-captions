@@ -18,7 +18,7 @@ let g: Gesture | null = null; // the gesture in progress
 let lastTap: {t: number; side: number; target: EventTarget; x: number; y: number} | null = null, tapTimer = 0, swallowClick = false;
 let cssBrightness = 1, sent = 0;
 const known: Partial<Record<Level, number>> = {}; // last level read or set, per kind: a swipe starts from it
-// shortcut: content.js (still JS) puts its OSD on a global; W6 moves it to a player module
+// shortcut: content.ts puts its OSD on a global; W6 moves it to a player module
 const osd = (text: string) => (globalThis as {RubyCaptionsOsd?: (t: string) => void}).RubyCaptionsOsd?.(text);
 let enabled = true;
 Settings.load().then(s => { enabled = s.gestures; }, () => {});

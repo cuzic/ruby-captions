@@ -1,0 +1,44 @@
+import {test} from 'vitest';
+import assert from 'node:assert/strict';
+import {parseHTML} from 'linkedom';
+import {parseCmudict} from 'en-kana';
+import {cueLines, skipRuby} from '../lib/render';
+import {DEFAULTS, type Settings} from '../lib/settings';
+import {parseVtt} from '../lib/vtt';
+
+Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
+const dict = parseCmudict('i AY1\nlove L AH1 V\nthe DH AH0\nsea S IY1\nhello HH AH0 L OW1\n');
+const cue = (text: string) => parseVtt(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${text}\n`)[0]!;
+const s = (over: Partial<Settings>) => ({...DEFAULTS, ...over});
+// [word, its kana] for each ruby of the first line
+const rubies = (divs: HTMLDivElement[]) => [...divs[0]!.querySelectorAll('ruby')].map(r => [r.firstChild!.textContent, r.querySelector('rt')!.textContent]);
+
+test('no kana: the VTT ruby as is', () => {
+  const d = cueLines(cue('<c><c>海</c><c>(うみ)</c></c>へ'), DEFAULTS, null);
+  assert.deepEqual(rubies(d), [['海', 'うみ']]);
+  assert.equal(d[0]!.textContent, '海うみへ');
+});
+
+test('kana on English words; sounds and unknown words stay plain', () => {
+  const d = cueLines(cue('[laughs] I love the sea, zork.'), s({skip: 0, prep: false}), {dict, ranks: null});
+  assert.deepEqual(rubies(d).map(([w]) => w), ['I', 'love', 'the', 'sea']);
+  assert.ok(rubies(d).every(([, k]) => k), 'every word has kana');
+  assert.match(d[0]!.textContent!, /^\[laughs\] I/);
+  assert.match(d[0]!.textContent!, /zork\.$/);
+});
+
+test('one div per line, words counted across lines', () => {
+  const d = cueLines(cue('hello\nthe sea'), s({skip: 0}), {dict, ranks: null});
+  assert.equal(d.length, 2);
+  assert.deepEqual(rubies(d.slice(1)).map(([w]) => w), ['the', 'sea']);
+});
+
+test('skip: weak words and basic words get an empty rt', () => {
+  const k = {dict, ranks: new Map([['sea', 300], ['love', 800]])};
+  const kana = (skip: number) => Object.fromEntries(rubies(cueLines(cue('I love the sea'), s({skip, link: false, prep: false}), k)).map(([w, r]) => [w, !!r]));
+  assert.deepEqual(kana(0), {I: true, love: true, the: true, sea: true});
+  assert.deepEqual(kana(1), {I: false, love: true, the: false, sea: true});
+  assert.deepEqual(kana(500), {I: false, love: true, the: false, sea: false});
+  assert.equal(skipRuby('Sea', 3, 1000, k.ranks), true);
+  assert.equal(skipRuby('sea', 3, 1, k.ranks), false);
+});

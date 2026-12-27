@@ -82,6 +82,3 @@ export function repeatCues(cues: Cue[], period: number, until: number): Cue[] {
 // Plain text of the cues overlapping `c` in time: the Japanese line under an English one.
 export const overlapText = (cues: Cue[], c: Pick<Cue, 'start' | 'end'>) => cues.filter(o => o.start < c.end && o.end > c.start)
   .map(o => o.lines.map(l => l.map(s => s.text ?? s.base).join('')).join(' ')).join(' ');
-
-// shortcut: content.js (still JS) reads these as a global; W5 turns it into modules that import them.
-Object.assign(globalThis, {RubyCaptionsVtt: {parseVtt, activeCues, repeatCues, overlapText}});

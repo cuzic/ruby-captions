@@ -1,8 +1,5 @@
-// Content script (ISOLATED world). Import order is load order: each file reads the globals of the ones before it.
-import '../lib/settings';
-import '../lib/vtt';
-import '../lib/kana';
-import '../lib/content.js';
+// Content script (ISOLATED world): the overlay and speed keys (content.ts), and touch gestures (gestures.ts).
+import {install} from '../lib/content';
 import '../lib/gestures';
 
-export default defineContentScript({matches: ['https://www.netflix.com/*'], runAt: 'document_start', main() {}});
+export default defineContentScript({matches: ['https://www.netflix.com/*'], runAt: 'document_start', main() { install(); }});

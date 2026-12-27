@@ -1,5 +1,5 @@
 // Runs in the page (MAIN world) at document_start: asks Netflix for WebVTT subtitles
-// and hands the subtitle track list to content.js. Never changes what Netflix gets back.
+// and hands the subtitle track list to content.ts. Never changes what Netflix gets back.
 export const VTT = 'webvtt-lssdh-ios8';
 
 // Netflix's own objects (its manifest JSON, its player API): shapes we do not own, read defensively.
@@ -8,7 +8,7 @@ declare const netflix: Untyped;
 
 export interface TrackSummary { id: string; lang: string; label: string; cc: boolean; forced: boolean; none: boolean; urls: string[] }
 
-// Installs the hooks; called by entrypoints/main.content.js (tests import only manifestTracks).
+// Installs the hooks; called by entrypoints/main.content.ts (tests import only manifestTracks).
 export function install() {
   const parse = JSON.parse;
   const stringify = JSON.stringify;

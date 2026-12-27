@@ -26,8 +26,8 @@ Chrome 111 以上（`world: "MAIN"` のコンテンツスクリプトを使う�
 
 ## 開発
 
-- ビルドは [WXT](https://wxt.dev)。`entrypoints/`（content script・ページ側の script・background・popup）と `lib/` がソースで、`pnpm build`（`wxt build`）で `dist/extension/` に組み立てる。manifest は `wxt.config.ts` から作り、version は `package.json` のもの。`lib/kana.js` が en-kana（`link:../kana-khmer/packages/en-kana`）を束ね、CMUdict（BSD 系ライセンス、`licenses/cmudict.txt`）、NGSL、フォント（`assets/fonts/`、OFL）も一緒に入る。
-- テスト: `pnpm test`（vitest）、`pnpm typecheck`（tsc、strict）、`pnpm e2e`（Playwright で拡張を偽の Netflix ページに読み込む）。content script の本体 `lib/content.js` だけはまだ JS。カナ表記そのもののテストは kana-khmer 側。
+- ビルドは [WXT](https://wxt.dev)。`entrypoints/`（content script・ページ側の script・background・popup）と `lib/` がソースで、`pnpm build`（`wxt build`）で `dist/extension/` に組み立てる。manifest は `wxt.config.ts` から作り、version は `package.json` のもの。`lib/kana.ts` が en-kana（`link:../kana-khmer/packages/en-kana`）を束ね、CMUdict（BSD 系ライセンス、`licenses/cmudict.txt`）、NGSL、フォント（`assets/fonts/`、OFL）も一緒に入る。
+- テスト: `pnpm test`（vitest）、`pnpm typecheck`（tsc、strict）、`pnpm e2e`（Playwright で拡張を偽の Netflix ページに読み込む）。カナ表記そのもののテストは kana-khmer 側。
 - `tools/chrome_lab.py`: 検証用 Chrome を拡張入りで起動する（Chrome 137 以降は `--load-extension` が効かないため、パイプ経由の `Extensions.loadUnpacked` を使う）。
 - `tools/reload.sh` / `tools/popup.sh <step.js> [arg]`: 拡張の再読み込み / ポップアップをタブで開いて Netflix のタブにつなぎ、手順スクリプトを実行する。
 - `tools/cdp.py`: 検証用 Chrome（`--remote-debugging-port=9222`）を操作する最小の CDP クライアント。コンテナ内で `python3 cdp.py tabs|url|go|js|jsf|shot|click|key|ext …`。
