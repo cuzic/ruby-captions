@@ -50,7 +50,7 @@
     .tr{display:none;position:absolute;left:4%;right:4%;top:calc(var(--vtop) + var(--vh) + 2cqh);bottom:17cqh;overflow:hidden;pointer-events:auto;
       color:#fff;font-size:calc(var(--vh) * .06 * var(--scale, 1));line-height:1.45;
       -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
-    @container (orientation: portrait) { .tr.on{display:block} } /* only the room under a portrait video */
+    @container (orientation: portrait) { .tr.on{display:block} .wrap.top>*{--vtop:0px} } /* only the room under a portrait video; .top: video pinned up */
     .tr .cue{padding:.3em .5em;border-radius:.4em;opacity:.5;transition:opacity .2s}
     .tr .cue.cur{opacity:1;background:rgba(255,255,255,.1)}
     .tr.k .cue{line-height:calc(1.4 + 1.1 * var(--kscale, 1))}
@@ -70,6 +70,7 @@
   const SKIP = [[0, '全部に付ける'], [1, '弱い語'], [500, '+基本 500'], [1000, '+基本 1000'], [2000, '+基本 2000']];
   const CHOICES = {edge: [['shadow', 'ぼかし'], ['stroke', 'くっきり']], subBg: [['none', 'なし'], ['kana', 'カナだけ'], ['line', '行ごと']],
     kanaColor: [['yellow', '黄'], ['white', '白'], ['cyan', '水色']]};
+  const pinTop = document.createElement('style'); // page-level: moves Netflix's own video, outside our shadow root
   let settings = Settings.DEFAULTS, rateVideo = null; // rateVideo: element the default rate was set on
   let failed = false; // every CDN URL of the current pick failed; shown in the popup
   let ranks = null; // basic word ranks (NGSL), for settings.skip
@@ -228,7 +229,7 @@
     for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'dblclick']) tr.addEventListener(t, e => e.stopPropagation());
     shade = document.createElement('div');
     shade.className = 'shade';
-    wrap.append(shade, box, osd, spd, panel, tr);
+    wrap.append(shade, box, tr, osd, spd, panel); // panel last: it covers the transcript
     root.append(style, wrap);
     player.append(host);
     styleBox();
@@ -244,6 +245,11 @@
     box.classList.toggle('out', settings.outside);
     shade.classList.toggle('bottom', settings.position === 'bottom');
     shade.classList.toggle('out', settings.outside);
+    // portrait with the transcript: pin Netflix's video to the top so the lines below get the rest of the screen
+    const top = settings.transcript && !settings.outside;
+    box.parentElement.classList.toggle('top', top);
+    pinTop.textContent = top ? '@media (orientation:portrait){[data-uia="video-canvas"]{bottom:auto!important;height:56.25vw!important}}' : '';
+    if (!pinTop.isConnected) document.head.append(pinTop);
     look(box);
     if (tr) look(tr);
   }
