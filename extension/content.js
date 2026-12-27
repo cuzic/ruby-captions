@@ -12,7 +12,7 @@
     rt{font-size:.5em}
     .sub.k{line-height:calc(1.4 + 1.1 * var(--kscale, 1))}
     .k ruby{ruby-align:center;margin:0 .12em}
-    .k rt{font-family:CaptionGearKana,CaptionGearMarks,sans-serif;font-size:calc(.55em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
+    .k rt{font-family:CaptionGearKana,sans-serif;font-size:calc(.55em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
     .k .l1{font-size:.7em;opacity:.7}.k .l3{font-size:1.12em;font-weight:700;color:#fff}
     .k .sq{display:inline-block;transform-origin:center}
     .k .t1{font-size:.85em;opacity:.8}.k .t3{font-weight:700}
@@ -211,8 +211,7 @@
     if (document.getElementById('caption-gear-fonts')) return;
     const st = document.createElement('style');
     st.id = 'caption-gear-fonts';
-    st.textContent = `@font-face{font-family:CaptionGearKana;src:url(${chrome.runtime.getURL('fonts/kana-multi.woff2')}) format("woff2")}
-      @font-face{font-family:CaptionGearMarks;src:url(${chrome.runtime.getURL('fonts/marks.woff2')}) format("woff2")}`;
+    st.textContent = `@font-face{font-family:CaptionGearKana;src:url(${chrome.runtime.getURL('fonts/kana-multi.woff2')}) format("woff2")}`;
     (document.head || document.documentElement).append(st);
   }
 
