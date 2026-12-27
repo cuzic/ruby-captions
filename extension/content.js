@@ -1,9 +1,9 @@
 // Content script (ISOLATED world): playback speed keys and the second subtitle overlay.
 (() => {
   const CDN = /^https:\/\/[a-z0-9.-]+\.oca\.nflxvideo\.net\//;
-  const {parseVtt, activeCues} = globalThis.CaptionGearVtt;
-  const Settings = globalThis.CaptionGearSettings;
-  const Kana = globalThis.CaptionGearKana;
+  const {parseVtt, activeCues} = globalThis.RubyCaptionsVtt;
+  const Settings = globalThis.RubyCaptionsSettings;
+  const Kana = globalThis.RubyCaptionsKana;
   const CSS = `
     .wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif}
     .sub,.osd,.spd,.panel,.tr,.shade{--vh:min(100cqh,56.25cqw);--vtop:calc((100cqh - var(--vh)) / 2)} /* the 16:9 video's height and top inside the player (portrait phones) */
@@ -13,7 +13,7 @@
     rt{font-size:.5em}
     .sub.k{line-height:calc(1.4 + 1.1 * var(--kscale, 1))}
     .k ruby{ruby-align:center;margin:0 .12em}
-    .k rt{font-family:CaptionGearKana,sans-serif;font-size:calc(.55em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
+    .k rt{font-family:RubyCaptionsKana,sans-serif;font-size:calc(.55em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
     .k .l1{font-size:.7em;opacity:.7}.k .l3{font-size:1.12em;font-weight:700;color:#fff}
     .k .sq{display:inline-block;transform-origin:center}
     /* legibility choices (settings edge / subBg / kanaColor / kanaBold / shade / outside) */
@@ -75,7 +75,7 @@
   // English second subtitle with kana on
   const kanaOn = () => settings.kana !== 'off' && !!settings.second && /^en\b/.test(settings.second.lang);
 
-  Settings.load().then(s => { apply(s); }, e => console.debug('caption-gear: settings', e));
+  Settings.load().then(s => { apply(s); }, e => console.debug('ruby-captions: settings', e));
   chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue)); });
 
   function apply(s) {
@@ -90,7 +90,7 @@
 
   // Popup asks for the current movie's languages; only what the popup needs leaves this script.
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (!msg || msg.type !== 'caption-gear:tracks') return;
+    if (!msg || msg.type !== 'ruby-captions:tracks') return;
     const seen = new Set();
     const tracks = (tracksByMovie.get(movieId) || [])
       .filter(t => !t.forced && !t.none && t.urls.length)
@@ -101,7 +101,7 @@
 
   window.addEventListener('message', e => {
     const d = e.data;
-    if (e.source !== window || !d || d.source !== 'caption-gear-main' || d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
+    if (e.source !== window || !d || d.source !== 'ruby-captions-main' || d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
     // the page can post anything here: keep only well-typed fields
     tracksByMovie.set(String(d.movieId), d.tracks.filter(t => t && typeof t === 'object').map(t => ({
       lang: String(t.lang || ''), label: String(t.label || ''), cc: !!t.cc, forced: !!t.forced, none: !!t.none,
@@ -167,9 +167,9 @@
     const player = document.querySelector('[data-uia="player"]');
     if (!player) return;
     // a previous copy of this script (before an extension update) leaves its overlay behind
-    for (const old of player.querySelectorAll(':scope > [data-caption-gear]')) old.remove();
+    for (const old of player.querySelectorAll(':scope > [data-ruby-captions]')) old.remove();
     host = document.createElement('div');
-    host.dataset.captionGear = '';
+    host.dataset.rubyCaptions = '';
     host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:10'; // above Netflix's controls: only our button and panel take touches
     const root = host.attachShadow({mode: 'open'});
     const style = document.createElement('style');
@@ -187,7 +187,7 @@
     panel.className = 'panel';
     const choice = key => CHOICES[key].map(([v, l]) => `<button data-c="${key}" data-v="${v}">${l}</button>`).join('');
     const toggle = (key, label) => `<button data-t="${key}" aria-pressed="false">${label}</button>`;
-    panel.innerHTML = `<div class="head"><b>caption-gear</b><button data-close>閉じる</button></div>
+    panel.innerHTML = `<div class="head"><b>ruby-captions</b><button data-close>閉じる</button></div>
       <h3 class="rate"></h3><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
       <input class="rate" type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">
       <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
@@ -221,7 +221,7 @@
     tr.className = 'tr';
     tr.addEventListener('pointerup', e => { // tap a line: jump to it
       const c = cues[Number(e.target.closest('.cue')?.dataset.i)];
-      if (c) window.postMessage({source: 'caption-gear-iso', type: 'seek', toMs: Math.round(c.start * 1000 + settings.offsetMs)}, location.origin);
+      if (c) window.postMessage({source: 'ruby-captions-iso', type: 'seek', toMs: Math.round(c.start * 1000 + settings.offsetMs)}, location.origin);
     });
     for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'dblclick']) tr.addEventListener(t, e => e.stopPropagation());
     shade = document.createElement('div');
@@ -263,7 +263,7 @@
   function onRate(e) { showOsd(`${e.target.playbackRate}×`); syncSpeed(); }
 
   // saved like the popup does; storage.onChanged then applies it here and in gestures.js
-  function change(part) { Settings.save({...settings, ...part}).catch(e => console.debug('caption-gear: save', e)); }
+  function change(part) { Settings.save({...settings, ...part}).catch(e => console.debug('ruby-captions: save', e)); }
 
   // Settings button (MX Player style): shows for a few seconds after the player is touched (or the mouse moves over it)
   function setRate(r) { if (video) video.playbackRate = Math.min(3, Math.max(0.25, Math.round(r * 100) / 100)); }
@@ -386,20 +386,20 @@
   function ensureDict() {
     if (!kanaOn() || dict) return;
     addFonts();
-    Kana.loadDict().then(d => { dict = d; shown = null; trKey = null; }, e => console.debug('caption-gear: dictionary', e));
-    Kana.loadRanks().then(r => { ranks = r; shown = null; trKey = null; }, e => console.debug('caption-gear: ngsl', e));
+    Kana.loadDict().then(d => { dict = d; shown = null; trKey = null; }, e => console.debug('ruby-captions: dictionary', e));
+    Kana.loadRanks().then(r => { ranks = r; shown = null; trKey = null; }, e => console.debug('ruby-captions: ngsl', e));
   }
 
   // @font-face is ignored inside a shadow root, so the fonts are declared on the page.
   function addFonts() {
-    if (document.getElementById('caption-gear-fonts')) return;
+    if (document.getElementById('ruby-captions-fonts')) return;
     const st = document.createElement('style');
-    st.id = 'caption-gear-fonts';
-    st.textContent = `@font-face{font-family:CaptionGearKana;src:url(${chrome.runtime.getURL('fonts/kana-multi.woff2')}) format("woff2")}`;
+    st.id = 'ruby-captions-fonts';
+    st.textContent = `@font-face{font-family:RubyCaptionsKana;src:url(${chrome.runtime.getURL('fonts/kana-multi.woff2')}) format("woff2")}`;
     (document.head || document.documentElement).append(st);
   }
 
-  globalThis.CaptionGearOsd = showOsd; // gestures.js shows its levels here
+  globalThis.RubyCaptionsOsd = showOsd; // gestures.js shows its levels here
 
   function showOsd(text) {
     if (!osd) return;
@@ -430,10 +430,10 @@
         ensureDict();
         shown = null;
         failed = false;
-        console.debug('caption-gear: second subtitle', pick.lang, pick.label, cues.length, 'cues');
+        console.debug('ruby-captions: second subtitle', pick.lang, pick.label, cues.length, 'cues');
         return;
       } catch (err) {
-        console.debug('caption-gear: subtitle fetch failed, trying next CDN', err);
+        console.debug('ruby-captions: subtitle fetch failed, trying next CDN', err);
       }
     }
     if (myGen === gen) { loadedFor = null; failed = true; }

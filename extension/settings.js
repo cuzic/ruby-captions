@@ -42,5 +42,5 @@
 
   const api = {DEFAULTS, SKIPS, clean, load, save};
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else globalThis.CaptionGearSettings = api;
+  else globalThis.RubyCaptionsSettings = api;
 })();

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "caption-gear",
+  "name": "Ruby Captions",
   "version": "0.4.0",
   "description": "Netflix の再生速度の変更と、2 本目の字幕の同時表示",
   "content_scripts": [
@@ -33,7 +33,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "caption-gear",
+    "default_title": "Ruby Captions",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"

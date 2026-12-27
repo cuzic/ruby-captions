@@ -1,4 +1,4 @@
-# caption-gear
+# Ruby Captions（旧 caption-gear）
 
 Netflix（Web 版）を Chrome で見るときに、再生速度を変え、2 本目の字幕を同時に出す拡張機能。
 仕様書: https://claude.ai/artifact/2YAnW5zZsVKBTYdtotz4XT
@@ -20,7 +20,7 @@ Netflix（Web 版）を Chrome で見るときに、再生速度を変え、2 �
 1. `chrome://extensions` を開き、右上の「デベロッパー モード」をオンにする。
 2. このフォルダで `pnpm install` と `pnpm build` を実行する（kana-khmer を `../kana-khmer` に置いておく）。
 3. 「パッケージ化されていない拡張機能を読み込む」で `dist/extension/` フォルダを選ぶ。
-4. コードを更新したら `pnpm build` し直し、同じ画面で caption-gear の再読み込みボタンを押し、Netflix のタブも再読み込みする。
+4. コードを更新したら `pnpm build` し直し、同じ画面で Ruby Captions の再読み込みボタンを押し、Netflix のタブも再読み込みする。
 
 Chrome 111 以上（`world: "MAIN"` のコンテンツスクリプトを使うため）。
 

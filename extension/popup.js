@@ -1,5 +1,5 @@
 (async () => {
-  const S = globalThis.CaptionGearSettings;
+  const S = globalThis.RubyCaptionsSettings;
   const $ = id => document.getElementById(id);
   let s = await S.load();
   const key = t => t.lang + (t.cc ? ':cc' : '');
@@ -10,7 +10,7 @@
     // Saya (Android Chrome shell) has no toolbar and opens the popup as a tab, naming the page's tab in ?tab=
     const asked = Number(new URLSearchParams(location.search).get('tab'));
     tab = asked ? await chrome.tabs.get(asked) : (await chrome.tabs.query({active: true, currentWindow: true}))[0];
-    info = await chrome.tabs.sendMessage(tab.id, {type: 'caption-gear:tracks'});
+    info = await chrome.tabs.sendMessage(tab.id, {type: 'ruby-captions:tracks'});
   } catch (e) { /* not a Netflix tab, or a tab opened before the extension was installed */ }
 
   const sel = $('second');

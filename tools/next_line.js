@@ -1,6 +1,6 @@
 // Plays until the overlay shows a line with at least arguments[0] kana words, then pauses.
 const v = document.querySelector('video');
-const s = document.querySelector('[data-caption-gear]').shadowRoot.querySelector('.sub');
+const s = document.querySelector('[data-ruby-captions]').shadowRoot.querySelector('.sub');
 const min = Number(arguments[0] || 4);
 v.play();
 for (let i = 0; i < 240; i++) {

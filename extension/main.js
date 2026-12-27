@@ -10,29 +10,29 @@
     try {
       const profiles = value && value.params && value.params.profiles;
       if (Array.isArray(profiles) && !profiles.includes(VTT)) profiles.push(VTT);
-    } catch (e) { console.debug('caption-gear: stringify hook', e); }
+    } catch (e) { console.debug('ruby-captions: stringify hook', e); }
     return stringify.call(this, value, ...rest);
   };
 
   // content scripts ask for seeks here: Netflix's player API lives in the page
   window.addEventListener('message', e => {
     const d = e.data;
-    if (e.source !== window || !d || d.source !== 'caption-gear-iso' || d.type !== 'seek' || !(Number.isFinite(d.deltaMs) || Number.isFinite(d.toMs))) return;
+    if (e.source !== window || !d || d.source !== 'ruby-captions-iso' || d.type !== 'seek' || !(Number.isFinite(d.deltaMs) || Number.isFinite(d.toMs))) return;
     try {
       const vp = netflix.appContext.state.playerApp.getAPI().videoPlayer;
       const ids = vp.getAllPlayerSessionIds();
       const p = vp.getVideoPlayerBySessionId(ids.find(s => s.includes('watch')) || ids[0]);
       const to = Number.isFinite(d.toMs) ? d.toMs : p.getCurrentTime() + d.deltaMs; // toMs: a transcript line; deltaMs: gestures
       p.seek(Math.max(0, Math.min(p.getDuration(), to)));
-    } catch (err) { console.debug('caption-gear: seek', err); }
+    } catch (err) { console.debug('ruby-captions: seek', err); }
   });
 
   JSON.parse = function (...args) {
     const result = parse.apply(this, args);
     try {
       const found = manifestTracks(result);
-      if (found) window.postMessage({source: 'caption-gear-main', type: 'tracks', ...found}, location.origin);
-    } catch (e) { console.debug('caption-gear: parse hook', e); }
+      if (found) window.postMessage({source: 'ruby-captions-main', type: 'tracks', ...found}, location.origin);
+    } catch (e) { console.debug('ruby-captions: parse hook', e); }
     return result;
   };
 

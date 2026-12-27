@@ -13,5 +13,5 @@ while time.time() < end:
     if m.get("method") == "Runtime.consoleAPICalled":
         a = m["params"]["args"]
         txt = " ".join(str(x.get("value", x.get("description", ""))) for x in a)
-        if "cgdbg" in txt or "caption-gear" in txt: print(txt)
+        if "cgdbg" in txt or "ruby-captions" in txt: print(txt)
 p.wait()

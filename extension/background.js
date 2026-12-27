@@ -4,7 +4,7 @@ const SAYA_BRIDGE = 'oogkekedolpdokkkpfhihcdgokpkcjbg'; // fixed by Saya's signi
 const OPS = new Set(['saya.hello', 'display.brightness', 'audio.volume']);
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || msg.type !== 'caption-gear:saya' || sender.id !== chrome.runtime.id || !OPS.has(msg.op)) return;
+  if (!msg || msg.type !== 'ruby-captions:saya' || sender.id !== chrome.runtime.id || !OPS.has(msg.op)) return;
   chrome.runtime.sendMessage(SAYA_BRIDGE, {op: msg.op, args: msg.args || {}})
     .then(sendResponse, e => sendResponse({ok: false, error: String(e && e.message || e)})); // no bridge: plain Chrome
   return true;

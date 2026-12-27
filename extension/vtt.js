@@ -70,5 +70,5 @@
 
   const api = {parseVtt, activeCues};
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else globalThis.CaptionGearVtt = api;
+  else globalThis.RubyCaptionsVtt = api;
 })();

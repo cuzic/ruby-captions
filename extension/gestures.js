@@ -11,8 +11,8 @@
   let lastTap = null, tapTimer = 0, swallowClick = false;
   let cssBrightness = 1, sent = 0;
   const known = {}; // last level read or set, per kind: a swipe starts from it
-  const osd = text => globalThis.CaptionGearOsd?.(text);
-  const Settings = globalThis.CaptionGearSettings;
+  const osd = text => globalThis.RubyCaptionsOsd?.(text);
+  const Settings = globalThis.RubyCaptionsSettings;
   let enabled = true;
   Settings.load().then(s => { enabled = s.gestures; }, () => {});
   chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) enabled = Settings.clean(ch.settings.newValue).gestures; });
@@ -21,7 +21,7 @@
   const pct = v => `${Math.round(v * 100)}%`;
   const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
-  const bridge = (op, args) => chrome.runtime.sendMessage({type: 'caption-gear:saya', op, args})
+  const bridge = (op, args) => chrome.runtime.sendMessage({type: 'ruby-captions:saya', op, args})
     .then(r => (r && r.ok ? r.result : Promise.reject(new Error(r ? r.error : 'no answer'))));
   bridge('saya.hello').then(r => { saya = r && r.saya ? r : false; }, () => { saya = false; });
   const can = cap => saya && Array.isArray(saya.caps) && saya.caps.includes(cap);
@@ -59,15 +59,15 @@
     const {op, value} = pending;
     pending = null;
     sent = Date.now();
-    bridge(op, {value}).catch(e => console.debug('caption-gear: bridge', op, e));
+    bridge(op, {value}).catch(e => console.debug('ruby-captions: bridge', op, e));
   }
 
   // Netflix seeks through its own player API (setting currentTime breaks playback): main.js does it in the page
-  const seekBy = s => window.postMessage({source: 'caption-gear-iso', type: 'seek', deltaMs: Math.round(s * 1000)}, location.origin);
+  const seekBy = s => window.postMessage({source: 'ruby-captions-iso', type: 'seek', deltaMs: Math.round(s * 1000)}, location.origin);
   const fmt = s => `${s < 0 ? '−' : '+'}${Math.abs(Math.round(s))} 秒`;
 
   // our speed button and panel live in the overlay host: touches there are not gestures
-  const inPlayer = e => e.pointerType === 'touch' && location.pathname.startsWith('/watch/') && player()?.contains(e.target) && !e.target.closest?.('[data-caption-gear]');
+  const inPlayer = e => e.pointerType === 'touch' && location.pathname.startsWith('/watch/') && player()?.contains(e.target) && !e.target.closest?.('[data-ruby-captions]');
 
   window.addEventListener('pointerdown', e => {
     if (!enabled || !inPlayer(e) || g) return;
