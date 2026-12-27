@@ -1,12 +1,13 @@
 // Content script (ISOLATED world): MX Player style touch gestures on the Netflix player. Touch only; mouse is untouched.
 //   left half, vertical swipe: brightness   right half, vertical swipe: volume
 //   horizontal swipe: seek (up to ±90 s across the width)   double tap on the left/right third: ±10 s
-//   long press: 2× while held
+//   long press: 2× while held   two fingers: pinch to zoom the video, move together to pan it (zoomed)
 // Inside Saya (Android shell) brightness and volume are the device's, through the Saya bridge; elsewhere they are the
 // video's own (a CSS filter and video.volume).
 import {SAYA, type SayaReply, type SayaRequest} from './messages';
 import {osd, seek} from './player';
 import * as Settings from './settings';
+import {NONE, pinchMove, pinchStart, type Pinch, type Zoom} from './zoom';
 
 type Level = 'brightness' | 'volume';
 interface Gesture {
@@ -19,6 +20,11 @@ let saya: false | null | {saya?: boolean; caps?: string[]} = null; // null: not 
 let g: Gesture | null = null; // the gesture in progress
 let lastTap: {t: number; side: number; target: EventTarget; x: number; y: number} | null = null, tapTimer = 0, swallowClick = false;
 let cssBrightness = 1, sent = 0;
+const pts = new Map<number, {x: number; y: number}>(); // the touches down on the player
+let pinch: Pinch | null = null, zoom: Zoom = NONE, zoomed: Element | null = null; // zoomed: the video-canvas the zoom is on
+// Netflix centers the <video> with its own transform, so the zoom goes on the boxes around it, through a variable on video-canvas
+const zoomCss = Object.assign(document.createElement('style'), {
+  textContent: '[data-uia="video-canvas"]>div>div{transform:var(--rc-zoom,none)!important;transform-origin:0 0!important}'});
 const known: Partial<Record<Level, number>> = {}; // last level read or set, per kind: a swipe starts from it
 let enabled = true;
 Settings.load().then(s => { enabled = s.gestures; }, () => {});
@@ -75,8 +81,31 @@ const fmt = (s: number) => `${s < 0 ? '−' : '+'}${Math.abs(Math.round(s))} 秒
 // our speed button and panel live in the overlay host: touches there are not gestures
 const inPlayer = (e: PointerEvent) => e.pointerType === 'touch' && location.pathname.startsWith('/watch/') && !!player()?.contains(e.target as Node) && !(e.target as Element).closest?.('[data-ruby-captions]');
 
+const canvas = () => document.querySelector<HTMLElement>('[data-uia="video-canvas"]');
+const two = () => [...pts.values()] as [{x: number; y: number}, {x: number; y: number}];
+function setZoom(z: Zoom) {
+  zoom = z;
+  if (!zoomCss.isConnected) document.head.append(zoomCss);
+  canvas()?.style.setProperty('--rc-zoom', z === NONE ? 'none' : `translate(${z.x}px,${z.y}px) scale(${z.s})`);
+}
+
 window.addEventListener('pointerdown', e => {
-  if (!enabled || !inPlayer(e) || g) return;
+  if (!enabled || !inPlayer(e)) return;
+  pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (pts.size === 2) { // a second finger: whatever the first one started becomes a pinch
+    if (g) {
+      clearTimeout(g.timer);
+      if (g.kind === 'fast') { const v = video(); if (v) v.playbackRate = g.rate; }
+      g = null;
+    }
+    const c = canvas();
+    if (!c) return;
+    if (zoomed !== c) { zoomed = c; zoom = NONE; } // a new video: the old zoom went with the old element
+    pinch = pinchStart(zoom, c.getBoundingClientRect(), ...two());
+    swallowClick = true;
+    return;
+  }
+  if (g || pts.size > 2) return;
   swallowClick = false;
   player()!.style.touchAction = 'none'; // keep Chrome from turning the swipe into a scroll or a pinch
   const r = player()!.getBoundingClientRect();
@@ -94,6 +123,13 @@ window.addEventListener('pointerdown', e => {
 }, true);
 
 window.addEventListener('pointermove', e => {
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (pinch && pts.size === 2) {
+    e.preventDefault();
+    const c = canvas();
+    if (c) { setZoom(pinchMove(pinch, c.getBoundingClientRect(), ...two())); osd(zoom === NONE ? '拡大なし' : `拡大 ${Math.round(zoom.s * 100)}%`); }
+    return;
+  }
   if (!g || e.pointerId !== g.id) return;
   const dx = e.clientX - g.x, dy = e.clientY - g.y;
   if (!g.kind) {
@@ -116,6 +152,8 @@ window.addEventListener('pointermove', e => {
 }, {capture: true, passive: false});
 
 const end = (e: PointerEvent) => {
+  pts.delete(e.pointerId);
+  if (pinch) { if (pts.size < 2) { pinch = null; swallowClick = true; } return; }
   if (!g || e.pointerId !== g.id) return;
   clearTimeout(g.timer);
   const done = g;

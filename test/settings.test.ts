@@ -54,3 +54,10 @@ test('below takes only lines, pair or big', () => {
   assert.equal(clean({below: 'big'}).below, 'big');
   assert.equal(clean({below: 'huge'}).below, 'lines');
 });
+
+test('side takes only right, left or off', () => {
+  assert.equal(clean({}).side, 'right');
+  assert.equal(clean({side: 'left'}).side, 'left');
+  assert.equal(clean({side: 'off'}).side, 'off');
+  assert.equal(clean({side: 'up'}).side, 'right');
+});

@@ -17,6 +17,7 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
     <h3>カナを付けない語</h3><div class="row">${choice('skip')}</div>
     <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
     <h3>下の欄</h3><div class="row">${choice('below')}</div>
+    <h3>横長の画面で前後の字幕</h3><div class="row">${choice('side')}</div>
     <h3 class="rate"></h3><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
     <input class="rate" type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">
     <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>

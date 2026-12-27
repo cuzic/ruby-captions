@@ -47,9 +47,15 @@ export function styleBox({box, shade, tr}: Ui, s: Settings) {
   shade.classList.toggle('bottom', s.position === 'bottom');
   shade.classList.toggle('out', s.outside);
   // portrait with the transcript: pin Netflix's video to the top so the lines below get the rest of the screen
-  const top = s.transcript && !s.outside;
-  box.parentElement!.classList.toggle('top', top);
-  pinTop.textContent = top ? '@media (orientation:portrait){[data-uia="video-canvas"]{bottom:auto!important;height:56.25vw!important}}' : '';
+  const top = s.transcript && !s.outside, side = s.transcript && s.side !== 'off' ? s.side : null;
+  const wrap = box.parentElement!;
+  wrap.classList.toggle('top', top);
+  // wide landscape (over 21:10, as phones are): the video to one side, the lines around now in the room left over.
+  // Netflix's video-canvas has left:0 and width:100% (no right): narrowing it keeps it on the left
+  wrap.classList.toggle('side-right', side === 'right');
+  wrap.classList.toggle('side-left', side === 'left');
+  pinTop.textContent = (top ? '@media (orientation:portrait){[data-uia="video-canvas"]{bottom:auto!important;height:56.25vw!important}}' : '') +
+    (side ? `@media (min-aspect-ratio:21/10){[data-uia="video-canvas"]{${side === 'right' ? '' : 'left:auto!important;right:0!important;'}width:calc(100vh * 16 / 9)!important}}` : '');
   if (!pinTop.isConnected) document.head.append(pinTop);
   look(box, s, true);
   look(tr, s, false);

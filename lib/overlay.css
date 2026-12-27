@@ -46,6 +46,15 @@ rt{font-size:.5em}
   color:#fff;font-size:calc(var(--vh) * .06 * var(--scale, 1));line-height:1.45;
   -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 @container (orientation: portrait) { .tr.on{display:block} .wrap.top>*{--vtop:0px} .wrap.top>.sub{display:none} } /* only the room under a portrait video; .top: video pinned up, and the lines below already show the current one (outside keeps .sub above the video) */
+/* side-right / side-left: the video pinned to one side of a wide landscape player (overlay.ts), the lines beside it */
+@container (min-aspect-ratio: 21/10) {
+  .wrap:is(.side-right,.side-left)>*{--vw:calc(100cqh * 16 / 9)}
+  .wrap:is(.side-right,.side-left)>:is(.sub,.shade){display:none} /* the lines beside already show the current one */
+  .wrap:is(.side-right,.side-left)>.tr.on{display:block;top:4cqh;bottom:4cqh;font-size:calc(100cqh * .042 * var(--scale, 1));-webkit-mask-image:none;mask-image:none}
+  .wrap.side-right>.tr{left:calc(var(--vw) + 2cqh);right:2cqh}
+  .wrap.side-left>.tr{left:2cqh;right:calc(var(--vw) + 2cqh)}
+  .wrap.side-right>:is(.osd,.spd){right:calc(100cqw - var(--vw) + 3cqh)}
+}
 .tr .cue{padding:.3em .5em;border-radius:.4em;opacity:.5;transition:opacity .2s}
 .tr .cue.cur{opacity:1;background:rgba(255,255,255,.1)}
 .tr.big .cue{font-size:1.5em;opacity:1}
