@@ -31,3 +31,11 @@ test('second subtitle keeps only lang and cc', () => {
   assert.equal(clean({position: 'left'}).position, 'top');
   assert.equal(clean({position: 'bottom'}).position, 'bottom');
 });
+
+test('legibility choices fall back to defaults', () => {
+  const d = clean({});
+  assert.deepEqual([d.edge, d.subBg, d.kanaColor, d.kanaBold, d.shade, d.outside], ['stroke', 'none', 'yellow', false, false, false]);
+  const s = clean({edge: 'shadow', subBg: 'line', kanaColor: 'cyan', kanaBold: true, shade: 1, outside: true});
+  assert.deepEqual([s.edge, s.subBg, s.kanaColor, s.kanaBold, s.shade, s.outside], ['shadow', 'line', 'cyan', true, false, true]);
+  assert.equal(clean({subBg: '<b>'}).subBg, 'none');
+});

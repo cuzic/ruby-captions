@@ -6,7 +6,7 @@
   const Kana = globalThis.CaptionGearKana;
   const CSS = `
     .wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif}
-    .sub,.osd,.spd,.panel,.tr{--vh:min(100cqh,56.25cqw);--vtop:calc((100cqh - var(--vh)) / 2)} /* the 16:9 video's height and top inside the player (portrait phones) */
+    .sub,.osd,.spd,.panel,.tr,.shade{--vh:min(100cqh,56.25cqw);--vtop:calc((100cqh - var(--vh)) / 2)} /* the 16:9 video's height and top inside the player (portrait phones) */
     .sub{position:absolute;top:calc(var(--vtop) + var(--vh) * .08);left:5%;right:5%;text-align:center;color:#fff;font-size:calc(var(--vh) * .036 * var(--scale, 1));line-height:1.4;
       text-shadow:0 0 .12em #000,0 0 .12em #000,.04em .04em .08em #000}
     .sub.bottom{top:auto;bottom:calc(var(--vtop) + var(--vh) * .04)}
@@ -16,6 +16,21 @@
     .k rt{font-family:CaptionGearKana,sans-serif;font-size:calc(.55em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
     .k .l1{font-size:.7em;opacity:.7}.k .l3{font-size:1.12em;font-weight:700;color:#fff}
     .k .sq{display:inline-block;transform-origin:center}
+    /* legibility choices (settings edge / subBg / kanaColor / kanaBold / shade / outside) */
+    .stroke{text-shadow:none;-webkit-text-stroke:.12em #000;paint-order:stroke fill}
+    .stroke rt{-webkit-text-stroke:max(3px, .22em) #000}
+    .stroke.k .l1,.stroke.k .t1{opacity:1} /* opacity would fade the outline too; size alone marks the weak syllables */
+    .bgline>div{width:fit-content;margin:0 auto;padding:0 .35em;border-radius:.25em;background:rgba(0,0,0,.6)}
+    .bgkana.k rt{padding:0 .15em;border-radius:.25em;background:rgba(0,0,0,.65)}
+    .kc-white.k rt{color:#fff}.kc-cyan.k rt{color:#9ff3ff}
+    .kbold.k rt{font-weight:700}
+    .shade{position:absolute;left:0;right:0;top:var(--vtop);height:calc(var(--vh) * .4);background:linear-gradient(rgba(0,0,0,.65),transparent);opacity:0;transition:opacity .3s}
+    .shade.bottom{top:auto;bottom:var(--vtop);background:linear-gradient(transparent,rgba(0,0,0,.65))}
+    .shade.on{opacity:1}
+    @container (orientation: portrait) {
+      .sub.out{top:auto;bottom:calc(100cqh - var(--vtop) + 1.5cqh)} /* in the black band above the video */
+      .shade.out{display:none}
+    }
     .k .t1{font-size:.85em;opacity:.8}.k .t3{font-weight:700}
     .k.flat .l1,.k.flat .l3,.k.flat .t1,.k.flat .t3{font-size:1em;opacity:1;font-weight:400;color:inherit}
     .k .prep{display:inline-block;margin-right:.12em;padding:0 .1em;font-size:.75em;line-height:1.1;color:#8fd3ff;outline:1px dashed #8fd3ff;outline-offset:1px;border-radius:3px}
@@ -47,9 +62,11 @@
 
   const tracksByMovie = new Map();
   let movieId = null, loadedFor = null, gen = 0, cues = [], shown = null, visible = true;
-  let host = null, box = null, osd = null, osdTimer = 0, video = null, spd = null, panel = null, spdTimer = 0, tr = null, trKey = null;
+  let host = null, box = null, osd = null, osdTimer = 0, video = null, spd = null, panel = null, spdTimer = 0, tr = null, trKey = null, shade = null;
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
   const KANA = [['full', '詳細'], ['lite', 'ライト'], ['off', 'なし']];
+  const CHOICES = {edge: [['shadow', 'ぼかし'], ['stroke', 'くっきり']], subBg: [['none', 'なし'], ['kana', 'カナだけ'], ['line', '行ごと']],
+    kanaColor: [['yellow', '黄'], ['white', '白'], ['cyan', '水色']]};
   let settings = Settings.DEFAULTS, rateVideo = null; // rateVideo: element the default rate was set on
   let failed = false; // every CDN URL of the current pick failed; shown in the popup
   let dict = null; // CMUdict for katakana ruby, loaded once an English second subtitle is shown
@@ -134,6 +151,7 @@
     tr.classList.toggle('flat', !settings.rhythm);
     tr.style.setProperty('--scale', settings.fontScale / 100);
     tr.style.setProperty('--kscale', settings.kanaScale / 100);
+    look(tr);
     tr.replaceChildren(...cues.slice(Math.max(0, i - 1), i + 16).map((c, j) => {
       const div = document.createElement('div');
       div.className = now.includes(c) ? 'cue cur' : 'cue';
@@ -165,6 +183,7 @@
     spd.setAttribute('aria-label', '画面の設定');
     panel = document.createElement('div');
     panel.className = 'panel';
+    const choice = key => CHOICES[key].map(([v, l]) => `<button data-c="${key}" data-v="${v}">${l}</button>`).join('');
     const toggle = (key, label) => `<button data-t="${key}" aria-pressed="false">${label}</button>`;
     panel.innerHTML = `<div class="head"><b>caption-gear</b><button data-close>閉じる</button></div>
       <h3 class="rate"></h3><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
@@ -172,6 +191,10 @@
       <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
       <h3>英語のカナ</h3><div class="row">${KANA.map(([v, l]) => `<button data-kana="${v}">${l}</button>`).join('')}</div>
       <h3 class="ks"></h3><input class="ks" type="range" min="50" max="250" step="10" aria-label="カナの大きさ">
+      <h3>縁取り</h3><div class="row">${choice('edge')}</div>
+      <h3>字幕の背景</h3><div class="row">${choice('subBg')}</div>
+      <h3>カナの色</h3><div class="row">${choice('kanaColor')}</div>
+      <h3>見やすさ</h3><div class="row">${toggle('kanaBold', 'カナを太字')}${toggle('shade', '映像を暗く')}${toggle('outside', '縦向きは動画の上に')}</div>
       <h3>表示と操作</h3><div class="row">${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>`;
     // pointerup, not click: Netflix cancels the touch, so a tap never becomes a click
     spd.addEventListener('pointerup', () => { panel.classList.toggle('on'); syncSpeed(); showSpd(); });
@@ -182,6 +205,7 @@
       else if (d.r) setRate(Number(d.r));
       else if ('show' in d) { visible = !visible; shown = null; syncSpeed(); }
       else if (d.kana) change({kana: d.kana});
+      else if (d.c) change({[d.c]: d.v});
       else if (d.t) change({[d.t]: !settings[d.t]});
     });
     panel.querySelector('input.rate').addEventListener('input', e => setRate(Number(e.target.value)));
@@ -196,7 +220,9 @@
       if (c) window.postMessage({source: 'caption-gear-iso', type: 'seek', toMs: Math.round(c.start * 1000 + settings.offsetMs)}, location.origin);
     });
     for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'dblclick']) tr.addEventListener(t, e => e.stopPropagation());
-    wrap.append(box, osd, spd, panel, tr);
+    shade = document.createElement('div');
+    shade.className = 'shade';
+    wrap.append(shade, box, osd, spd, panel, tr);
     root.append(style, wrap);
     player.append(host);
     styleBox();
@@ -209,6 +235,20 @@
     box.classList.toggle('flat', !settings.rhythm);
     box.style.setProperty('--scale', settings.fontScale / 100);
     box.style.setProperty('--kscale', settings.kanaScale / 100);
+    box.classList.toggle('out', settings.outside);
+    shade.classList.toggle('bottom', settings.position === 'bottom');
+    shade.classList.toggle('out', settings.outside);
+    look(box);
+    if (tr) look(tr);
+  }
+
+  // The legibility settings both the overlay and the transcript follow.
+  function look(el) {
+    el.classList.toggle('stroke', settings.edge === 'stroke');
+    el.classList.toggle('bgline', settings.subBg === 'line' && el === box); // the transcript has its own black
+    el.classList.toggle('bgkana', settings.subBg === 'kana');
+    for (const c of ['white', 'cyan']) el.classList.toggle(`kc-${c}`, settings.kanaColor === c);
+    el.classList.toggle('kbold', settings.kanaBold);
   }
 
   function findVideo() {
@@ -233,6 +273,7 @@
     panel.querySelector('input.ks').value = settings.kanaScale;
     for (const b of panel.querySelectorAll('button[data-r]')) b.classList.toggle('cur', Number(b.dataset.r) === r);
     for (const b of panel.querySelectorAll('button[data-kana]')) b.classList.toggle('cur', b.dataset.kana === settings.kana);
+    for (const b of panel.querySelectorAll('button[data-c]')) b.classList.toggle('cur', settings[b.dataset.c] === b.dataset.v);
     for (const b of panel.querySelectorAll('button[data-t]')) b.setAttribute('aria-pressed', String(!!settings[b.dataset.t]));
     panel.querySelector('button[data-show]').setAttribute('aria-pressed', String(visible));
   }
@@ -258,6 +299,7 @@
     const k = kanaOn() && dict;
     box.classList.toggle('k', !!k);
     box.replaceChildren(...now.flatMap(cueLines));
+    shade.classList.toggle('on', settings.shade && now.length > 0);
     if (k) squeeze();
   }
 
