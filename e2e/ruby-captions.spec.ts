@@ -1,0 +1,118 @@
+// The built extension (dist/extension) on a fake Netflix watch page: the yardstick for the WXT/TS move.
+import {test as base, expect, chromium, type BrowserContext, type Page, type Worker} from '@playwright/test';
+import path from 'node:path';
+
+const EXT = path.resolve(__dirname, '../dist/extension');
+const CDN = 'https://ipv4-c001-test.oca.nflxvideo.net/';
+const VTT = `WEBVTT
+
+1
+00:00:01.000 --> 00:00:03.000
+I'm going to the station.
+
+2
+00:00:03.000 --> 00:00:05.000
+Where are you?
+
+3
+00:00:05.000 --> 00:00:07.000
+Let's get out of here.
+`;
+const JA = `WEBVTT
+
+1
+00:00:01.000 --> 00:00:03.000
+駅に行くところだ
+
+2
+00:00:03.000 --> 00:00:05.000
+どこにいるの？
+`;
+const track = (lang: string, label: string, file: string) =>
+  ({new_track_id: lang, language: lang, languageDescription: label, rawTrackType: 'subtitles', ttDownloadables: {'webvtt-lssdh-ios8': {urls: [{url: CDN + file}]}}});
+const MANIFEST = JSON.stringify({result: {movieId: 80000001, timedtexttracks: [track('en', 'English', 'en.vtt'), track('ja', '日本語', 'ja.vtt')]}});
+// The player, a video whose currentTime the test sets, and a manifest parsed the way Netflix's player does.
+const PAGE = `<!doctype html><html><head><meta name="viewport" content="width=device-width"></head>
+<body style="margin:0;background:#000"><div data-uia="player" style="position:fixed;inset:0">
+<video data-uia="video-canvas" style="position:absolute;inset:0;width:100%;height:100%"></video></div>
+<script>
+window.seeks = [];
+addEventListener('message', e => { if (e.data && e.data.source === 'ruby-captions-iso') seeks.push(e.data); });
+JSON.parse(${JSON.stringify(MANIFEST)});
+</script></body></html>`;
+
+const test = base.extend<{context: BrowserContext; sw: Worker; page: Page}>({
+  context: async ({}, use) => {
+    const context = await chromium.launchPersistentContext('', {channel: 'chromium', viewport: {width: 1280, height: 720},
+      args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`]});
+    await context.route('https://www.netflix.com/**', r => r.fulfill({contentType: 'text/html', body: PAGE}));
+    await context.route(CDN + '**', r => r.fulfill({contentType: 'text/vtt', body: r.request().url().endsWith('ja.vtt') ? JA : VTT}));
+    await use(context);
+    await context.close();
+  },
+  sw: async ({context}, use) => { await use(context.serviceWorkers()[0] || await context.waitForEvent('serviceworker')); },
+  page: async ({context, sw}, use) => {
+    await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}}}));
+    await use(await context.newPage());
+  },
+});
+
+const stored = (sw: Worker) => sw.evaluate(async () => (await chrome.storage.local.get('settings')).settings);
+const at = (page: Page, t: number) => page.evaluate(t => { document.querySelector('video')!.currentTime = t; }, t);
+// open shadow root of the overlay: queried from the page, events dispatched there reach the content script's listeners
+const inShadow = (page: Page, sel: string) => page.evaluate(sel => {
+  const el = document.querySelector('[data-ruby-captions]')?.shadowRoot?.querySelector(sel);
+  return el ? {text: el.textContent, display: getComputedStyle(el).display, cls: el.className} : null;
+}, sel);
+const pointer = (page: Page, sel: string, x0 = 100, x1 = x0) => page.evaluate(({sel, x0, x1}) => {
+  const el = document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelector(sel)!;
+  el.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, composed: true, clientX: x0}));
+  el.dispatchEvent(new PointerEvent('pointerup', {bubbles: true, composed: true, clientX: x1}));
+}, {sel, x0, x1});
+
+test('second subtitle with katakana ruby', async ({page}) => {
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  await expect.poll(() => inShadow(page, '.sub').then(e => e?.text), {timeout: 20_000}).toMatch(/station.*[ァ-ヶ]/); // basic words get no kana
+  expect((await inShadow(page, '.sub'))!.cls).toContain('k');
+});
+
+test('portrait: lines below the video, no .sub', async ({page}) => {
+  await page.setViewportSize({width: 412, height: 915});
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  await expect.poll(() => inShadow(page, '.tr .cue.cur').then(e => e?.text), {timeout: 20_000}).toContain('station');
+  expect((await inShadow(page, '.tr'))!.display).toBe('block');
+  expect((await inShadow(page, '.sub'))!.display).toBe('none');
+});
+
+test('panel opens, closes and saves a choice', async ({page, sw}) => {
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await expect.poll(() => inShadow(page, '.spd')).toBeTruthy();
+  await pointer(page, '.spd');
+  expect((await inShadow(page, '.panel'))!.cls).toContain('on');
+  await pointer(page, 'button[data-kana=lite]');
+  await expect.poll(() => stored(sw).then(s => s.kana)).toBe('lite');
+  await expect.poll(() => inShadow(page, 'button[data-kana=lite]').then(e => e!.cls)).toContain('cur');
+  await pointer(page, 'button[data-close]');
+  expect((await inShadow(page, '.panel'))!.cls).not.toContain('on');
+});
+
+test('lines below: tap and swipes ask the page to seek', async ({page}) => {
+  await page.setViewportSize({width: 412, height: 915});
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 3.5); // line 2 is current
+  await expect.poll(() => inShadow(page, '.tr .cue.cur').then(e => e?.text), {timeout: 20_000}).toContain('Where');
+  await pointer(page, '.tr .cue[data-i="0"]'); // tap: that line
+  await pointer(page, '.tr .cue.cur', 300, 200); // swipe left: the next line
+  await pointer(page, '.tr .cue.cur', 200, 300); // swipe right while a line shows: the one before it
+  await expect.poll(() => page.evaluate(() => (window as any).seeks.map((s: any) => s.toMs))).toEqual([1000, 5000, 1000]);
+});
+
+test('pair: Netflix Japanese under each line', async ({page, sw}) => {
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, below: 'pair'}}));
+  await page.setViewportSize({width: 412, height: 915});
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  await expect.poll(() => inShadow(page, '.tr .cue.cur .ja').then(e => e?.text), {timeout: 20_000}).toBe('駅に行くところだ');
+});

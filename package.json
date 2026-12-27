@@ -5,12 +5,14 @@
   "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "e2e": "pnpm build && playwright test"
   },
   "dependencies": {
     "en-kana": "link:../kana-khmer/packages/en-kana"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "esbuild": "0.25.0"
   },
   "packageManager": "pnpm@12.18.0"
