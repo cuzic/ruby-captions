@@ -22,7 +22,7 @@
       prep: s.prep !== false, // silent ナ-row / ウ cue before word-initial l / r
       rhythm: s.rhythm !== false, // sizes by sentence stress; off: kana and words all one size
       gestures: s.gestures !== false, // touch gestures on the player (gestures.js)
-      speedButton: s.speedButton !== false, // the speed button on the player
+      speedButton: s.speedButton !== false, // the settings button (speed, kana, rhythm ...) on the player
     };
   }
 

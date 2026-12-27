@@ -26,19 +26,23 @@
       min-width:3.2em;min-height:2.2em;border-radius:1.1em;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.6);color:#fff;
       opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
     .spd.on{opacity:1;visibility:visible}
-    .panel{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--vtop) + var(--vh) * .25);width:min(92%,30em);box-sizing:border-box;
-      padding:.7em .9em;border-radius:.7em;background:rgba(18,18,18,.94);color:#fff;pointer-events:auto;font-size:calc(var(--vh) * .04);display:none}
+    .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94%,32em);max-height:92cqh;overflow-y:auto;box-sizing:border-box;
+      padding:.6em .9em .8em;border-radius:.7em;background:rgba(18,18,18,.95);color:#fff;pointer-events:auto;
+      font:calc(max(var(--vh), 55cqh) * .032) system-ui,sans-serif;display:none;overscroll-behavior:contain}
     .panel.on{display:block}
-    .panel .row{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center}
-    .panel button{font:inherit;min-width:3.6em;min-height:2.2em;border:0;border-radius:1.1em;background:#3a3a3a;color:#fff}
-    .panel button.cur{background:#e50914}
-    .panel input{display:block;width:100%;margin:.8em 0 .2em;accent-color:#e50914}
-    .panel .val{text-align:center;margin-bottom:.4em}`;
+    .panel h3{font-size:1em;font-weight:600;margin:.7em 0 .35em;color:#bbb}
+    .panel .row{display:flex;flex-wrap:wrap;gap:.4em}
+    .panel button{font:inherit;min-width:3.4em;min-height:2.3em;padding:0 .8em;border:0;border-radius:1.15em;background:#3a3a3a;color:#fff}
+    .panel button.cur,.panel button[aria-pressed=true]{background:#e50914}
+    .panel input{display:block;width:100%;margin:.5em 0 0;accent-color:#e50914}
+    .panel .head{display:flex;justify-content:space-between;align-items:center}
+    .panel .head b{font-size:1.1em}`;
 
   const tracksByMovie = new Map();
   let movieId = null, loadedFor = null, gen = 0, cues = [], shown = null, visible = true;
   let host = null, box = null, osd = null, osdTimer = 0, video = null, spd = null, panel = null, spdTimer = 0;
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+  const KANA = [['full', '詳細'], ['lite', 'ライト'], ['off', 'なし']];
   let settings = Settings.DEFAULTS, rateVideo = null; // rateVideo: element the default rate was set on
   let failed = false; // every CDN URL of the current pick failed; shown in the popup
   let dict = null; // CMUdict for katakana ruby, loaded once an English second subtitle is shown
@@ -54,6 +58,7 @@
     styleBox();
     shown = null; // kana mode or cue may have changed
     ensureDict();
+    syncSpeed();
     if (JSON.stringify(old) !== JSON.stringify(s.second)) { reset(); if (movieId) load(); }
   }
 
@@ -87,7 +92,7 @@
     if (e.key === '[') rate = video.playbackRate - 0.1;
     else if (e.key === ']') rate = video.playbackRate + 0.1;
     else if (e.key === 'r' || e.key === 'R') rate = 1;
-    else if (e.key === 'v' || e.key === 'V') { visible = !visible; shown = null; showOsd(visible ? '2 本目の字幕: 表示' : '2 本目の字幕: 非表示'); }
+    else if (e.key === 'v' || e.key === 'V') { visible = !visible; shown = null; syncSpeed(); showOsd(visible ? '2 本目の字幕: 表示' : '2 本目の字幕: 非表示'); }
     else return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -129,15 +134,30 @@
     osd.className = 'osd';
     spd = document.createElement('button');
     spd.className = 'spd';
-    spd.setAttribute('aria-label', '再生速度');
+    spd.setAttribute('aria-label', '画面の設定');
     panel = document.createElement('div');
     panel.className = 'panel';
-    panel.innerHTML = `<div class="val"></div><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
-      <input type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">`;
+    const toggle = (key, label) => `<button data-t="${key}" aria-pressed="false">${label}</button>`;
+    panel.innerHTML = `<div class="head"><b>caption-gear</b><button data-close>閉じる</button></div>
+      <h3 class="rate"></h3><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
+      <input class="rate" type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">
+      <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
+      <h3>英語のカナ</h3><div class="row">${KANA.map(([v, l]) => `<button data-kana="${v}">${l}</button>`).join('')}</div>
+      <h3 class="ks"></h3><input class="ks" type="range" min="50" max="250" step="10" aria-label="カナの大きさ">
+      <h3>表示と操作</h3><div class="row">${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}</div>`;
     // pointerup, not click: Netflix cancels the touch, so a tap never becomes a click
     spd.addEventListener('pointerup', () => { panel.classList.toggle('on'); syncSpeed(); showSpd(); });
-    panel.addEventListener('pointerup', e => { const r = e.target.dataset && e.target.dataset.r; if (r) { setRate(Number(r)); panel.classList.remove('on'); showSpd(); } });
-    panel.querySelector('input').addEventListener('input', e => setRate(Number(e.target.value)));
+    panel.addEventListener('pointerup', e => {
+      const d = e.target.closest('button')?.dataset;
+      if (!d) return;
+      if ('close' in d) panel.classList.remove('on');
+      else if (d.r) setRate(Number(d.r));
+      else if ('show' in d) { visible = !visible; shown = null; syncSpeed(); }
+      else if (d.kana) change({kana: d.kana});
+      else if (d.t) change({[d.t]: !settings[d.t]});
+    });
+    panel.querySelector('input.rate').addEventListener('input', e => setRate(Number(e.target.value)));
+    panel.querySelector('input.ks').addEventListener('input', e => change({kanaScale: Number(e.target.value)}));
     // keep our taps from Netflix (it would pause or show its controls) and from gestures.js
     for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'dblclick'])
       for (const el of [spd, panel]) el.addEventListener(t, e => e.stopPropagation());
@@ -163,15 +183,23 @@
 
   function onRate(e) { showOsd(`${e.target.playbackRate}×`); syncSpeed(); }
 
-  // MX Player style speed button: shows for a few seconds after the player is touched (or the mouse moves over it)
+  // saved like the popup does; storage.onChanged then applies it here and in gestures.js
+  function change(part) { Settings.save({...settings, ...part}).catch(e => console.debug('caption-gear: save', e)); }
+
+  // Settings button (MX Player style): shows for a few seconds after the player is touched (or the mouse moves over it)
   function setRate(r) { if (video) video.playbackRate = Math.min(3, Math.max(0.25, Math.round(r * 100) / 100)); }
   function syncSpeed() {
     if (!spd) return;
     const r = video ? video.playbackRate : 1;
-    spd.textContent = `${r}×`;
-    panel.querySelector('.val').textContent = `再生速度 ${r}×`;
-    panel.querySelector('input').value = r;
-    for (const b of panel.querySelectorAll('button')) b.classList.toggle('cur', Number(b.dataset.r) === r);
+    spd.textContent = `⚙ ${r}×`;
+    panel.querySelector('h3.rate').textContent = `再生速度 ${r}×`;
+    panel.querySelector('input.rate').value = r;
+    panel.querySelector('h3.ks').textContent = `カナの大きさ ${settings.kanaScale}%`;
+    panel.querySelector('input.ks').value = settings.kanaScale;
+    for (const b of panel.querySelectorAll('button[data-r]')) b.classList.toggle('cur', Number(b.dataset.r) === r);
+    for (const b of panel.querySelectorAll('button[data-kana]')) b.classList.toggle('cur', b.dataset.kana === settings.kana);
+    for (const b of panel.querySelectorAll('button[data-t]')) b.setAttribute('aria-pressed', String(!!settings[b.dataset.t]));
+    panel.querySelector('button[data-show]').setAttribute('aria-pressed', String(visible));
   }
   function showSpd() {
     if (!spd) return;
