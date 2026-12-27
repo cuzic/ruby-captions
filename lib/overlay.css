@@ -53,13 +53,15 @@ rt{font-size:.5em}
   /* --sidew (settings.sideWidth): may be wider than the room beside the video, so the text keeps its outline (settings.edge) and no band hides the video; it stops above Netflix's control bar, whose buttons stay tappable */
   .wrap:is(.side-right,.side-left)>.tr.on{display:block;top:0;bottom:16cqh;width:var(--sidew);box-sizing:border-box;padding:4cqh 2cqh;
     font-size:calc(100cqh * .05 * var(--scale, 1));-webkit-mask-image:none;mask-image:none}
+  .wrap:is(.side-right,.side-left)>.tr :is(div,rt){text-shadow:0 0 .2em rgba(0,0,0,.9),0 0 .4em rgba(0,0,0,.6)} /* a soft dark halo outside the outline: the video's bright parts stay apart from the text */
+  .wrap:is(.side-right,.side-left)>.tr .cue.cur{background:rgba(0,0,0,.3)} /* over the video a white tint would lower the contrast */
   .wrap.side-right>.tr{left:auto;right:0}
   .wrap.side-left>.tr{left:0;right:auto}
   .wrap.side-right>:is(.osd,.spd){right:calc(var(--sidew) + 3cqh)}
 }
-.tr .cue{padding:.3em .5em;border-radius:.4em;opacity:.5;transition:opacity .2s}
-.tr .cue.cur{opacity:1;background:rgba(255,255,255,.1)}
-.tr.big .cue{font-size:1.5em;opacity:1}
+.tr .cue{padding:.3em .5em;border-radius:.4em;filter:brightness(.55);transition:filter .2s} /* dim the fill, not the black outline (opacity would fade both): readable on bright scenes too */
+.tr .cue.cur{filter:none;background:rgba(255,255,255,.1)}
+.tr.big .cue{font-size:1.5em;filter:none}
 .tr .ja{font-size:.75em;line-height:1.4;color:#ddd}
 .tr.k .cue{line-height:calc(1.4 + 1.5 * var(--kscale, 1))}
 .panel h3{font-size:1em;font-weight:600;margin:.7em 0 .35em;color:#bbb}
