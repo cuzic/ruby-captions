@@ -7,7 +7,9 @@
   // Language list comes from the open Netflix tab (only it knows the current movie's tracks).
   let info = null, tab = null;
   try {
-    [tab] = await chrome.tabs.query({active: true, currentWindow: true});
+    // Saya (Android Chrome shell) has no toolbar and opens the popup as a tab, naming the page's tab in ?tab=
+    const asked = Number(new URLSearchParams(location.search).get('tab'));
+    tab = asked ? await chrome.tabs.get(asked) : (await chrome.tabs.query({active: true, currentWindow: true}))[0];
     info = await chrome.tabs.sendMessage(tab.id, {type: 'caption-gear:tracks'});
   } catch (e) { /* not a Netflix tab, or a tab opened before the extension was installed */ }
 

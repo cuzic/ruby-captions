@@ -13,7 +13,8 @@
     .sub.k{line-height:calc(1.4 + 1.1 * var(--kscale, 1))}
     .k ruby{ruby-align:center;margin:0 .12em}
     .k rt{font-family:CaptionGearKana,CaptionGearMarks,sans-serif;font-size:calc(.55em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
-    .k .l1{font-size:.7em;opacity:.7}.k .l3{font-size:1.3em;font-weight:700;color:#fff}
+    .k .l1{font-size:.7em;opacity:.7}.k .l3{font-size:1.12em;font-weight:700;color:#fff}
+    .k .sq{display:inline-block;transform-origin:center}
     .k .t1{font-size:.85em;opacity:.8}.k .t3{font-weight:700}
     .k .prep{display:inline-block;margin-right:.12em;padding:0 .1em;font-size:.75em;line-height:1.1;color:#8fd3ff;outline:1px dashed #8fd3ff;outline-offset:1px;border-radius:3px}
     .osd{position:absolute;top:13%;right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
@@ -135,7 +136,7 @@
   function render(now) {
     const k = kanaOn() && dict;
     box.classList.toggle('k', !!k);
-    if (k) { box.replaceChildren(...now.flatMap(kanaLines)); return; }
+    if (k) { box.replaceChildren(...now.flatMap(kanaLines)); squeeze(); return; }
     box.replaceChildren(...now.flatMap(c => c.lines.map(line => {
       const div = document.createElement('div');
       for (const s of line) {
@@ -172,6 +173,24 @@
       }
       return div;
     });
+  }
+
+  // Kana wider than its word would push the words apart: narrow it to the word's width, down to 70%.
+  function squeeze() {
+    for (const ruby of box.querySelectorAll('ruby')) {
+      const rt = ruby.querySelector('rt');
+      rt.style.display = 'none'; // the word box is as wide as its kana, so measure the word alone
+      const base = ruby.getBoundingClientRect().width;
+      rt.style.display = '';
+      const w = rt.getBoundingClientRect().width;
+      if (!base || w <= base) continue;
+      const s = Math.max(0.7, base / w);
+      const sq = span('sq', '');
+      sq.append(...rt.childNodes);
+      sq.style.transform = `scaleX(${s})`;
+      sq.style.margin = `0 ${-w * (1 - s) / 2}px`; // shrink the space it takes, not only how it looks
+      rt.append(sq);
+    }
   }
 
   function span(cls, text) {
