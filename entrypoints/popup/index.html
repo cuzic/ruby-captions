@@ -11,9 +11,9 @@
 <p id="note" role="status"></p>
 
 <label for="kana">英語の字幕のカナ</label>
-<select id="kana"><option value="full">詳細表記</option><option value="lite">簡易表記</option><option value="off">付けない</option></select>
+<select id="kana"></select>
 <label for="skip">カナを付けない語</label>
-<select id="skip"><option value="0">なし（全部に付ける）</option><option value="1">弱く読む語（the, a, to など）</option><option value="500">弱く読む語＋基本語 500</option><option value="1000">弱く読む語＋基本語 1000</option><option value="2000">弱く読む語＋基本語 2000</option></select>
+<select id="skip"></select>
 <label for="kanaScale">カナの大きさ <output id="kanaScaleOut"></output></label>
 <input id="kanaScale" type="range" min="50" max="250" step="10">
 <label class="check"><input id="link" type="checkbox"> 語と語のつながり（リエゾン）をカナに出す</label>
@@ -21,11 +21,11 @@
 <label class="check"><input id="rhythm" type="checkbox"> 文のリズムで大きさを変える（オフ: すべて同じ大きさ）</label>
 <label class="check"><input id="gestures" type="checkbox"> 画面のジェスチャ（明るさ・音量・移動・長押しで 2 倍速）</label>
 <label for="edge">縁取り</label>
-<select id="edge"><option value="stroke">くっきり（黒い線）</option><option value="shadow">ぼかし（影）</option></select>
+<select id="edge"></select>
 <label for="subBg">字幕の背景</label>
-<select id="subBg"><option value="none">なし</option><option value="kana">カナだけ暗い帯</option><option value="line">行ごと暗い帯</option></select>
+<select id="subBg"></select>
 <label for="kanaColor">カナの色</label>
-<select id="kanaColor"><option value="yellow">黄</option><option value="white">白</option><option value="cyan">水色</option></select>
+<select id="kanaColor"></select>
 <label class="check"><input id="kanaBold" type="checkbox"> カナを太字にする</label>
 <label class="check"><input id="shade" type="checkbox"> 字幕の下の映像を暗くする</label>
 <label class="check"><input id="outside" type="checkbox"> 縦向きのとき、字幕を動画の上の余白に出す</label>

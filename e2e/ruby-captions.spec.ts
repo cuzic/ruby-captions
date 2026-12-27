@@ -91,9 +91,9 @@ test('panel opens, closes and saves a choice', async ({page, sw}) => {
   await expect.poll(() => inShadow(page, '.spd')).toBeTruthy();
   await pointer(page, '.spd');
   expect((await inShadow(page, '.panel'))!.cls).toContain('on');
-  await pointer(page, 'button[data-kana=lite]');
+  await pointer(page, 'button[data-c=kana][data-v=lite]');
   await expect.poll(() => stored(sw).then(s => s.kana)).toBe('lite');
-  await expect.poll(() => inShadow(page, 'button[data-kana=lite]').then(e => e!.cls)).toContain('cur');
+  await expect.poll(() => inShadow(page, 'button[data-c=kana][data-v=lite]').then(e => e!.cls)).toContain('cur');
   await pointer(page, 'button[data-close]');
   expect((await inShadow(page, '.panel'))!.cls).not.toContain('on');
 });

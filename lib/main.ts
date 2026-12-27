@@ -1,5 +1,7 @@
 // Runs in the page (MAIN world) at document_start: asks Netflix for WebVTT subtitles
 // and hands the subtitle track list to content.ts. Never changes what Netflix gets back.
+import {FROM_ISO, FROM_MAIN, type TracksPost} from './messages';
+
 export const VTT = 'webvtt-lssdh-ios8';
 
 // Netflix's own objects (its manifest JSON, its player API): shapes we do not own, read defensively.
@@ -24,7 +26,7 @@ export function install() {
   // content scripts ask for seeks here: Netflix's player API lives in the page
   window.addEventListener('message', e => {
     const d = e.data;
-    if (e.source !== window || !d || d.source !== 'ruby-captions-iso' || d.type !== 'seek' || !(Number.isFinite(d.deltaMs) || Number.isFinite(d.toMs))) return;
+    if (e.source !== window || !d || d.source !== FROM_ISO || d.type !== 'seek' || !(Number.isFinite(d.deltaMs) || Number.isFinite(d.toMs))) return;
     try {
       const vp = netflix.appContext.state.playerApp.getAPI().videoPlayer;
       const ids = vp.getAllPlayerSessionIds();
@@ -38,7 +40,7 @@ export function install() {
     const result = parse.apply(this, args);
     try {
       const found = manifestTracks(result);
-      if (found) window.postMessage({source: 'ruby-captions-main', type: 'tracks', ...found}, location.origin);
+      if (found) window.postMessage({source: FROM_MAIN, type: 'tracks', ...found} satisfies TracksPost, location.origin);
     } catch (e) { console.debug('ruby-captions: parse hook', e); }
     return result;
   };

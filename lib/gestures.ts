@@ -4,6 +4,8 @@
 //   long press: 2× while held
 // Inside Saya (Android shell) brightness and volume are the device's, through the Saya bridge; elsewhere they are the
 // video's own (a CSS filter and video.volume).
+import {SAYA, type SayaReply, type SayaRequest} from './messages';
+import {osd, seek} from './player';
 import * as Settings from './settings';
 
 type Level = 'brightness' | 'volume';
@@ -18,8 +20,6 @@ let g: Gesture | null = null; // the gesture in progress
 let lastTap: {t: number; side: number; target: EventTarget; x: number; y: number} | null = null, tapTimer = 0, swallowClick = false;
 let cssBrightness = 1, sent = 0;
 const known: Partial<Record<Level, number>> = {}; // last level read or set, per kind: a swipe starts from it
-// shortcut: content.ts puts its OSD on a global; W6 moves it to a player module
-const osd = (text: string) => (globalThis as {RubyCaptionsOsd?: (t: string) => void}).RubyCaptionsOsd?.(text);
 let enabled = true;
 Settings.load().then(s => { enabled = s.gestures; }, () => {});
 chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) enabled = Settings.clean(ch.settings.newValue).gestures; });
@@ -28,8 +28,8 @@ const video = () => player()?.querySelector('video');
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
-const bridge = (op: string, args?: object): Promise<unknown> => chrome.runtime.sendMessage({type: 'ruby-captions:saya', op, args})
-  .then((r: {ok: boolean; result?: unknown; error?: string} | undefined) => (r && r.ok ? r.result : Promise.reject(new Error(r ? r.error : 'no answer'))));
+const bridge = (op: SayaRequest['op'], args?: object): Promise<unknown> => chrome.runtime.sendMessage({type: SAYA, op, args} satisfies SayaRequest)
+  .then((r: SayaReply | undefined) => (r && r.ok ? r.result : Promise.reject(new Error(r ? r.error : 'no answer'))));
 bridge('saya.hello').then(r => { const h = r as {saya?: boolean; caps?: string[]} | null; saya = h && h.saya ? h : false; }, () => { saya = false; });
 const can = (cap: string) => !!saya && Array.isArray(saya.caps) && saya.caps.includes(cap);
 
@@ -55,8 +55,8 @@ const LEVELS: Record<Level, {label: string; get: () => Promise<number>; set: (v:
     },
   },
 };
-let pending: {op: string; value: number} | null = null;
-function throttled(op: string, value: number) { // at most one bridge call per 80 ms, the last value always goes out
+let pending: {op: SayaRequest['op']; value: number} | null = null;
+function throttled(op: SayaRequest['op'], value: number) { // at most one bridge call per 80 ms, the last value always goes out
   pending = {op, value};
   if (Date.now() - sent < 80) { setTimeout(flush, 80); return; }
   flush();
@@ -69,8 +69,7 @@ function flush() {
   bridge(op, {value}).catch(e => console.debug('ruby-captions: bridge', op, e));
 }
 
-// Netflix seeks through its own player API (setting currentTime breaks playback): main.js does it in the page
-const seekBy = (s: number) => window.postMessage({source: 'ruby-captions-iso', type: 'seek', deltaMs: Math.round(s * 1000)}, location.origin);
+const seekBy = (s: number) => seek({deltaMs: Math.round(s * 1000)});
 const fmt = (s: number) => `${s < 0 ? '−' : '+'}${Math.abs(Math.round(s))} 秒`;
 
 // our speed button and panel live in the overlay host: touches there are not gestures

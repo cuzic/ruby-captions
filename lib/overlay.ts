@@ -79,11 +79,3 @@ export function showOsd({osd}: Ui, text: string) {
   osdTimer = window.setTimeout(() => osd.classList.remove('on'), 1000);
 }
 
-// @font-face is ignored inside a shadow root, so the fonts are declared on the page.
-export function addFonts() {
-  if (document.getElementById('ruby-captions-fonts')) return;
-  const st = document.createElement('style');
-  st.id = 'ruby-captions-fonts';
-  st.textContent = `@font-face{font-family:RubyCaptionsKana;src:url(${chrome.runtime.getURL('fonts/kana-multi.woff2')}) format("woff2")}`;
-  (document.head || document.documentElement).append(st);
-}

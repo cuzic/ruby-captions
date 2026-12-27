@@ -1,8 +1,9 @@
 // Content script (ISOLATED world): playback speed keys and the second subtitle overlay. The state and what drives it.
-import type {Dict} from 'en-kana';
-import {loadDict, loadRanks} from './kana';
-import {addFonts, attach, showLines, showOsd, styleBox, type Ui} from './overlay';
+import * as Kana from './kana';
+import {FROM_MAIN, TRACKS, type TracksReply} from './messages';
+import {attach, showLines, showOsd, styleBox, type Ui} from './overlay';
 import {initPanel, showSpd, syncPanel} from './panel';
+import {seek, setOsd} from './player';
 import * as Settings from './settings';
 import * as Source from './source';
 import {initTranscript, renderTranscript} from './transcript';
@@ -13,11 +14,10 @@ let movieId: string | null = null, video: HTMLVideoElement | null = null, rateVi
 let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: settings.below 'pair', Netflix's Japanese subtitle
 let ui: Ui | null = null, visible = true;
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
-let dict: Dict | null = null, ranks: Map<string, number> | null = null; // CMUdict for katakana ruby; basic word ranks (NGSL) for settings.skip
 const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
 // English second subtitle with kana on
 const kanaOn = () => settings.kana !== 'off' && (demo || !!settings.second && /^en\b/.test(settings.second.lang));
-const kanaCtx = () => kanaOn() && dict ? {dict, ranks} : null;
+const kanaCtx = () => kanaOn() && Kana.dict ? {dict: Kana.dict, ranks: Kana.ranks} : null;
 
 // Something the overlay or the transcript shows has changed: both redraw on the next frame.
 function invalidate() { shown = null; trKey = null; }
@@ -28,13 +28,13 @@ export function install() {
 
   // Popup asks for the current movie's languages; only what the popup needs leaves this script.
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-    if (!msg || msg.type !== 'ruby-captions:tracks') return;
-    sendResponse({movieId, tracks: Source.popupTracks(movieId), failed: Source.failed}); // Chrome ignores a returned Promise here
+    if (!msg || msg.type !== TRACKS) return;
+    sendResponse({movieId, tracks: Source.popupTracks(movieId), failed: Source.failed} satisfies TracksReply); // Chrome ignores a returned Promise here
   });
 
   window.addEventListener('message', e => {
     const d = e.data;
-    if (e.source !== window || !d || d.source !== 'ruby-captions-main' || d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
+    if (e.source !== window || !d || d.source !== FROM_MAIN || d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
     Source.tracksByMovie.set(String(d.movieId), Source.cleanTracks(d.tracks));
     if (String(d.movieId) === movieId) load();
   });
@@ -61,8 +61,7 @@ export function install() {
       spdOn();
     }, true);
 
-  // shortcut: gestures.ts shows its levels through this global; W6 moves the OSD to a player module
-  Object.assign(globalThis, {RubyCaptionsOsd: osd});
+  setOsd(osd); // gestures.ts shows its levels here too
   requestAnimationFrame(tick);
 }
 
@@ -104,7 +103,7 @@ function attachUi() {
   initPanel(ui, {settings: () => settings, setRate, toggleVisible, change, sync: syncSpeed});
   initTranscript(ui.tr, () => trKey, i => {
     const c = cues[i];
-    if (c) window.postMessage({source: 'ruby-captions-iso', type: 'seek', toMs: Math.round(c.start * 1000 + settings.offsetMs)}, location.origin);
+    if (c) seek({toMs: Math.round(c.start * 1000 + settings.offsetMs)});
   });
   styleBox(ui, settings);
   invalidate();
@@ -124,12 +123,7 @@ function setRate(r: number) { if (video) video.playbackRate = Math.min(3, Math.m
 function syncSpeed() { if (ui) syncPanel(ui, settings, video ? video.playbackRate : 1, visible); }
 function spdOn() { if (ui) showSpd(ui.spd, ui.panel, settings, syncSpeed); }
 
-function ensureDict() {
-  if (!kanaOn() || dict) return;
-  addFonts();
-  loadDict().then(d => { dict = d; invalidate(); }, e => console.debug('ruby-captions: dictionary', e));
-  loadRanks().then(r => { ranks = r; invalidate(); }, e => console.debug('ruby-captions: ngsl', e));
-}
+function ensureDict() { if (kanaOn()) Kana.ensure(invalidate); }
 
 function reset() { Source.reset(); cues = []; jaCues = []; invalidate(); }
 

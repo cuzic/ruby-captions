@@ -1,22 +1,23 @@
 import * as S from '../../lib/settings';
 import type {Second} from '../../lib/settings';
-
-interface Track { lang: string; cc: boolean; label: string }
-interface TracksInfo { movieId?: string; tracks: Track[]; failed?: boolean }
+import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
 
 (async () => {
   // every id below is an <input> or <select>: value / checked are all we touch
   const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+  // the lists come from Settings.CHOICES, as the panel on the player does
+  for (const k of ['kana', 'skip', 'edge', 'subBg', 'kanaColor'] as const)
+    for (const [v, , label] of S.CHOICES[k]) (document.getElementById(k) as HTMLSelectElement).add(new Option(label, String(v)));
   let s = await S.load();
   const key = (t: Second) => t.lang + (t.cc ? ':cc' : '');
 
   // Language list comes from the open Netflix tab (only it knows the current movie's tracks).
-  let info: TracksInfo | null = null, tab: chrome.tabs.Tab | undefined;
+  let info: TracksReply | null = null, tab: chrome.tabs.Tab | undefined;
   try {
     // Saya (Android Chrome shell) has no toolbar and opens the popup as a tab, naming the page's tab in ?tab=
     const asked = Number(new URLSearchParams(location.search).get('tab'));
     tab = asked ? await chrome.tabs.get(asked) : (await chrome.tabs.query({active: true, currentWindow: true}))[0];
-    info = await chrome.tabs.sendMessage(tab!.id!, {type: 'ruby-captions:tracks'});
+    info = await chrome.tabs.sendMessage(tab!.id!, {type: TRACKS} satisfies TracksRequest);
   } catch (e) { /* not a Netflix tab, or a tab opened before the extension was installed */ }
 
   const sel = document.getElementById('second') as HTMLSelectElement;

@@ -35,7 +35,7 @@ test('one div per line, words counted across lines', () => {
 
 test('skip: weak words and basic words get an empty rt', () => {
   const k = {dict, ranks: new Map([['sea', 300], ['love', 800]])};
-  const kana = (skip: number) => Object.fromEntries(rubies(cueLines(cue('I love the sea'), s({skip, link: false, prep: false}), k)).map(([w, r]) => [w, !!r]));
+  const kana = (skip: Settings['skip']) => Object.fromEntries(rubies(cueLines(cue('I love the sea'), s({skip, link: false, prep: false}), k)).map(([w, r]) => [w, !!r]));
   assert.deepEqual(kana(0), {I: true, love: true, the: true, sea: true});
   assert.deepEqual(kana(1), {I: false, love: true, the: false, sea: true});
   assert.deepEqual(kana(500), {I: false, love: true, the: false, sea: false});
