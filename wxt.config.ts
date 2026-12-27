@@ -9,13 +9,13 @@ export default defineConfig({
   outDirTemplate: 'extension{{modeSuffix}}', // build: dist/extension (Saya packs this path), dev: dist/extension-dev
   manifest: {
     name: 'Ruby Captions',
-    description: 'Netflix の再生速度の変更と、2 本目の字幕の同時表示',
+    description: 'Netflix の再生速度の変更、2 本目の字幕の同時表示、英語字幕へのカタカナ発音フリガナ',
     permissions: ['storage'],
     host_permissions: ['https://www.netflix.com/*'],
     minimum_chrome_version: '111',
     action: {default_title: 'Ruby Captions', default_icon: {16: 'icons/icon16.png', 32: 'icons/icon32.png'}},
     icons: {128: 'icons/icon128.png', 48: 'icons/icon48.png', 16: 'icons/icon16.png'},
-    web_accessible_resources: [{resources: ['cmudict.dict', 'ngsl.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*']}],
+    web_accessible_resources: [{resources: ['cmudict.dict', 'ngsl.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
   },
   hooks: {
     // bundled data kept outside public/: en-kana's dictionary, NGSL, the kana font

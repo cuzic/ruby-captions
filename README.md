@@ -27,6 +27,8 @@ Chrome 111 以上（`world: "MAIN"` のコンテンツスクリプトを使う�
 ## 開発
 
 - ビルドは [WXT](https://wxt.dev)。`entrypoints/`（content script・ページ側の script・background・popup）と `lib/` がソースで、`pnpm build`（`wxt build`）で `dist/extension/` に組み立てる。manifest は `wxt.config.ts` から作り、version は `package.json` のもの。`lib/kana.ts` が en-kana（`link:../kana-khmer/packages/en-kana`）を束ね、CMUdict（BSD 系ライセンス、`licenses/cmudict.txt`）、NGSL、フォント（`assets/fonts/`、OFL）も一緒に入る。
+- `lib/` の分担: `content.ts`（状態と毎フレームの更新、`install()`）、`source.ts`（字幕の取得と選択）、`render.ts`（行とカナの組み立て）、`overlay.ts` + `overlay.css`（shadowRoot に出す表示）、`panel.ts`（画面内のパネル）、`transcript.ts`（字幕の一覧）、`kana.ts`（辞書・NGSL・フォントの読み込み）、`settings.ts`（設定の形と選択肢 `CHOICES`）、`vtt.ts`、`player.ts`（シークと OSD）、`gestures.ts`（タッチ操作）、`messages.ts`（content・ページ側・background・popup の間のメッセージ）、`main.ts`（ページ側で字幕の一覧を受け取る）。
+- `pnpm zip`（`wxt zip`）で `dist/ruby-captions-<version>-chrome.zip` を作る。`web_accessible_resources` は `use_dynamic_url: true`（ページから拡張の ID が見えない）。
 - テスト: `pnpm test`（vitest）、`pnpm typecheck`（tsc、strict）、`pnpm e2e`（Playwright で拡張を偽の Netflix ページに読み込む）。カナ表記そのもののテストは kana-khmer 側。
 - `tools/chrome_lab.py`: 検証用 Chrome を拡張入りで起動する（Chrome 137 以降は `--load-extension` が効かないため、パイプ経由の `Extensions.loadUnpacked` を使う）。
 - `tools/reload.sh` / `tools/popup.sh <step.js> [arg]`: 拡張の再読み込み / ポップアップをタブで開いて Netflix のタブにつなぎ、手順スクリプトを実行する。

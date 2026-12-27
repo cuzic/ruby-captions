@@ -6,6 +6,7 @@
   "scripts": {
     "build": "wxt build",
     "dev": "wxt",
+    "zip": "wxt zip",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "pnpm build && playwright test",
