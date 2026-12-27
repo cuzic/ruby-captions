@@ -51,7 +51,7 @@
     .tr{display:none;position:absolute;left:4%;right:4%;top:calc(var(--vtop) + var(--vh) + 2cqh);bottom:17cqh;overflow:hidden;pointer-events:auto;
       color:#fff;font-size:calc(var(--vh) * .06 * var(--scale, 1));line-height:1.45;
       -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
-    @container (orientation: portrait) { .tr.on{display:block} .wrap.top>*{--vtop:0px} } /* only the room under a portrait video; .top: video pinned up */
+    @container (orientation: portrait) { .tr.on{display:block} .wrap.top>*{--vtop:0px} .wrap.top>.sub{display:none} } /* only the room under a portrait video; .top: video pinned up, and the lines below already show the current one (outside keeps .sub above the video) */
     .tr .cue{padding:.3em .5em;border-radius:.4em;opacity:.5;transition:opacity .2s}
     .tr .cue.cur{opacity:1;background:rgba(255,255,255,.1)}
     .tr.k .cue{line-height:calc(1.4 + 1.1 * var(--kscale, 1))}
