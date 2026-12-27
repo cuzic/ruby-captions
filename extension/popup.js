@@ -36,6 +36,8 @@
   $('defaultRate').value = s.defaultRate;
   $('kana').value = s.kana;
   $('prep').checked = s.prep;
+  $('kanaScale').value = s.kanaScale;
+  $('kanaScaleOut').textContent = `${s.kanaScale}%`;
 
   const save = async () => {
     const v = sel.value;
@@ -47,8 +49,10 @@
       defaultRate: $('defaultRate').value,
       kana: $('kana').value,
       prep: $('prep').checked,
+      kanaScale: $('kanaScale').value,
     });
     $('fontScaleOut').textContent = `${s.fontScale}%`;
+    $('kanaScaleOut').textContent = `${s.kanaScale}%`;
     await S.save(s);
   };
   sel.addEventListener('change', () => { missing = false; $('note').textContent = ''; }, true);
