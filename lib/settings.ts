@@ -45,7 +45,7 @@ export function clean(raw: unknown): Settings {
     kana: pick(s.kana, values('kana'), DEFAULTS.kana), // katakana ruby on an English second subtitle
     kanaScale: Math.round(num(s.kanaScale, 50, 250, DEFAULTS.kanaScale)), // ruby size, % of the default
     prep: s.prep !== false, // silent ナ-row / ウ cue before word-initial l / r
-    rhythm: s.rhythm !== false, // sizes by sentence stress; off: kana and words all one size
+    rhythm: s.rhythm !== false, // color by sentence stress (weak dimmer, strong bold white); off: all alike
     gestures: s.gestures !== false, // touch gestures on the player (gestures.ts)
     transcript: s.transcript !== false, // portrait: lines around now under the video
     below: pick(s.below, values('below'), DEFAULTS.below), // what the lines under the video show: around now / each with its Japanese / only now, big

@@ -22,7 +22,7 @@ export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
   });
 }
 
-// One cue: words get ruby with per-syllable sizes; punctuation and unknown words stay plain.
+// One cue: words get ruby with per-syllable stress levels; punctuation and unknown words stay plain.
 function kanaLines(cue: Cue, s: Settings, {dict, ranks}: NonNullable<KanaCtx>): HTMLDivElement[] {
   const texts = cue.lines.map(line => line.map(seg => seg.text ?? seg.base).join('').replace(/\u2019/g, "'")); // I’m -> I'm, one word
   // CC sound descriptions like [laughs] are not speech: no kana, and not part of the sentence

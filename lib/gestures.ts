@@ -4,6 +4,7 @@
 //   long press: 2× while held   two fingers: pinch to zoom the video, move together to pan it (zoomed)
 // Inside Saya (Android shell) brightness and volume are the device's, through the Saya bridge; elsewhere they are the
 // video's own (a CSS filter and video.volume).
+// Also, inside Saya: the screen stays on while a video plays (Saya's display.keepOn; desktop Chrome does this itself).
 import {SAYA, type SayaReply, type SayaRequest} from './messages';
 import {osd, seek} from './player';
 import * as Settings from './settings';
@@ -36,8 +37,19 @@ const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 
 const bridge = (op: SayaRequest['op'], args?: object): Promise<unknown> => chrome.runtime.sendMessage({type: SAYA, op, args} satisfies SayaRequest)
   .then((r: SayaReply | undefined) => (r && r.ok ? r.result : Promise.reject(new Error(r ? r.error : 'no answer'))));
-bridge('saya.hello').then(r => { const h = r as {saya?: boolean; caps?: string[]} | null; saya = h && h.saya ? h : false; }, () => { saya = false; });
+bridge('saya.hello').then(r => { const h = r as {saya?: boolean; caps?: string[]} | null; saya = h && h.saya ? h : false; keepOn(); }, () => { saya = false; });
 const can = (cap: string) => !!saya && Array.isArray(saya.caps) && saya.caps.includes(cap);
+
+let screenOn = false;
+function keepOn() { // the screen stays on while any video plays, and may dim again once it stops
+  const want = !!video() && !video()!.paused && !video()!.ended && document.visibilityState === 'visible';
+  if (want === screenOn || !can('display.keepOn')) return;
+  screenOn = want;
+  bridge('display.keepOn', {value: want}).catch(e => console.debug('ruby-captions: bridge display.keepOn', e));
+}
+for (const t of ['playing', 'pause', 'ended', 'emptied']) document.addEventListener(t, keepOn, true); // media events do not bubble: capture
+document.addEventListener('visibilitychange', keepOn);
+window.addEventListener('pagehide', () => { if (screenOn) { screenOn = false; bridge('display.keepOn', {value: false}).catch(() => {}); } });
 
 // brightness / volume: read the start value, then set start + delta while the finger moves
 const LEVELS: Record<Level, {label: string; get: () => Promise<number>; set: (v: number) => void}> = {

@@ -8,7 +8,7 @@ export const TRACKS = 'ruby-captions:tracks', SAYA = 'ruby-captions:saya';
 export type TracksRequest = {type: typeof TRACKS};
 export interface TracksReply { movieId: string | null; tracks: {lang: string; cc: boolean; label: string}[]; failed: boolean }
 
-export const SAYA_OPS = ['saya.hello', 'display.brightness', 'audio.volume'] as const;
+export const SAYA_OPS = ['saya.hello', 'display.brightness', 'audio.volume', 'display.keepOn'] as const;
 export type SayaRequest = {type: typeof SAYA; op: (typeof SAYA_OPS)[number]; args?: object};
 export type SayaReply = {ok: boolean; result?: unknown; error?: string};
 
