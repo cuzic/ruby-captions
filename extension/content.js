@@ -6,9 +6,10 @@
   const Kana = globalThis.CaptionGearKana;
   const CSS = `
     .wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif}
-    .sub{position:absolute;top:8%;left:5%;right:5%;text-align:center;color:#fff;font-size:calc(3.6cqh * var(--scale, 1));line-height:1.4;
+    .sub,.osd,.spd,.panel{--vh:min(100cqh,56.25cqw);--vtop:calc((100cqh - var(--vh)) / 2)} /* the 16:9 video's height and top inside the player (portrait phones) */
+    .sub{position:absolute;top:calc(var(--vtop) + var(--vh) * .08);left:5%;right:5%;text-align:center;color:#fff;font-size:calc(var(--vh) * .036 * var(--scale, 1));line-height:1.4;
       text-shadow:0 0 .12em #000,0 0 .12em #000,.04em .04em .08em #000}
-    .sub.bottom{top:auto;bottom:4%}
+    .sub.bottom{top:auto;bottom:calc(var(--vtop) + var(--vh) * .04)}
     rt{font-size:.5em}
     .sub.k{line-height:calc(1.4 + 1.1 * var(--kscale, 1))}
     .k ruby{ruby-align:center;margin:0 .12em}
@@ -17,13 +18,26 @@
     .k .sq{display:inline-block;transform-origin:center}
     .k .t1{font-size:.85em;opacity:.8}.k .t3{font-weight:700}
     .k .prep{display:inline-block;margin-right:.12em;padding:0 .1em;font-size:.75em;line-height:1.1;color:#8fd3ff;outline:1px dashed #8fd3ff;outline-offset:1px;border-radius:3px}
-    .osd{position:absolute;top:13%;right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
-      font-size:3cqh;opacity:0;transition:opacity .2s}
-    .osd.on{opacity:1}`;
+    .osd{position:absolute;top:calc(var(--vtop) + var(--vh) * .13);right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
+      font-size:calc(var(--vh) * .03);opacity:0;transition:opacity .2s}
+    .osd.on{opacity:1}
+    .spd{position:absolute;right:3%;top:calc(var(--vtop) + var(--vh) * .42);pointer-events:auto;font:600 calc(var(--vh) * .04) system-ui,sans-serif;
+      min-width:3.2em;min-height:2.2em;border-radius:1.1em;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.6);color:#fff;
+      opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+    .spd.on{opacity:1;visibility:visible}
+    .panel{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--vtop) + var(--vh) * .25);width:min(92%,30em);box-sizing:border-box;
+      padding:.7em .9em;border-radius:.7em;background:rgba(18,18,18,.94);color:#fff;pointer-events:auto;font-size:calc(var(--vh) * .04);display:none}
+    .panel.on{display:block}
+    .panel .row{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center}
+    .panel button{font:inherit;min-width:3.6em;min-height:2.2em;border:0;border-radius:1.1em;background:#3a3a3a;color:#fff}
+    .panel button.cur{background:#e50914}
+    .panel input{display:block;width:100%;margin:.8em 0 .2em;accent-color:#e50914}
+    .panel .val{text-align:center;margin-bottom:.4em}`;
 
   const tracksByMovie = new Map();
   let movieId = null, loadedFor = null, gen = 0, cues = [], shown = null, visible = true;
-  let host = null, box = null, osd = null, osdTimer = 0, video = null;
+  let host = null, box = null, osd = null, osdTimer = 0, video = null, spd = null, panel = null, spdTimer = 0;
+  const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
   let settings = Settings.DEFAULTS, rateVideo = null; // rateVideo: element the default rate was set on
   let failed = false; // every CDN URL of the current pick failed; shown in the popup
   let dict = null; // CMUdict for katakana ruby, loaded once an English second subtitle is shown
@@ -102,7 +116,7 @@
     for (const old of player.querySelectorAll(':scope > [data-caption-gear]')) old.remove();
     host = document.createElement('div');
     host.dataset.captionGear = '';
-    host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:1';
+    host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:10'; // above Netflix's controls: only our button and panel take touches
     const root = host.attachShadow({mode: 'open'});
     const style = document.createElement('style');
     style.textContent = CSS;
@@ -112,7 +126,21 @@
     box.className = 'sub';
     osd = document.createElement('div');
     osd.className = 'osd';
-    wrap.append(box, osd);
+    spd = document.createElement('button');
+    spd.className = 'spd';
+    spd.setAttribute('aria-label', '再生速度');
+    panel = document.createElement('div');
+    panel.className = 'panel';
+    panel.innerHTML = `<div class="val"></div><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
+      <input type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">`;
+    // pointerup, not click: Netflix cancels the touch, so a tap never becomes a click
+    spd.addEventListener('pointerup', () => { panel.classList.toggle('on'); syncSpeed(); showSpd(); });
+    panel.addEventListener('pointerup', e => { const r = e.target.dataset && e.target.dataset.r; if (r) { setRate(Number(r)); panel.classList.remove('on'); showSpd(); } });
+    panel.querySelector('input').addEventListener('input', e => setRate(Number(e.target.value)));
+    // keep our taps from Netflix (it would pause or show its controls) and from gestures.js
+    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'dblclick'])
+      for (const el of [spd, panel]) el.addEventListener(t, e => e.stopPropagation());
+    wrap.append(box, osd, spd, panel);
     root.append(style, wrap);
     player.append(host);
     styleBox();
@@ -131,7 +159,34 @@
     if (video) video.addEventListener('ratechange', onRate); // same function: re-adding is a no-op
   }
 
-  function onRate(e) { showOsd(`${e.target.playbackRate}×`); }
+  function onRate(e) { showOsd(`${e.target.playbackRate}×`); syncSpeed(); }
+
+  // MX Player style speed button: shows for a few seconds after the player is touched (or the mouse moves over it)
+  function setRate(r) { if (video) video.playbackRate = Math.min(3, Math.max(0.25, Math.round(r * 100) / 100)); }
+  function syncSpeed() {
+    if (!spd) return;
+    const r = video ? video.playbackRate : 1;
+    spd.textContent = `${r}×`;
+    panel.querySelector('.val').textContent = `再生速度 ${r}×`;
+    panel.querySelector('input').value = r;
+    for (const b of panel.querySelectorAll('button')) b.classList.toggle('cur', Number(b.dataset.r) === r);
+  }
+  function showSpd() {
+    if (!spd) return;
+    syncSpeed();
+    spd.classList.add('on');
+    clearTimeout(spdTimer);
+    spdTimer = setTimeout(function hide() {
+      if (panel.classList.contains('on')) { spdTimer = setTimeout(hide, 3000); return; }
+      spd.classList.remove('on');
+    }, 3000);
+  }
+  for (const t of ['pointerdown', 'mousemove'])
+    window.addEventListener(t, e => {
+      if (!movieId || !host || !host.parentNode || !host.parentNode.contains(e.target)) return;
+      if (t === 'pointerdown' && e.target !== host) panel.classList.remove('on'); // a touch outside our panel closes it
+      showSpd();
+    }, true);
 
   function render(now) {
     const k = kanaOn() && dict;

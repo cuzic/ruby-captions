@@ -10,6 +10,7 @@
   let g = null; // the gesture in progress
   let lastTap = null, tapTimer = 0, swallowClick = false;
   let cssBrightness = 1, sent = 0;
+  const known = {}; // last level read or set, per kind: a swipe starts from it
   const osd = text => globalThis.CaptionGearOsd?.(text);
   const player = () => document.querySelector('[data-uia="player"]');
   const video = () => player()?.querySelector('video');
@@ -61,7 +62,8 @@
   const seekBy = s => window.postMessage({source: 'caption-gear-iso', type: 'seek', deltaMs: Math.round(s * 1000)}, location.origin);
   const fmt = s => `${s < 0 ? '−' : '+'}${Math.abs(Math.round(s))} 秒`;
 
-  const inPlayer = e => e.pointerType === 'touch' && location.pathname.startsWith('/watch/') && player()?.contains(e.target);
+  // our speed button and panel live in the overlay host: touches there are not gestures
+  const inPlayer = e => e.pointerType === 'touch' && location.pathname.startsWith('/watch/') && player()?.contains(e.target) && !e.target.closest?.('[data-caption-gear]');
 
   window.addEventListener('pointerdown', e => {
     if (!inPlayer(e) || g) return;
@@ -69,6 +71,8 @@
     player().style.touchAction = 'none'; // keep Chrome from turning the swipe into a scroll or a pinch
     const r = player().getBoundingClientRect();
     g = {id: e.pointerId, x: e.clientX, y: e.clientY, r, kind: null, start: null, target: e.target};
+    // read both levels now: the first bridge call wakes two service workers and can outlast a quick swipe
+    for (const k in LEVELS) LEVELS[k].get().then(v => { if (Number.isFinite(v)) known[k] = clamp(v); }, () => {});
     g.timer = setTimeout(() => {
       const v = video();
       if (!g || g.kind || !v) return;
@@ -87,8 +91,8 @@
       if (Math.hypot(dx, dy) < MOVE) return;
       if (Math.abs(dy) > Math.abs(dx)) {
         g.kind = g.x < g.r.left + g.r.width / 2 ? 'brightness' : 'volume';
-        const lv = LEVELS[g.kind], kind = g.kind;
-        lv.get().then(v => { if (g && g.kind === kind) g.start = clamp(Number.isFinite(v) ? v : 0.5); }, () => { if (g) g.start = 0.5; });
+        g.start = known[g.kind] ?? null;
+        if (g.start === null) { const kind = g.kind; LEVELS[kind].get().then(v => { if (g && g.kind === kind) g.start = clamp(Number.isFinite(v) ? v : 0.5); }, () => { if (g) g.start = 0.5; }); }
       } else g.kind = 'seek';
     }
     e.preventDefault();
@@ -96,6 +100,7 @@
     else if (g.kind in LEVELS && g.start !== null) {
       const v = clamp(g.start - dy / (g.r.height * 0.7)); // a swipe over 70% of the height goes end to end
       LEVELS[g.kind].set(v);
+      known[g.kind] = v;
       osd(`${LEVELS[g.kind].label} ${pct(v)}`);
     }
   }, {capture: true, passive: false});
