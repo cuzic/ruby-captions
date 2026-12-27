@@ -48,7 +48,7 @@
       padding:.6em .9em .8em;border-radius:.7em;background:rgba(18,18,18,.95);color:#fff;pointer-events:auto;
       font:calc(max(var(--vh), 55cqh) * .032) system-ui,sans-serif;display:none;overscroll-behavior:contain}
     .panel.on{display:block}
-    .tr{display:none;position:absolute;left:4%;right:4%;top:calc(var(--vtop) + var(--vh) + 2cqh);bottom:17cqh;overflow:hidden;pointer-events:auto;touch-action:none;
+    .tr{display:none;position:absolute;left:4%;right:4%;top:calc(var(--vtop) + var(--vh) + 2cqh);bottom:17cqh;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y;
       color:#fff;font-size:calc(var(--vh) * .06 * var(--scale, 1));line-height:1.45;
       -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
     @container (orientation: portrait) { .tr.on{display:block} .wrap.top>*{--vtop:0px} .wrap.top>.sub{display:none} } /* only the room under a portrait video; .top: video pinned up, and the lines below already show the current one (outside keeps .sub above the video) */
@@ -165,7 +165,7 @@
     look(tr);
     const big = settings.below === 'big', from = big ? i : Math.max(0, i - 1);
     tr.classList.toggle('big', big);
-    tr.replaceChildren(...cues.slice(from, big ? i + 1 : i + 16).map((c, j) => {
+    tr.replaceChildren(...cues.slice(from, big ? i + 1 : i + 40).map((c, j) => {
       const div = document.createElement('div');
       div.className = now.includes(c) ? 'cue cur' : 'cue';
       div.dataset.i = from + j;
@@ -174,6 +174,7 @@
       if (ja) div.append(Object.assign(document.createElement('div'), {className: 'ja', textContent: ja}));
       return div;
     }));
+    tr.scrollTop = 0; // scrolled ahead to peek: back to now when the line changes
   }
 
   function attach() {
@@ -234,7 +235,7 @@
       for (const el of [spd, panel]) el.addEventListener(t, e => e.stopPropagation());
     tr = document.createElement('div');
     tr.className = 'tr';
-    let downX = 0; // .tr has touch-action:none, so a sideways swipe ends in pointerup, not pointercancel
+    let downX = 0; // .tr has touch-action:pan-y: a sideways swipe ends in pointerup; scrolling ends in pointercancel, so it is no tap
     tr.addEventListener('pointerdown', e => { downX = e.clientX; });
     tr.addEventListener('pointerup', e => {
       const dx = e.clientX - downX;
