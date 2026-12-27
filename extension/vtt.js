@@ -75,7 +75,11 @@
     return out;
   }
 
-  const api = {parseVtt, activeCues, repeatCues};
+  // Plain text of the cues overlapping `c` in time: the Japanese line under an English one.
+  const overlapText = (cues, c) => cues.filter(o => o.start < c.end && o.end > c.start)
+    .map(o => o.lines.map(l => l.map(s => s.text ?? s.base).join('')).join(' ')).join(' ');
+
+  const api = {parseVtt, activeCues, repeatCues, overlapText};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.RubyCaptionsVtt = api;
 })();

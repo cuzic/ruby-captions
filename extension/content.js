@@ -1,7 +1,7 @@
 // Content script (ISOLATED world): playback speed keys and the second subtitle overlay.
 (() => {
   const CDN = /^https:\/\/[a-z0-9.-]+\.oca\.nflxvideo\.net\//;
-  const {parseVtt, activeCues, repeatCues} = globalThis.RubyCaptionsVtt;
+  const {parseVtt, activeCues, repeatCues, overlapText} = globalThis.RubyCaptionsVtt;
   const Settings = globalThis.RubyCaptionsSettings;
   const Kana = globalThis.RubyCaptionsKana;
   const CSS = `
@@ -54,6 +54,8 @@
     @container (orientation: portrait) { .tr.on{display:block} .wrap.top>*{--vtop:0px} .wrap.top>.sub{display:none} } /* only the room under a portrait video; .top: video pinned up, and the lines below already show the current one (outside keeps .sub above the video) */
     .tr .cue{padding:.3em .5em;border-radius:.4em;opacity:.5;transition:opacity .2s}
     .tr .cue.cur{opacity:1;background:rgba(255,255,255,.1)}
+    .tr.big .cue{font-size:1.5em;opacity:1}
+    .tr .ja{font-size:.75em;line-height:1.4;color:#ddd}
     .tr.k .cue{line-height:calc(1.4 + 1.1 * var(--kscale, 1))}
     .panel h3{font-size:1em;font-weight:600;margin:.7em 0 .35em;color:#bbb}
     .panel .row{display:flex;flex-wrap:wrap;gap:.4em}
@@ -70,11 +72,12 @@
   const KANA = [['full', '詳細'], ['lite', '簡易'], ['off', 'なし']];
   const SKIP = [[0, '全部に付ける'], [1, '弱い語'], [500, '+基本 500'], [1000, '+基本 1000'], [2000, '+基本 2000']];
   const CHOICES = {edge: [['shadow', 'ぼかし'], ['stroke', 'くっきり']], subBg: [['none', 'なし'], ['kana', 'カナだけ'], ['line', '行ごと']],
-    kanaColor: [['yellow', '黄'], ['white', '白'], ['cyan', '水色']]};
+    kanaColor: [['yellow', '黄'], ['white', '白'], ['cyan', '水色']], below: [['lines', '前後の行'], ['pair', '日本語つき'], ['big', '今の行を大きく']]};
   const pinTop = document.createElement('style'); // page-level: moves Netflix's own video, outside our shadow root
   let settings = Settings.DEFAULTS, rateVideo = null; // rateVideo: element the default rate was set on
   let failed = false; // every CDN URL of the current pick failed; shown in the popup
   let ranks = null; // basic word ranks (NGSL), for settings.skip
+  let jaCues = [], jaFor = null; // settings.below 'pair': Netflix's Japanese subtitle and the movie it is for
   let dict = null; // CMUdict for katakana ruby, loaded once an English second subtitle is shown
   // English second subtitle with kana on
   const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
@@ -91,6 +94,7 @@
     ensureDict();
     syncSpeed();
     if (JSON.stringify(old) !== JSON.stringify(s.second)) { reset(); if (movieId) load(); }
+    loadJa();
   }
 
   // Popup asks for the current movie's languages; only what the popup needs leaves this script.
@@ -159,11 +163,15 @@
     tr.style.setProperty('--scale', settings.fontScale / 100);
     tr.style.setProperty('--kscale', settings.kanaScale / 100);
     look(tr);
-    tr.replaceChildren(...cues.slice(Math.max(0, i - 1), i + 16).map((c, j) => {
+    const big = settings.below === 'big', from = big ? i : Math.max(0, i - 1);
+    tr.classList.toggle('big', big);
+    tr.replaceChildren(...cues.slice(from, big ? i + 1 : i + 16).map((c, j) => {
       const div = document.createElement('div');
       div.className = now.includes(c) ? 'cue cur' : 'cue';
-      div.dataset.i = Math.max(0, i - 1) + j;
+      div.dataset.i = from + j;
       div.append(...cueLines(c));
+      const ja = settings.below === 'pair' && overlapText(jaCues, c);
+      if (ja) div.append(Object.assign(document.createElement('div'), {className: 'ja', textContent: ja}));
       return div;
     }));
   }
@@ -196,6 +204,7 @@
       <h3>英語のカナ</h3><div class="row">${KANA.map(([v, l]) => `<button data-kana="${v}">${l}</button>`).join('')}</div>
       <h3>カナを付けない語</h3><div class="row">${SKIP.map(([v, l]) => `<button data-skip="${v}">${l}</button>`).join('')}</div>
       <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
+      <h3>下の欄</h3><div class="row">${choice('below')}</div>
       <h3 class="rate"></h3><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
       <input class="rate" type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">
       <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
@@ -421,9 +430,10 @@
     osdTimer = setTimeout(() => osd.classList.remove('on'), 1000);
   }
 
-  function reset() { loadedFor = null; gen++; cues = []; shown = null; failed = false; }
+  function reset() { loadedFor = null; gen++; cues = []; shown = null; failed = false; jaCues = []; jaFor = null; }
 
   async function load() {
+    loadJa();
     if (loadedFor === movieId) return;
     if (demo) return loadDemo();
     const tracks = tracksByMovie.get(movieId) || [];
@@ -433,23 +443,42 @@
     if (!pick) return; // a later manifest for this movie may still bring it
     loadedFor = movieId;
     const myGen = gen;
-    for (const url of pick.urls) {
+    try {
+      const text = await fetchFirst(pick.urls);
+      if (myGen !== gen) return;
+      cues = parseVtt(text);
+      ensureDict();
+      shown = null;
+      failed = false;
+      console.debug('ruby-captions: second subtitle', pick.lang, pick.label, cues.length, 'cues');
+    } catch { if (myGen === gen) { loadedFor = null; failed = true; } }
+  }
+
+  // settings.below 'pair': Netflix's Japanese subtitle, shown under each line below the video (not with #rc-demo)
+  async function loadJa() {
+    if (settings.below !== 'pair' || demo || !movieId || jaFor === movieId) return;
+    const ja = (tracksByMovie.get(movieId) || []).filter(t => /^ja\b/.test(t.lang) && !t.forced && !t.none && t.urls.length).sort((a, b) => a.cc - b.cc)[0];
+    if (!ja) return; // a later manifest may bring it
+    jaFor = movieId;
+    const myGen = gen;
+    try {
+      const text = await fetchFirst(ja.urls);
+      if (myGen === gen) { jaCues = parseVtt(text); trKey = null; }
+    } catch { if (myGen === gen) jaFor = null; }
+  }
+
+  // The first CDN URL that answers; throws when none does.
+  async function fetchFirst(urls) {
+    for (const url of urls) {
       try {
         const res = await fetch(url, {credentials: 'omit'});
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        if (myGen !== gen) return;
-        cues = parseVtt(text);
-        ensureDict();
-        shown = null;
-        failed = false;
-        console.debug('ruby-captions: second subtitle', pick.lang, pick.label, cues.length, 'cues');
-        return;
+        return await res.text();
       } catch (err) {
         console.debug('ruby-captions: subtitle fetch failed, trying next CDN', err);
       }
     }
-    if (myGen === gen) { loadedFor = null; failed = true; }
+    throw new Error('no CDN answered');
   }
 
   // #rc-demo: the bundled English test subtitle instead of Netflix's, looped over 4 hours

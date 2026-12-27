@@ -1,7 +1,7 @@
 // Settings shared by the popup and the content script, stored as "settings" in storage.local.
 (() => {
   const DEFAULTS = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-    edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true};
+    edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines'};
   const SKIPS = [0, 1, 500, 1000, 2000];
   const pick = (v, ok, d) => ok.includes(v) ? v : d;
 
@@ -26,6 +26,7 @@
       rhythm: s.rhythm !== false, // sizes by sentence stress; off: kana and words all one size
       gestures: s.gestures !== false, // touch gestures on the player (gestures.js)
       transcript: s.transcript !== false, // portrait: lines around now under the video
+      below: pick(s.below, ['lines', 'pair', 'big'], DEFAULTS.below), // what the lines under the video show: around now / each with its Japanese / only now, big
       speedButton: s.speedButton !== false,
       edge: pick(s.edge, ['shadow', 'stroke'], DEFAULTS.edge), // shadow: soft glow; stroke: a hard black outline
       subBg: pick(s.subBg, ['none', 'kana', 'line'], DEFAULTS.subBg), // dark box behind the kana or whole lines

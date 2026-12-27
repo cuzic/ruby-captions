@@ -47,3 +47,10 @@ test('skip takes only the offered levels', () => {
   assert.equal(clean({skip: 2000}).skip, 2000);
   assert.equal(clean({skip: 700}).skip, 500);
 });
+
+test('below takes only lines, pair or big', () => {
+  assert.equal(clean({}).below, 'lines');
+  assert.equal(clean({below: 'pair'}).below, 'pair');
+  assert.equal(clean({below: 'big'}).below, 'big');
+  assert.equal(clean({below: 'huge'}).below, 'lines');
+});
