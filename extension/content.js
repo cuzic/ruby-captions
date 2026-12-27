@@ -16,8 +16,9 @@
     .k rt{font-family:RubyCaptionsKana,sans-serif;font-size:calc(.55em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
     .k .l1{font-size:.7em;opacity:.7}.k .l3{font-size:1.12em;font-weight:700;color:#fff}
     .k .sq{display:inline-block;transform-origin:center}
-    .k ruby.lk>rt{position:relative}
-    .k ruby.lk>rt::after{content:'‿';position:absolute;right:-.62em;bottom:-.35em;font-size:1.1em;color:#8fd3ff;font-weight:700} /* liaison into the next word */
+    .k ruby.lk{position:relative}
+    .k ruby.lk::after{content:'';position:absolute;left:calc(100% + .26em);bottom:-.08em;width:.8em;height:.32em;transform:translateX(-50%);
+      border:solid #8fd3ff;border-width:0 .09em .09em;border-radius:0 0 .5em .5em / 0 0 .32em .32em} /* liaison: a big arc in the gap to the next word, unlike ツ̯'s small U+032F */
     /* legibility choices (settings edge / subBg / kanaColor / kanaBold / shade / outside) */
     .stroke{text-shadow:none;-webkit-text-stroke:.12em #000;paint-order:stroke fill}
     .stroke rt{-webkit-text-stroke:max(3px, .22em) #000}
