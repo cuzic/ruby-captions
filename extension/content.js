@@ -20,7 +20,7 @@
   let failed = false; // every CDN URL of the current pick failed; shown in the popup
 
   Settings.load().then(s => { apply(s); }, e => console.debug('caption-gear: settings', e));
-  browser.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue)); });
+  chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue)); });
 
   function apply(s) {
     const old = settings.second;
@@ -30,14 +30,14 @@
   }
 
   // Popup asks for the current movie's languages; only what the popup needs leaves this script.
-  browser.runtime.onMessage.addListener(msg => {
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg || msg.type !== 'caption-gear:tracks') return;
     const seen = new Set();
     const tracks = (tracksByMovie.get(movieId) || [])
       .filter(t => !t.forced && !t.none && t.urls.length)
       .filter(t => { const k = t.lang + (t.cc ? ':cc' : ''); return !seen.has(k) && seen.add(k); })
       .map(t => ({lang: t.lang, cc: t.cc, label: t.label}));
-    return Promise.resolve({movieId, tracks, failed});
+    sendResponse({movieId, tracks, failed}); // Chrome ignores a returned Promise here
   });
 
   window.addEventListener('message', e => {

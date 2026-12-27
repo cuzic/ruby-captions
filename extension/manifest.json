@@ -3,20 +3,6 @@
   "name": "caption-gear",
   "version": "0.3.0",
   "description": "Netflix の再生速度の変更と、2 本目の字幕の同時表示",
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "caption-gear@cuzic",
-      "strict_min_version": "140.0",
-      "data_collection_permissions": {
-        "required": [
-          "none"
-        ]
-      }
-    },
-    "gecko_android": {
-      "strict_min_version": "142.0"
-    }
-  },
   "content_scripts": [
     {
       "matches": [
@@ -46,10 +32,15 @@
   "action": {
     "default_popup": "popup.html",
     "default_title": "caption-gear",
-    "default_icon": "icons/icon.svg"
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "icons": {
-    "48": "icons/icon.svg",
-    "96": "icons/icon.svg"
-  }
+    "128": "icons/icon128.png",
+    "48": "icons/icon48.png",
+    "16": "icons/icon16.png"
+  },
+  "minimum_chrome_version": "111"
 }

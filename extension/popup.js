@@ -7,8 +7,8 @@
   // Language list comes from the open Netflix tab (only it knows the current movie's tracks).
   let info = null, tab = null;
   try {
-    [tab] = await browser.tabs.query({active: true, currentWindow: true});
-    info = await browser.tabs.sendMessage(tab.id, {type: 'caption-gear:tracks'});
+    [tab] = await chrome.tabs.query({active: true, currentWindow: true});
+    info = await chrome.tabs.sendMessage(tab.id, {type: 'caption-gear:tracks'});
   } catch (e) { /* not a Netflix tab, or a tab opened before the extension was installed */ }
 
   const sel = $('second');

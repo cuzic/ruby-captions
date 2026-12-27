@@ -20,8 +20,8 @@
     };
   }
 
-  const load = async () => clean((await browser.storage.local.get('settings')).settings);
-  const save = s => browser.storage.local.set({settings: clean(s)});
+  const load = async () => clean((await chrome.storage.local.get('settings')).settings);
+  const save = s => chrome.storage.local.set({settings: clean(s)});
 
   const api = {DEFAULTS, clean, load, save};
   if (typeof module === 'object' && module.exports) module.exports = api;
