@@ -18,6 +18,8 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
     <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
     <h3>下の欄</h3><div class="row">${choice('below')}</div>
     <h3>横長の画面で前後の字幕</h3><div class="row">${choice('side')}</div>
+    <h3 class="sw"></h3><input class="sw" type="range" min="20" max="60" step="5" aria-label="横の欄の幅">
+    <h3 class="fs"></h3><input class="fs" type="range" min="50" max="200" step="10" aria-label="文字の大きさ">
     <h3 class="rate"></h3><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
     <input class="rate" type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">
     <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
@@ -39,6 +41,8 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
   });
   input(panel, 'rate').addEventListener('input', e => h.setRate(Number((e.target as HTMLInputElement).value)));
   input(panel, 'ks').addEventListener('input', e => h.change({kanaScale: Number((e.target as HTMLInputElement).value)}));
+  input(panel, 'sw').addEventListener('input', e => h.change({sideWidth: Number((e.target as HTMLInputElement).value)}));
+  input(panel, 'fs').addEventListener('input', e => h.change({fontScale: Number((e.target as HTMLInputElement).value)}));
   keepTouches(spd);
   keepTouches(panel);
 }
@@ -51,6 +55,10 @@ export function syncPanel({spd, panel}: Ui, s: Settings, r: number, visible: boo
   input(panel, 'rate').value = String(r);
   panel.querySelector('h3.ks')!.textContent = `カナの大きさ ${s.kanaScale}%`;
   input(panel, 'ks').value = String(s.kanaScale);
+  panel.querySelector('h3.sw')!.textContent = `横の欄の幅 ${s.sideWidth}%`;
+  input(panel, 'sw').value = String(s.sideWidth);
+  panel.querySelector('h3.fs')!.textContent = `文字の大きさ ${s.fontScale}%`;
+  input(panel, 'fs').value = String(s.fontScale);
   const all = (sel: string) => panel.querySelectorAll<HTMLButtonElement>(sel);
   for (const b of all('button[data-r]')) b.classList.toggle('cur', Number(b.dataset.r) === r);
   for (const b of all('button[data-c]')) b.classList.toggle('cur', String(s[b.dataset.c as Choice]) === b.dataset.v);

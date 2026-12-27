@@ -19,12 +19,12 @@ export interface Second { lang: string; cc: boolean }
 export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
-  below: Of<'below'>; side: Of<'side'>; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
+  below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
   kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean;
 }
 
 export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right'};
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
 const num = (v: unknown, lo: number, hi: number, d: number) => {
@@ -50,6 +50,7 @@ export function clean(raw: unknown): Settings {
     transcript: s.transcript !== false, // portrait: lines around now under the video
     below: pick(s.below, values('below'), DEFAULTS.below), // what the lines under the video show: around now / each with its Japanese / only now, big
     side: pick(s.side, values('side'), DEFAULTS.side), // wide landscape: video to one side, the lines around now beside it
+    sideWidth: Math.round(num(s.sideWidth, 20, 60, DEFAULTS.sideWidth)), // % of the screen width; past the room beside the video it covers the video
     speedButton: s.speedButton !== false, // the settings button (speed, kana, rhythm ...) on the player
     edge: pick(s.edge, values('edge'), DEFAULTS.edge), // shadow: soft glow; stroke: a hard black outline
     subBg: pick(s.subBg, values('subBg'), DEFAULTS.subBg), // dark box behind the kana or whole lines

@@ -54,6 +54,7 @@ export function styleBox({box, shade, tr}: Ui, s: Settings) {
   // Netflix's video-canvas has left:0 and width:100% (no right): narrowing it keeps it on the left
   wrap.classList.toggle('side-right', side === 'right');
   wrap.classList.toggle('side-left', side === 'left');
+  wrap.style.setProperty('--sidew', `${s.sideWidth}cqw`);
   pinTop.textContent = (top ? '@media (orientation:portrait){[data-uia="video-canvas"]{bottom:auto!important;height:56.25vw!important}}' : '') +
     (side ? `@media (min-aspect-ratio:21/10){[data-uia="video-canvas"]{${side === 'right' ? '' : 'left:auto!important;right:0!important;'}width:calc(100vh * 16 / 9)!important}}` : '');
   if (!pinTop.isConnected) document.head.append(pinTop);

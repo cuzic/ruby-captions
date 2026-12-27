@@ -61,3 +61,10 @@ test('side takes only right, left or off', () => {
   assert.equal(clean({side: 'off'}).side, 'off');
   assert.equal(clean({side: 'up'}).side, 'right');
 });
+
+test('sideWidth is a whole percent from 20 to 60', () => {
+  assert.equal(clean({}).sideWidth, 40);
+  assert.equal(clean({sideWidth: '55'}).sideWidth, 55);
+  assert.equal(clean({sideWidth: 90}).sideWidth, 60);
+  assert.equal(clean({sideWidth: 'x'}).sideWidth, 40);
+});

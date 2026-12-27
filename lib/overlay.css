@@ -50,10 +50,12 @@ rt{font-size:.5em}
 @container (min-aspect-ratio: 21/10) {
   .wrap:is(.side-right,.side-left)>*{--vw:calc(100cqh * 16 / 9)}
   .wrap:is(.side-right,.side-left)>:is(.sub,.shade){display:none} /* the lines beside already show the current one */
-  .wrap:is(.side-right,.side-left)>.tr.on{display:block;top:4cqh;bottom:4cqh;font-size:calc(100cqh * .05 * var(--scale, 1));-webkit-mask-image:none;mask-image:none}
-  .wrap.side-right>.tr{left:calc(var(--vw) + 2cqh);right:2cqh}
-  .wrap.side-left>.tr{left:2cqh;right:calc(var(--vw) + 2cqh)}
-  .wrap.side-right>:is(.osd,.spd){right:calc(100cqw - var(--vw) + 3cqh)}
+  /* --sidew (settings.sideWidth): may be wider than the room beside the video, so the column has its own dark band; it stops above Netflix's control bar, whose buttons stay tappable */
+  .wrap:is(.side-right,.side-left)>.tr.on{display:block;top:0;bottom:16cqh;width:var(--sidew);box-sizing:border-box;padding:4cqh 2cqh;
+    background:rgba(0,0,0,.7);font-size:calc(100cqh * .05 * var(--scale, 1));-webkit-mask-image:none;mask-image:none}
+  .wrap.side-right>.tr{left:auto;right:0}
+  .wrap.side-left>.tr{left:0;right:auto}
+  .wrap.side-right>:is(.osd,.spd){right:calc(var(--sidew) + 3cqh)}
 }
 .tr .cue{padding:.3em .5em;border-radius:.4em;opacity:.5;transition:opacity .2s}
 .tr .cue.cur{opacity:1;background:rgba(255,255,255,.1)}

@@ -48,6 +48,8 @@ import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
   for (const k of ['edge', 'subBg', 'kanaColor', 'side'] as const) $(k).value = s[k];
   for (const k of ['link', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
   $('kanaScale').value = String(s.kanaScale);
+  $('sideWidth').value = String(s.sideWidth);
+  $('sideWidthOut').textContent = `${s.sideWidth}%`;
   $('kanaScaleOut').textContent = `${s.kanaScale}%`;
 
   const save = async () => {
@@ -69,9 +71,11 @@ import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
       edge: $('edge').value, subBg: $('subBg').value, kanaColor: $('kanaColor').value, side: $('side').value,
       kanaBold: $('kanaBold').checked, shade: $('shade').checked, outside: $('outside').checked,
       kanaScale: $('kanaScale').value,
+      sideWidth: $('sideWidth').value,
     });
     $('fontScaleOut').textContent = `${s.fontScale}%`;
     $('kanaScaleOut').textContent = `${s.kanaScale}%`;
+    $('sideWidthOut').textContent = `${s.sideWidth}%`;
     await S.save(s);
   };
   sel.addEventListener('change', () => { missing = false; $('note').textContent = ''; }, true);
