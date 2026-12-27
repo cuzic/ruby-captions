@@ -1,7 +1,8 @@
 // Settings shared by the popup and the content script, stored as "settings" in storage.local.
 (() => {
   const DEFAULTS = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-    edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false};
+    edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500};
+  const SKIPS = [0, 1, 500, 1000, 2000];
   const pick = (v, ok, d) => ok.includes(v) ? v : d;
 
   const num = (v, lo, hi, d) => {
@@ -31,6 +32,7 @@
       kanaColor: pick(s.kanaColor, ['yellow', 'white', 'cyan'], DEFAULTS.kanaColor),
       kanaBold: s.kanaBold === true,
       shade: s.shade === true, // darken the video under the subtitles
+      skip: SKIPS.includes(s.skip) ? s.skip : DEFAULTS.skip, // no ruby: 0 none, 1 weak words, N weak words + the N most basic words
       outside: s.outside === true, // portrait: subtitles in the black band above the video // the settings button (speed, kana, rhythm ...) on the player
     };
   }
@@ -38,7 +40,7 @@
   const load = async () => clean((await chrome.storage.local.get('settings')).settings);
   const save = s => chrome.storage.local.set({settings: clean(s)});
 
-  const api = {DEFAULTS, clean, load, save};
+  const api = {DEFAULTS, SKIPS, clean, load, save};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.CaptionGearSettings = api;
 })();

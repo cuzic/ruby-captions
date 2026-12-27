@@ -64,11 +64,13 @@
   let movieId = null, loadedFor = null, gen = 0, cues = [], shown = null, visible = true;
   let host = null, box = null, osd = null, osdTimer = 0, video = null, spd = null, panel = null, spdTimer = 0, tr = null, trKey = null, shade = null;
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
-  const KANA = [['full', '詳細'], ['lite', 'ライト'], ['off', 'なし']];
+  const KANA = [['full', '詳細'], ['lite', '簡易'], ['off', 'なし']];
+  const SKIP = [[0, '全部に付ける'], [1, '弱い語'], [500, '+基本 500'], [1000, '+基本 1000'], [2000, '+基本 2000']];
   const CHOICES = {edge: [['shadow', 'ぼかし'], ['stroke', 'くっきり']], subBg: [['none', 'なし'], ['kana', 'カナだけ'], ['line', '行ごと']],
     kanaColor: [['yellow', '黄'], ['white', '白'], ['cyan', '水色']]};
   let settings = Settings.DEFAULTS, rateVideo = null; // rateVideo: element the default rate was set on
   let failed = false; // every CDN URL of the current pick failed; shown in the popup
+  let ranks = null; // basic word ranks (NGSL), for settings.skip
   let dict = null; // CMUdict for katakana ruby, loaded once an English second subtitle is shown
   // English second subtitle with kana on
   const kanaOn = () => settings.kana !== 'off' && !!settings.second && /^en\b/.test(settings.second.lang);
@@ -190,6 +192,7 @@
       <input class="rate" type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">
       <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
       <h3>英語のカナ</h3><div class="row">${KANA.map(([v, l]) => `<button data-kana="${v}">${l}</button>`).join('')}</div>
+      <h3>カナを付けない語</h3><div class="row">${SKIP.map(([v, l]) => `<button data-skip="${v}">${l}</button>`).join('')}</div>
       <h3 class="ks"></h3><input class="ks" type="range" min="50" max="250" step="10" aria-label="カナの大きさ">
       <h3>縁取り</h3><div class="row">${choice('edge')}</div>
       <h3>字幕の背景</h3><div class="row">${choice('subBg')}</div>
@@ -206,6 +209,7 @@
       else if ('show' in d) { visible = !visible; shown = null; syncSpeed(); }
       else if (d.kana) change({kana: d.kana});
       else if (d.c) change({[d.c]: d.v});
+      else if (d.skip) change({skip: Number(d.skip)});
       else if (d.t) change({[d.t]: !settings[d.t]});
     });
     panel.querySelector('input.rate').addEventListener('input', e => setRate(Number(e.target.value)));
@@ -273,6 +277,7 @@
     panel.querySelector('input.ks').value = settings.kanaScale;
     for (const b of panel.querySelectorAll('button[data-r]')) b.classList.toggle('cur', Number(b.dataset.r) === r);
     for (const b of panel.querySelectorAll('button[data-kana]')) b.classList.toggle('cur', b.dataset.kana === settings.kana);
+    for (const b of panel.querySelectorAll('button[data-skip]')) b.classList.toggle('cur', Number(b.dataset.skip) === settings.skip);
     for (const b of panel.querySelectorAll('button[data-c]')) b.classList.toggle('cur', settings[b.dataset.c] === b.dataset.v);
     for (const b of panel.querySelectorAll('button[data-t]')) b.setAttribute('aria-pressed', String(!!settings[b.dataset.t]));
     panel.querySelector('button[data-show]').setAttribute('aria-pressed', String(visible));
@@ -333,14 +338,24 @@
         if (!w || !w.syllables) { div.append(tok); continue; }
         const ruby = document.createElement('ruby');
         const rt = document.createElement('rt');
-        if (settings.prep && w.prep) rt.append(span('prep', w.prep));
-        for (const s of w.syllables) rt.append(span(`l${s.level}`, settings.kana === 'lite' ? s.lite : s.kana));
-        ruby.className = `t${Math.max(...w.syllables.map(s => s.level))}`;
+        const top = Math.max(...w.syllables.map(s => s.level));
+        if (!skipRuby(tok, top)) {
+          if (settings.prep && w.prep) rt.append(span('prep', w.prep));
+          for (const s of w.syllables) rt.append(span(`l${s.level}`, settings.kana === 'lite' ? s.lite : s.kana));
+        }
+        ruby.className = `t${top}`;
         ruby.append(tok, rt);
         div.append(ruby);
       }
       return div;
     });
+  }
+
+  // Easy words get no kana (the empty rt keeps the line height): weak words, and the most basic words.
+  function skipRuby(word, level) {
+    if (settings.skip >= 1 && level === 1) return true;
+    const r = settings.skip > 1 && ranks && ranks.get(word.toLowerCase());
+    return !!r && r <= settings.skip;
   }
 
   // Kana wider than its word would push the words apart: narrow it to the word's width, down to 70%.
@@ -371,7 +386,8 @@
   function ensureDict() {
     if (!kanaOn() || dict) return;
     addFonts();
-    Kana.loadDict().then(d => { dict = d; shown = null; }, e => console.debug('caption-gear: dictionary', e));
+    Kana.loadDict().then(d => { dict = d; shown = null; trKey = null; }, e => console.debug('caption-gear: dictionary', e));
+    Kana.loadRanks().then(r => { ranks = r; shown = null; trKey = null; }, e => console.debug('caption-gear: ngsl', e));
   }
 
   // @font-face is ignored inside a shadow root, so the fonts are declared on the page.

@@ -37,6 +37,7 @@
   $('offsetMs').value = s.offsetMs;
   $('defaultRate').value = s.defaultRate;
   $('kana').value = s.kana;
+  $('skip').value = s.skip;
   for (const k of ['edge', 'subBg', 'kanaColor']) $(k).value = s[k];
   for (const k of ['prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside']) $(k).checked = s[k];
   $('kanaScale').value = s.kanaScale;
@@ -51,6 +52,7 @@
       offsetMs: $('offsetMs').value,
       defaultRate: $('defaultRate').value,
       kana: $('kana').value,
+      skip: Number($('skip').value),
       prep: $('prep').checked,
       rhythm: $('rhythm').checked,
       gestures: $('gestures').checked,

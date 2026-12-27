@@ -11,7 +11,9 @@
 <p id="note" role="status"></p>
 
 <label for="kana">英語の字幕のカナ</label>
-<select id="kana"><option value="full">詳細表記</option><option value="lite">ライト表記</option><option value="off">付けない</option></select>
+<select id="kana"><option value="full">詳細表記</option><option value="lite">簡易表記</option><option value="off">付けない</option></select>
+<label for="skip">カナを付けない語</label>
+<select id="skip"><option value="0">なし（全部に付ける）</option><option value="1">弱く読む語（the, a, to など）</option><option value="500">弱く読む語＋基本語 500</option><option value="1000">弱く読む語＋基本語 1000</option><option value="2000">弱く読む語＋基本語 2000</option></select>
 <label for="kanaScale">カナの大きさ <output id="kanaScaleOut"></output></label>
 <input id="kanaScale" type="range" min="50" max="250" step="10">
 <label class="check"><input id="prep" type="checkbox"> 語頭の l・r の前に口の準備（ナ行・ウ）を出す</label>

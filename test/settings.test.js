@@ -39,3 +39,10 @@ test('legibility choices fall back to defaults', () => {
   assert.deepEqual([s.edge, s.subBg, s.kanaColor, s.kanaBold, s.shade, s.outside], ['shadow', 'line', 'cyan', true, false, true]);
   assert.equal(clean({subBg: '<b>'}).subBg, 'none');
 });
+
+test('skip takes only the offered levels', () => {
+  assert.equal(clean({}).skip, 500);
+  assert.equal(clean({skip: 0}).skip, 0);
+  assert.equal(clean({skip: 2000}).skip, 2000);
+  assert.equal(clean({skip: 700}).skip, 500);
+});
