@@ -39,7 +39,7 @@
   $('kana').value = s.kana;
   $('skip').value = s.skip;
   for (const k of ['edge', 'subBg', 'kanaColor']) $(k).value = s[k];
-  for (const k of ['prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside']) $(k).checked = s[k];
+  for (const k of ['link', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside']) $(k).checked = s[k];
   $('kanaScale').value = s.kanaScale;
   $('kanaScaleOut').textContent = `${s.kanaScale}%`;
 
@@ -53,6 +53,7 @@
       defaultRate: $('defaultRate').value,
       kana: $('kana').value,
       skip: Number($('skip').value),
+      link: $('link').checked,
       prep: $('prep').checked,
       rhythm: $('rhythm').checked,
       gestures: $('gestures').checked,

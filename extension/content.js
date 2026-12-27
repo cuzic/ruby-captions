@@ -16,6 +16,8 @@
     .k rt{font-family:RubyCaptionsKana,sans-serif;font-size:calc(.55em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
     .k .l1{font-size:.7em;opacity:.7}.k .l3{font-size:1.12em;font-weight:700;color:#fff}
     .k .sq{display:inline-block;transform-origin:center}
+    .k ruby.lk>rt{position:relative}
+    .k ruby.lk>rt::after{content:'‿';position:absolute;right:-.62em;bottom:-.35em;font-size:1.1em;color:#8fd3ff;font-weight:700} /* liaison into the next word */
     /* legibility choices (settings edge / subBg / kanaColor / kanaBold / shade / outside) */
     .stroke{text-shadow:none;-webkit-text-stroke:.12em #000;paint-order:stroke fill}
     .stroke rt{-webkit-text-stroke:max(3px, .22em) #000}
@@ -198,7 +200,7 @@
       <h3>字幕の背景</h3><div class="row">${choice('subBg')}</div>
       <h3>カナの色</h3><div class="row">${choice('kanaColor')}</div>
       <h3>見やすさ</h3><div class="row">${toggle('kanaBold', 'カナを太字')}${toggle('shade', '映像を暗く')}${toggle('outside', '縦向きは動画の上に')}</div>
-      <h3>表示と操作</h3><div class="row">${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>`;
+      <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>`;
     // pointerup, not click: Netflix cancels the touch, so a tap never becomes a click
     spd.addEventListener('pointerup', () => { panel.classList.toggle('on'); syncSpeed(); showSpd(); });
     panel.addEventListener('pointerup', e => {
@@ -329,7 +331,7 @@
     const texts = cue.lines.map(line => line.map(s => s.text ?? s.base).join('').replace(/\u2019/g, "'")); // I’m -> I'm, one word
     // CC sound descriptions like [laughs] are not speech: no kana, and not part of the sentence
     const SOUND = /\[[^\]]*\]/g;
-    const words = Kana.annotate(texts.map(t => t.replace(SOUND, ' ')).join('\n'), dict); // one cue = one sentence context
+    const words = Kana.annotate(texts.map(t => t.replace(SOUND, ' ')).join('\n'), dict, {link: settings.link}); // one cue = one sentence context
     let wi = 0;
     return texts.map(text => {
       const div = document.createElement('div');
@@ -339,11 +341,12 @@
         const ruby = document.createElement('ruby');
         const rt = document.createElement('rt');
         const top = Math.max(...w.syllables.map(s => s.level));
-        if (!skipRuby(tok, top)) {
+        const linked = w.link || words[wi - 2]?.link; // liaison changes these kana: always show them
+        if (linked || !skipRuby(tok, top)) {
           if (settings.prep && w.prep) rt.append(span('prep', w.prep));
           for (const s of w.syllables) rt.append(span(`l${s.level}`, settings.kana === 'lite' ? s.lite : s.kana));
         }
-        ruby.className = `t${top}`;
+        ruby.className = `t${top}` + (w.link ? ' lk' : '');
         ruby.append(tok, rt);
         div.append(ruby);
       }

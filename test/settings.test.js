@@ -42,6 +42,7 @@ test('legibility choices fall back to defaults', () => {
 
 test('skip takes only the offered levels', () => {
   assert.equal(clean({}).skip, 500);
+  assert.deepEqual([clean({}).link, clean({link: false}).link], [true, false]);
   assert.equal(clean({skip: 0}).skip, 0);
   assert.equal(clean({skip: 2000}).skip, 2000);
   assert.equal(clean({skip: 700}).skip, 500);
