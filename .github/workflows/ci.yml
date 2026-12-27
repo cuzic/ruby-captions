@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ruby-captions
+      # en-kana is `link:../kana-khmer/packages/en-kana`: put kana-khmer next to this repo
+      - uses: actions/checkout@v4
+        with:
+          repository: cuzic/kana-khmer
+          path: kana-khmer
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ruby-captions/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: ruby-captions/pnpm-lock.yaml
+      - working-directory: ruby-captions
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+          pnpm test
+          pnpm build
+      - working-directory: ruby-captions
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec playwright test
