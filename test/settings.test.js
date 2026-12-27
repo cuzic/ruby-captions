@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {clean, DEFAULTS} = require('../extension/settings.js');
+const {clean, DEFAULTS} = require('../lib/settings.js');
 
 test('missing or broken storage gives defaults', () => {
   assert.deepEqual(clean(undefined), DEFAULTS);

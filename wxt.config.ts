@@ -1,0 +1,32 @@
+import {defineConfig} from 'wxt';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+
+const enKana = createRequire(import.meta.url).resolve('en-kana/package.json').replace(/package\.json$/, '');
+
+export default defineConfig({
+  outDir: 'dist',
+  outDirTemplate: 'extension{{modeSuffix}}', // build: dist/extension (Saya packs this path), dev: dist/extension-dev
+  manifest: {
+    name: 'Ruby Captions',
+    description: 'Netflix の再生速度の変更と、2 本目の字幕の同時表示',
+    permissions: ['storage'],
+    host_permissions: ['https://www.netflix.com/*'],
+    minimum_chrome_version: '111',
+    action: {default_title: 'Ruby Captions', default_icon: {16: 'icons/icon16.png', 32: 'icons/icon32.png'}},
+    icons: {128: 'icons/icon128.png', 48: 'icons/icon48.png', 16: 'icons/icon16.png'},
+    web_accessible_resources: [{resources: ['cmudict.dict', 'ngsl.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*']}],
+  },
+  hooks: {
+    // bundled data kept outside public/: en-kana's dictionary, NGSL, the kana font
+    'build:publicAssets': (_, files) => {
+      const add = (src: string, dest: string) => files.push({absoluteSrc: resolve(src), relativeDest: dest});
+      add(`${enKana}data/cmudict.dict`, 'cmudict.dict');
+      add(`${enKana}data/cmudict.LICENSE`, 'licenses/cmudict.txt');
+      add('assets/ngsl/ngsl.txt', 'ngsl.txt');
+      add('assets/ngsl/LICENSE.txt', 'licenses/ngsl.txt');
+      add('assets/fonts/kana-multi.woff2', 'fonts/kana-multi.woff2');
+      add('assets/fonts/OFL.txt', 'fonts/OFL.txt');
+    },
+  },
+});

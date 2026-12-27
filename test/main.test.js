@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {manifestTracks, VTT} = require('../extension/main.js');
+const {manifestTracks, VTT} = require('../lib/main.js');
 
 // Field names as in a real manifest (2026-12-26); ids and URLs replaced.
 const track = (over = {}) => ({

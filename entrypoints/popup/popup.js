@@ -1,3 +1,5 @@
+import '../../lib/settings.js';
+
 (async () => {
   const S = globalThis.RubyCaptionsSettings;
   const $ = id => document.getElementById(id);
