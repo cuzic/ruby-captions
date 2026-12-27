@@ -1,6 +1,6 @@
 // Settings shared by the popup and the content script, stored as "settings" in storage.local.
 (() => {
-  const DEFAULTS = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1};
+  const DEFAULTS = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', prep: true};
 
   const num = (v, lo, hi, d) => {
     const n = typeof v === 'number' ? v : parseFloat(v);
@@ -17,6 +17,8 @@
       fontScale: Math.round(num(s.fontScale, 50, 200, DEFAULTS.fontScale)),
       offsetMs: Math.round(num(s.offsetMs, -2000, 2000, DEFAULTS.offsetMs)),
       defaultRate: Math.round(num(s.defaultRate, 0.25, 3, DEFAULTS.defaultRate) * 100) / 100,
+      kana: ['off', 'full', 'lite'].includes(s.kana) ? s.kana : DEFAULTS.kana, // katakana ruby on an English second subtitle
+      prep: s.prep !== false, // silent ナ-row / ウ cue before word-initial l / r
     };
   }
 

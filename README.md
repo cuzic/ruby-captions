@@ -13,18 +13,21 @@ Netflix（Web 版）を Chrome で見るときに、再生速度を変え、2 �
 
 1 本目は Netflix 本来の字幕（Netflix のメニューで選ぶ）。2 本目の言語・位置・文字の大きさ・表示のずれ・既定の再生速度は、再生ページでツールバーのボタンから開くポップアップで選ぶ。2 本目の言語は次の動画でも引き継ぐ。
 
+2 本目が英語のときは、単語ごとにカタカナの発音フリガナを付ける（表記規則は kana-khmer の en-kana）。文の中で強く言う音節ほどカナを大きく、弱く言う語は小さく薄く出す。語頭の l・r の前には、発音しない「口の準備」のカナを点線の枠で出す。ポップアップで詳細表記・ライト表記・付けないを選べる。辞書にない語と、CC の [笑い声] のような説明にはカナを付けない。
+
 ## 入れ方（Chrome）
 
 1. `chrome://extensions` を開き、右上の「デベロッパー モード」をオンにする。
-2. 「パッケージ化されていない拡張機能を読み込む」で `extension/` フォルダを選ぶ。
-3. コードを更新したら、同じ画面で caption-gear の再読み込みボタンを押し、Netflix のタブも再読み込みする。
+2. このフォルダで `pnpm install` と `pnpm build` を実行する（kana-khmer を `../kana-khmer` に置いておく）。
+3. 「パッケージ化されていない拡張機能を読み込む」で `dist/extension/` フォルダを選ぶ。
+4. コードを更新したら `pnpm build` し直し、同じ画面で caption-gear の再読み込みボタンを押し、Netflix のタブも再読み込みする。
 
 Chrome 111 以上（`world: "MAIN"` のコンテンツスクリプトを使うため）。
 
 ## 開発
 
-- `extension/` が拡張機能そのもの。ビルドは無し。
-- テスト: `node --test test/`
+- `extension/` が拡張機能のソース。`pnpm build`（`build.mjs`、esbuild）で `dist/extension/` に組み立てる。`kana.js` だけが en-kana（`link:../kana-khmer/packages/en-kana`）を束ね、CMUdict（BSD 系ライセンス、`licenses/cmudict.txt`）とフォント（`assets/fonts/`、OFL）も一緒に入る。
+- テスト: `pnpm test`。カナ表記そのもののテストは kana-khmer 側。
 - `tools/chrome_lab.py`: 検証用 Chrome を拡張入りで起動する（Chrome 137 以降は `--load-extension` が効かないため、パイプ経由の `Extensions.loadUnpacked` を使う）。
 - `tools/reload.sh` / `tools/popup.sh <step.js> [arg]`: 拡張の再読み込み / ポップアップをタブで開いて Netflix のタブにつなぎ、手順スクリプトを実行する。
 - `tools/cdp.py`: 検証用 Chrome（`--remote-debugging-port=9222`）を操作する最小の CDP クライアント。コンテナ内で `python3 cdp.py tabs|url|go|js|jsf|shot|click|key|ext …`。

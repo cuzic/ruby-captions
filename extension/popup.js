@@ -34,6 +34,8 @@
   $('fontScaleOut').textContent = `${s.fontScale}%`;
   $('offsetMs').value = s.offsetMs;
   $('defaultRate').value = s.defaultRate;
+  $('kana').value = s.kana;
+  $('prep').checked = s.prep;
 
   const save = async () => {
     const v = sel.value;
@@ -43,6 +45,8 @@
       fontScale: $('fontScale').value,
       offsetMs: $('offsetMs').value,
       defaultRate: $('defaultRate').value,
+      kana: $('kana').value,
+      prep: $('prep').checked,
     });
     $('fontScaleOut').textContent = `${s.fontScale}%`;
     await S.save(s);

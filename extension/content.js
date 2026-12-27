@@ -3,12 +3,19 @@
   const CDN = /^https:\/\/[a-z0-9.-]+\.oca\.nflxvideo\.net\//;
   const {parseVtt, activeCues} = globalThis.CaptionGearVtt;
   const Settings = globalThis.CaptionGearSettings;
+  const Kana = globalThis.CaptionGearKana;
   const CSS = `
     .wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif}
     .sub{position:absolute;top:8%;left:5%;right:5%;text-align:center;color:#fff;font-size:calc(3.6cqh * var(--scale, 1));line-height:1.4;
       text-shadow:0 0 .12em #000,0 0 .12em #000,.04em .04em .08em #000}
     .sub.bottom{top:auto;bottom:4%}
     rt{font-size:.5em}
+    .sub.k{line-height:2.5}
+    .k ruby{ruby-align:center;margin:0 .12em}
+    .k rt{font-family:CaptionGearKana,CaptionGearMarks,sans-serif;font-size:.55em;white-space:nowrap;color:#ffe9a8}
+    .k .l1{font-size:.7em;opacity:.7}.k .l3{font-size:1.3em;font-weight:700;color:#fff}
+    .k .t1{font-size:.85em;opacity:.8}.k .t3{font-weight:700}
+    .k .prep{display:inline-block;margin-right:.12em;padding:0 .1em;font-size:.75em;line-height:1.1;color:#8fd3ff;outline:1px dashed #8fd3ff;outline-offset:1px;border-radius:3px}
     .osd{position:absolute;top:13%;right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
       font-size:3cqh;opacity:0;transition:opacity .2s}
     .osd.on{opacity:1}`;
@@ -18,6 +25,9 @@
   let host = null, box = null, osd = null, osdTimer = 0, video = null;
   let settings = Settings.DEFAULTS, rateVideo = null; // rateVideo: element the default rate was set on
   let failed = false; // every CDN URL of the current pick failed; shown in the popup
+  let dict = null; // CMUdict for katakana ruby, loaded once an English second subtitle is shown
+  // English second subtitle with kana on
+  const kanaOn = () => settings.kana !== 'off' && !!settings.second && /^en\b/.test(settings.second.lang);
 
   Settings.load().then(s => { apply(s); }, e => console.debug('caption-gear: settings', e));
   chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue)); });
@@ -26,6 +36,8 @@
     const old = settings.second;
     settings = s;
     styleBox();
+    shown = null; // kana mode or cue may have changed
+    ensureDict();
     if (JSON.stringify(old) !== JSON.stringify(s.second)) { reset(); if (movieId) load(); }
   }
 
@@ -120,6 +132,9 @@
   function onRate(e) { showOsd(`${e.target.playbackRate}×`); }
 
   function render(now) {
+    const k = kanaOn() && dict;
+    box.classList.toggle('k', !!k);
+    if (k) { box.replaceChildren(...now.flatMap(kanaLines)); return; }
     box.replaceChildren(...now.flatMap(c => c.lines.map(line => {
       const div = document.createElement('div');
       for (const s of line) {
@@ -132,6 +147,53 @@
       }
       return div;
     })));
+  }
+
+  // One cue: words get ruby with per-syllable sizes; punctuation and unknown words stay plain.
+  function kanaLines(cue) {
+    const texts = cue.lines.map(line => line.map(s => s.text ?? s.base).join('').replace(/\u2019/g, "'")); // I’m -> I'm, one word
+    // CC sound descriptions like [laughs] are not speech: no kana, and not part of the sentence
+    const SOUND = /\[[^\]]*\]/g;
+    const words = Kana.annotate(texts.map(t => t.replace(SOUND, ' ')).join('\n'), dict); // one cue = one sentence context
+    let wi = 0;
+    return texts.map(text => {
+      const div = document.createElement('div');
+      for (const tok of text.match(/\[[^\]]*\]|[A-Za-z']+|[^A-Za-z'[]+|\[/g) || []) {
+        const w = /^[A-Za-z']/.test(tok) ? words[wi++] : null;
+        if (!w || !w.syllables) { div.append(tok); continue; }
+        const ruby = document.createElement('ruby');
+        const rt = document.createElement('rt');
+        if (settings.prep && w.prep) rt.append(span('prep', w.prep));
+        for (const s of w.syllables) rt.append(span(`l${s.level}`, settings.kana === 'lite' ? s.lite : s.kana));
+        ruby.className = `t${Math.max(...w.syllables.map(s => s.level))}`;
+        ruby.append(tok, rt);
+        div.append(ruby);
+      }
+      return div;
+    });
+  }
+
+  function span(cls, text) {
+    const e = document.createElement('span');
+    e.className = cls;
+    e.textContent = text;
+    return e;
+  }
+
+  function ensureDict() {
+    if (!kanaOn() || dict) return;
+    addFonts();
+    Kana.loadDict().then(d => { dict = d; shown = null; }, e => console.debug('caption-gear: dictionary', e));
+  }
+
+  // @font-face is ignored inside a shadow root, so the fonts are declared on the page.
+  function addFonts() {
+    if (document.getElementById('caption-gear-fonts')) return;
+    const st = document.createElement('style');
+    st.id = 'caption-gear-fonts';
+    st.textContent = `@font-face{font-family:CaptionGearKana;src:url(${chrome.runtime.getURL('fonts/kana-multi.woff2')}) format("woff2")}
+      @font-face{font-family:CaptionGearMarks;src:url(${chrome.runtime.getURL('fonts/marks.woff2')}) format("woff2")}`;
+    (document.head || document.documentElement).append(st);
   }
 
   function showOsd(text) {
@@ -160,6 +222,7 @@
         const text = await res.text();
         if (myGen !== gen) return;
         cues = parseVtt(text);
+        ensureDict();
         shown = null;
         failed = false;
         console.debug('caption-gear: second subtitle', pick.lang, pick.label, cues.length, 'cues');

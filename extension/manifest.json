@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "caption-gear",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Netflix の再生速度の変更と、2 本目の字幕の同時表示",
   "content_scripts": [
     {
@@ -21,6 +21,7 @@
       "js": [
         "settings.js",
         "vtt.js",
+        "kana.js",
         "content.js"
       ],
       "run_at": "document_start"
@@ -45,5 +46,16 @@
   "minimum_chrome_version": "111",
   "host_permissions": [
     "https://www.netflix.com/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "cmudict.dict",
+        "fonts/*"
+      ],
+      "matches": [
+        "https://www.netflix.com/*"
+      ]
+    }
   ]
 }

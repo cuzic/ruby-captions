@@ -16,6 +16,13 @@ test('numbers are clamped and rounded', () => {
   assert.equal(clean({defaultRate: '1.25'}).defaultRate, 1.25);
 });
 
+test('kana mode and cue fall back to defaults', () => {
+  assert.equal(clean({kana: 'lite'}).kana, 'lite');
+  assert.equal(clean({kana: 'loud'}).kana, 'full');
+  assert.equal(clean({prep: false}).prep, false);
+  assert.equal(clean({prep: 'no'}).prep, true);
+});
+
 test('second subtitle keeps only lang and cc', () => {
   assert.deepEqual(clean({second: {lang: 'ja', cc: 1, extra: 'x'}}).second, {lang: 'ja', cc: true});
   assert.equal(clean({position: 'left'}).position, 'top');
