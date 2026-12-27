@@ -22,7 +22,8 @@
         "settings.js",
         "vtt.js",
         "kana.js",
-        "content.js"
+        "content.js",
+        "gestures.js"
       ],
       "run_at": "document_start"
     }
@@ -57,5 +58,8 @@
         "https://www.netflix.com/*"
       ]
     }
-  ]
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
 }

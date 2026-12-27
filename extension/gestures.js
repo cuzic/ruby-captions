@@ -1,0 +1,144 @@
+// Content script (ISOLATED world): MX Player style touch gestures on the Netflix player. Touch only; mouse is untouched.
+//   left half, vertical swipe: brightness   right half, vertical swipe: volume
+//   horizontal swipe: seek (up to ±90 s across the width)   double tap on the left/right third: ±10 s
+//   long press: 2× while held
+// Inside Saya (Android shell) brightness and volume are the device's, through the Saya bridge; elsewhere they are the
+// video's own (a CSS filter and video.volume).
+(() => {
+  const MOVE = 24, LONG_MS = 500, DOUBLE_MS = 300, SEEK_SPAN_S = 90, STEP_S = 10;
+  let saya = null; // null: not asked yet; false: plain Chrome; object: the bridge's hello result
+  let g = null; // the gesture in progress
+  let lastTap = null, tapTimer = 0, swallowClick = false;
+  let cssBrightness = 1, sent = 0;
+  const osd = text => globalThis.CaptionGearOsd?.(text);
+  const player = () => document.querySelector('[data-uia="player"]');
+  const video = () => player()?.querySelector('video');
+  const pct = v => `${Math.round(v * 100)}%`;
+  const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+
+  const bridge = (op, args) => chrome.runtime.sendMessage({type: 'caption-gear:saya', op, args})
+    .then(r => (r && r.ok ? r.result : Promise.reject(new Error(r ? r.error : 'no answer'))));
+  bridge('saya.hello').then(r => { saya = r && r.saya ? r : false; }, () => { saya = false; });
+  const can = cap => saya && Array.isArray(saya.caps) && saya.caps.includes(cap);
+
+  // brightness / volume: read the start value, then set start + delta while the finger moves
+  const LEVELS = {
+    brightness: {
+      label: '明るさ',
+      get: () => (can('display.brightness') ? bridge('display.brightness').then(Number) : Promise.resolve(cssBrightness / 1.5)),
+      set: v => {
+        if (can('display.brightness')) return throttled('display.brightness', v);
+        cssBrightness = Math.max(0.1, v * 1.5); // 0.1..1.5: brighter than the source too; never fully black
+        const el = video();
+        if (el) el.style.filter = Math.abs(cssBrightness - 1) < 0.02 ? '' : `brightness(${cssBrightness})`;
+      },
+    },
+    volume: {
+      label: '音量',
+      get: () => (can('audio.volume') ? bridge('audio.volume').then(Number) : Promise.resolve(video()?.volume ?? 1)),
+      set: v => {
+        if (can('audio.volume')) return throttled('audio.volume', v);
+        const el = video();
+        if (el) { el.volume = v; el.muted = v === 0; }
+      },
+    },
+  };
+  let pending = null;
+  function throttled(op, value) { // at most one bridge call per 80 ms, the last value always goes out
+    pending = {op, value};
+    if (Date.now() - sent < 80) { setTimeout(flush, 80); return; }
+    flush();
+  }
+  function flush() {
+    if (!pending) return;
+    const {op, value} = pending;
+    pending = null;
+    sent = Date.now();
+    bridge(op, {value}).catch(e => console.debug('caption-gear: bridge', op, e));
+  }
+
+  // Netflix seeks through its own player API (setting currentTime breaks playback): main.js does it in the page
+  const seekBy = s => window.postMessage({source: 'caption-gear-iso', type: 'seek', deltaMs: Math.round(s * 1000)}, location.origin);
+  const fmt = s => `${s < 0 ? '−' : '+'}${Math.abs(Math.round(s))} 秒`;
+
+  const inPlayer = e => e.pointerType === 'touch' && location.pathname.startsWith('/watch/') && player()?.contains(e.target);
+
+  window.addEventListener('pointerdown', e => {
+    if (!inPlayer(e) || g) return;
+    swallowClick = false;
+    player().style.touchAction = 'none'; // keep Chrome from turning the swipe into a scroll or a pinch
+    const r = player().getBoundingClientRect();
+    g = {id: e.pointerId, x: e.clientX, y: e.clientY, r, kind: null, start: null, target: e.target};
+    g.timer = setTimeout(() => {
+      const v = video();
+      if (!g || g.kind || !v) return;
+      g.kind = 'fast';
+      g.rate = v.playbackRate;
+      v.playbackRate = 2;
+      osd('2× 押している間');
+    }, LONG_MS);
+  }, true);
+
+  window.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.kind) {
+      if (Math.hypot(dx, dy) > 8) clearTimeout(g.timer); // a slow swipe is not a long press
+      if (Math.hypot(dx, dy) < MOVE) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        g.kind = g.x < g.r.left + g.r.width / 2 ? 'brightness' : 'volume';
+        const lv = LEVELS[g.kind], kind = g.kind;
+        lv.get().then(v => { if (g && g.kind === kind) g.start = clamp(Number.isFinite(v) ? v : 0.5); }, () => { if (g) g.start = 0.5; });
+      } else g.kind = 'seek';
+    }
+    e.preventDefault();
+    if (g.kind === 'seek') { g.delta = dx / g.r.width * SEEK_SPAN_S; osd(fmt(g.delta)); }
+    else if (g.kind in LEVELS && g.start !== null) {
+      const v = clamp(g.start - dy / (g.r.height * 0.7)); // a swipe over 70% of the height goes end to end
+      LEVELS[g.kind].set(v);
+      osd(`${LEVELS[g.kind].label} ${pct(v)}`);
+    }
+  }, {capture: true, passive: false});
+
+  const end = e => {
+    if (!g || e.pointerId !== g.id) return;
+    clearTimeout(g.timer);
+    const done = g;
+    g = null;
+    if (done.kind === 'fast') { const v = video(); if (v) v.playbackRate = done.rate; osd(`${done.rate}×`); }
+    if (done.kind === 'seek' && e.type === 'pointerup' && Math.abs(done.delta || 0) >= 1) seekBy(done.delta);
+    if (done.kind) { swallowClick = true; return; }
+    if (e.type !== 'pointerup') return;
+    // a tap: wait to see if it is a double tap before Netflix gets it
+    const third = (done.x - done.r.left) / done.r.width;
+    const side = third < 1 / 3 ? -1 : third > 2 / 3 ? 1 : 0;
+    if (lastTap && Date.now() - lastTap.t < DOUBLE_MS && side && side === lastTap.side) {
+      clearTimeout(tapTimer);
+      lastTap = null;
+      swallowClick = true;
+      seekBy(side * STEP_S);
+      osd(fmt(side * STEP_S));
+      return;
+    }
+    lastTap = {t: Date.now(), side, target: done.target, x: e.clientX, y: e.clientY};
+    swallowClick = !!side; // the middle third goes to Netflix at once; the sides wait for a possible second tap
+    if (side) {
+      const tap = lastTap;
+      tapTimer = setTimeout(() => {
+        if (lastTap !== tap) return;
+        lastTap = null;
+        // replay the single tap for Netflix (shows its controls / pauses, as a tap normally does)
+        tap.target.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: tap.x, clientY: tap.y, view: window}));
+      }, DOUBLE_MS);
+    }
+  };
+  window.addEventListener('pointerup', end, true);
+  window.addEventListener('pointercancel', end, true);
+
+  window.addEventListener('click', e => {
+    if (!swallowClick || !e.isTrusted) return;
+    swallowClick = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+})();

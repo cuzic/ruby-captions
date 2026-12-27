@@ -14,6 +14,18 @@
     return stringify.call(this, value, ...rest);
   };
 
+  // content scripts ask for seeks here: Netflix's player API lives in the page
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (e.source !== window || !d || d.source !== 'caption-gear-iso' || d.type !== 'seek' || !Number.isFinite(d.deltaMs)) return;
+    try {
+      const vp = netflix.appContext.state.playerApp.getAPI().videoPlayer;
+      const ids = vp.getAllPlayerSessionIds();
+      const p = vp.getVideoPlayerBySessionId(ids.find(s => s.includes('watch')) || ids[0]);
+      p.seek(Math.max(0, Math.min(p.getDuration(), p.getCurrentTime() + d.deltaMs)));
+    } catch (err) { console.debug('caption-gear: seek', err); }
+  });
+
   JSON.parse = function (...args) {
     const result = parse.apply(this, args);
     try {

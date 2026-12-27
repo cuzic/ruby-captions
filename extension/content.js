@@ -215,6 +215,8 @@
     (document.head || document.documentElement).append(st);
   }
 
+  globalThis.CaptionGearOsd = showOsd; // gestures.js shows its levels here
+
   function showOsd(text) {
     if (!osd) return;
     osd.textContent = text;
