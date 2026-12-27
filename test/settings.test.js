@@ -23,6 +23,7 @@ test('kana mode and cue fall back to defaults', () => {
   assert.equal(clean({prep: 'no'}).prep, true);
   assert.equal(clean({kanaScale: 999}).kanaScale, 250);
   assert.equal(clean({kanaScale: 'x'}).kanaScale, 100);
+  assert.deepEqual([clean({}).rhythm, clean({rhythm: false}).rhythm, clean({gestures: 0}).gestures, clean({speedButton: false}).speedButton], [true, false, true, false]);
 });
 
 test('second subtitle keeps only lang and cc', () => {

@@ -1,6 +1,6 @@
 // Settings shared by the popup and the content script, stored as "settings" in storage.local.
 (() => {
-  const DEFAULTS = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true};
+  const DEFAULTS = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true};
 
   const num = (v, lo, hi, d) => {
     const n = typeof v === 'number' ? v : parseFloat(v);
@@ -20,6 +20,9 @@
       kana: ['off', 'full', 'lite'].includes(s.kana) ? s.kana : DEFAULTS.kana, // katakana ruby on an English second subtitle
       kanaScale: Math.round(num(s.kanaScale, 50, 250, DEFAULTS.kanaScale)), // ruby size, % of the default
       prep: s.prep !== false, // silent ナ-row / ウ cue before word-initial l / r
+      rhythm: s.rhythm !== false, // sizes by sentence stress; off: kana and words all one size
+      gestures: s.gestures !== false, // touch gestures on the player (gestures.js)
+      speedButton: s.speedButton !== false, // the speed button on the player
     };
   }
 

@@ -12,6 +12,10 @@
   let cssBrightness = 1, sent = 0;
   const known = {}; // last level read or set, per kind: a swipe starts from it
   const osd = text => globalThis.CaptionGearOsd?.(text);
+  const Settings = globalThis.CaptionGearSettings;
+  let enabled = true;
+  Settings.load().then(s => { enabled = s.gestures; }, () => {});
+  chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) enabled = Settings.clean(ch.settings.newValue).gestures; });
   const player = () => document.querySelector('[data-uia="player"]');
   const video = () => player()?.querySelector('video');
   const pct = v => `${Math.round(v * 100)}%`;
@@ -66,7 +70,7 @@
   const inPlayer = e => e.pointerType === 'touch' && location.pathname.startsWith('/watch/') && player()?.contains(e.target) && !e.target.closest?.('[data-caption-gear]');
 
   window.addEventListener('pointerdown', e => {
-    if (!inPlayer(e) || g) return;
+    if (!enabled || !inPlayer(e) || g) return;
     swallowClick = false;
     player().style.touchAction = 'none'; // keep Chrome from turning the swipe into a scroll or a pinch
     const r = player().getBoundingClientRect();

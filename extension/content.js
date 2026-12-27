@@ -17,6 +17,7 @@
     .k .l1{font-size:.7em;opacity:.7}.k .l3{font-size:1.12em;font-weight:700;color:#fff}
     .k .sq{display:inline-block;transform-origin:center}
     .k .t1{font-size:.85em;opacity:.8}.k .t3{font-weight:700}
+    .k.flat .l1,.k.flat .l3,.k.flat .t1,.k.flat .t3{font-size:1em;opacity:1;font-weight:400;color:inherit}
     .k .prep{display:inline-block;margin-right:.12em;padding:0 .1em;font-size:.75em;line-height:1.1;color:#8fd3ff;outline:1px dashed #8fd3ff;outline-offset:1px;border-radius:3px}
     .osd{position:absolute;top:calc(var(--vtop) + var(--vh) * .13);right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
       font-size:calc(var(--vh) * .03);opacity:0;transition:opacity .2s}
@@ -150,6 +151,7 @@
   function styleBox() {
     if (!box) return;
     box.classList.toggle('bottom', settings.position === 'bottom');
+    box.classList.toggle('flat', !settings.rhythm);
     box.style.setProperty('--scale', settings.fontScale / 100);
     box.style.setProperty('--kscale', settings.kanaScale / 100);
   }
@@ -173,6 +175,7 @@
   }
   function showSpd() {
     if (!spd) return;
+    if (!settings.speedButton) { spd.classList.remove('on'); panel.classList.remove('on'); return; }
     syncSpeed();
     spd.classList.add('on');
     clearTimeout(spdTimer);
