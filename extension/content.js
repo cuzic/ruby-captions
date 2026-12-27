@@ -6,7 +6,7 @@
   const Kana = globalThis.CaptionGearKana;
   const CSS = `
     .wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif}
-    .sub,.osd,.spd,.panel{--vh:min(100cqh,56.25cqw);--vtop:calc((100cqh - var(--vh)) / 2)} /* the 16:9 video's height and top inside the player (portrait phones) */
+    .sub,.osd,.spd,.panel,.tr{--vh:min(100cqh,56.25cqw);--vtop:calc((100cqh - var(--vh)) / 2)} /* the 16:9 video's height and top inside the player (portrait phones) */
     .sub{position:absolute;top:calc(var(--vtop) + var(--vh) * .08);left:5%;right:5%;text-align:center;color:#fff;font-size:calc(var(--vh) * .036 * var(--scale, 1));line-height:1.4;
       text-shadow:0 0 .12em #000,0 0 .12em #000,.04em .04em .08em #000}
     .sub.bottom{top:auto;bottom:calc(var(--vtop) + var(--vh) * .04)}
@@ -30,6 +30,13 @@
       padding:.6em .9em .8em;border-radius:.7em;background:rgba(18,18,18,.95);color:#fff;pointer-events:auto;
       font:calc(max(var(--vh), 55cqh) * .032) system-ui,sans-serif;display:none;overscroll-behavior:contain}
     .panel.on{display:block}
+    .tr{display:none;position:absolute;left:4%;right:4%;top:calc(var(--vtop) + var(--vh) + 2cqh);bottom:17cqh;overflow:hidden;pointer-events:auto;
+      color:#fff;font-size:calc(var(--vh) * .06 * var(--scale, 1));line-height:1.45;
+      -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+    @container (orientation: portrait) { .tr.on{display:block} } /* only the room under a portrait video */
+    .tr .cue{padding:.3em .5em;border-radius:.4em;opacity:.5;transition:opacity .2s}
+    .tr .cue.cur{opacity:1;background:rgba(255,255,255,.1)}
+    .tr.k .cue{line-height:calc(1.4 + 1.1 * var(--kscale, 1))}
     .panel h3{font-size:1em;font-weight:600;margin:.7em 0 .35em;color:#bbb}
     .panel .row{display:flex;flex-wrap:wrap;gap:.4em}
     .panel button{font:inherit;min-width:3.4em;min-height:2.3em;padding:0 .8em;border:0;border-radius:1.15em;background:#3a3a3a;color:#fff}
@@ -40,7 +47,7 @@
 
   const tracksByMovie = new Map();
   let movieId = null, loadedFor = null, gen = 0, cues = [], shown = null, visible = true;
-  let host = null, box = null, osd = null, osdTimer = 0, video = null, spd = null, panel = null, spdTimer = 0;
+  let host = null, box = null, osd = null, osdTimer = 0, video = null, spd = null, panel = null, spdTimer = 0, tr = null, trKey = null;
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
   const KANA = [['full', '詳細'], ['lite', 'ライト'], ['off', 'なし']];
   let settings = Settings.DEFAULTS, rateVideo = null; // rateVideo: element the default rate was set on
@@ -112,7 +119,28 @@
     if (rateVideo !== video && video.readyState >= 1) { rateVideo = video; video.playbackRate = settings.defaultRate; }
     const now = visible ? activeCues(cues, video.currentTime - settings.offsetMs / 1000) : [];
     const key = now.map(c => c.start).join();
-    if (key !== shown) { shown = key; render(now); }
+    if (key !== shown) { shown = key; trKey = null; render(now); }
+    if (settings.transcript && cues.length) {
+      const t = video.currentTime - settings.offsetMs / 1000;
+      const i = Math.max(0, cues.findLastIndex(c => c.start <= t));
+      if (i !== trKey) { trKey = i; transcript(i, now); }
+    } else if (tr && tr.childElementCount) tr.replaceChildren();
+  }
+
+  // Portrait: the lines around now, under the video. Rebuilt when the current line changes.
+  function transcript(i, now) {
+    tr.classList.toggle('on', settings.transcript);
+    tr.classList.toggle('k', !!(kanaOn() && dict));
+    tr.classList.toggle('flat', !settings.rhythm);
+    tr.style.setProperty('--scale', settings.fontScale / 100);
+    tr.style.setProperty('--kscale', settings.kanaScale / 100);
+    tr.replaceChildren(...cues.slice(Math.max(0, i - 1), i + 16).map((c, j) => {
+      const div = document.createElement('div');
+      div.className = now.includes(c) ? 'cue cur' : 'cue';
+      div.dataset.i = Math.max(0, i - 1) + j;
+      div.append(...cueLines(c));
+      return div;
+    }));
   }
 
   function attach() {
@@ -144,7 +172,7 @@
       <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
       <h3>英語のカナ</h3><div class="row">${KANA.map(([v, l]) => `<button data-kana="${v}">${l}</button>`).join('')}</div>
       <h3 class="ks"></h3><input class="ks" type="range" min="50" max="250" step="10" aria-label="カナの大きさ">
-      <h3>表示と操作</h3><div class="row">${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}</div>`;
+      <h3>表示と操作</h3><div class="row">${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>`;
     // pointerup, not click: Netflix cancels the touch, so a tap never becomes a click
     spd.addEventListener('pointerup', () => { panel.classList.toggle('on'); syncSpeed(); showSpd(); });
     panel.addEventListener('pointerup', e => {
@@ -161,7 +189,14 @@
     // keep our taps from Netflix (it would pause or show its controls) and from gestures.js
     for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'dblclick'])
       for (const el of [spd, panel]) el.addEventListener(t, e => e.stopPropagation());
-    wrap.append(box, osd, spd, panel);
+    tr = document.createElement('div');
+    tr.className = 'tr';
+    tr.addEventListener('pointerup', e => { // tap a line: jump to it
+      const c = cues[Number(e.target.closest('.cue')?.dataset.i)];
+      if (c) window.postMessage({source: 'caption-gear-iso', type: 'seek', toMs: Math.round(c.start * 1000 + settings.offsetMs)}, location.origin);
+    });
+    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'dblclick']) tr.addEventListener(t, e => e.stopPropagation());
+    wrap.append(box, osd, spd, panel, tr);
     root.append(style, wrap);
     player.append(host);
     styleBox();
@@ -222,8 +257,13 @@
   function render(now) {
     const k = kanaOn() && dict;
     box.classList.toggle('k', !!k);
-    if (k) { box.replaceChildren(...now.flatMap(kanaLines)); squeeze(); return; }
-    box.replaceChildren(...now.flatMap(c => c.lines.map(line => {
+    box.replaceChildren(...now.flatMap(cueLines));
+    if (k) squeeze();
+  }
+
+  function cueLines(c) {
+    if (kanaOn() && dict) return kanaLines(c);
+    return c.lines.map(line => {
       const div = document.createElement('div');
       for (const s of line) {
         if (s.base === undefined) { div.append(s.text); continue; }
@@ -234,7 +274,7 @@
         div.append(ruby);
       }
       return div;
-    })));
+    });
   }
 
   // One cue: words get ruby with per-syllable sizes; punctuation and unknown words stay plain.

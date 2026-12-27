@@ -37,7 +37,7 @@
   $('offsetMs').value = s.offsetMs;
   $('defaultRate').value = s.defaultRate;
   $('kana').value = s.kana;
-  for (const k of ['prep', 'rhythm', 'gestures', 'speedButton']) $(k).checked = s[k];
+  for (const k of ['prep', 'rhythm', 'gestures', 'speedButton', 'transcript']) $(k).checked = s[k];
   $('kanaScale').value = s.kanaScale;
   $('kanaScaleOut').textContent = `${s.kanaScale}%`;
 
@@ -54,6 +54,7 @@
       rhythm: $('rhythm').checked,
       gestures: $('gestures').checked,
       speedButton: $('speedButton').checked,
+      transcript: $('transcript').checked,
       kanaScale: $('kanaScale').value,
     });
     $('fontScaleOut').textContent = `${s.fontScale}%`;
