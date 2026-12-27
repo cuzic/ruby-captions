@@ -53,6 +53,7 @@
       "resources": [
         "cmudict.dict",
         "ngsl.txt",
+        "demo.vtt",
         "fonts/*"
       ],
       "matches": [

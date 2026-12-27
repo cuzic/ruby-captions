@@ -1,7 +1,7 @@
 // Content script (ISOLATED world): playback speed keys and the second subtitle overlay.
 (() => {
   const CDN = /^https:\/\/[a-z0-9.-]+\.oca\.nflxvideo\.net\//;
-  const {parseVtt, activeCues} = globalThis.RubyCaptionsVtt;
+  const {parseVtt, activeCues, repeatCues} = globalThis.RubyCaptionsVtt;
   const Settings = globalThis.RubyCaptionsSettings;
   const Kana = globalThis.RubyCaptionsKana;
   const CSS = `
@@ -76,7 +76,8 @@
   let ranks = null; // basic word ranks (NGSL), for settings.skip
   let dict = null; // CMUdict for katakana ruby, loaded once an English second subtitle is shown
   // English second subtitle with kana on
-  const kanaOn = () => settings.kana !== 'off' && !!settings.second && /^en\b/.test(settings.second.lang);
+  const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
+  const kanaOn = () => settings.kana !== 'off' && (demo || !!settings.second && /^en\b/.test(settings.second.lang));
 
   Settings.load().then(s => { apply(s); }, e => console.debug('ruby-captions: settings', e));
   chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue)); });
@@ -422,6 +423,7 @@
 
   async function load() {
     if (loadedFor === movieId) return;
+    if (demo) return loadDemo();
     const tracks = tracksByMovie.get(movieId) || [];
     const want = settings.second;
     if (!want) return;
@@ -446,6 +448,19 @@
       }
     }
     if (myGen === gen) { loadedFor = null; failed = true; }
+  }
+
+  // #rc-demo: the bundled English test subtitle instead of Netflix's, looped over 4 hours
+  async function loadDemo() {
+    loadedFor = movieId;
+    const myGen = gen;
+    try {
+      const text = await (await fetch(chrome.runtime.getURL('demo.vtt'))).text();
+      if (myGen !== gen) return;
+      cues = repeatCues(parseVtt(text), 40, 4 * 3600);
+      ensureDict();
+      shown = null;
+    } catch (err) { console.debug('ruby-captions: demo subtitle', err); if (myGen === gen) loadedFor = null; }
   }
 
   requestAnimationFrame(tick);

@@ -68,7 +68,14 @@
     return out;
   }
 
-  const api = {parseVtt, activeCues};
+  // The cues again and again, `period` seconds apart, until `until` seconds: the #rc-demo subtitle loops.
+  function repeatCues(cues, period, until) {
+    const out = [];
+    for (let k = 0; k * period < until; k++) for (const c of cues) out.push({...c, start: c.start + k * period, end: c.end + k * period});
+    return out;
+  }
+
+  const api = {parseVtt, activeCues, repeatCues};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.RubyCaptionsVtt = api;
 })();

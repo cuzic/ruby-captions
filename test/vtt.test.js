@@ -1,7 +1,7 @@
 // node --test test/
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {parseVtt, activeCues} = require('../extension/vtt.js');
+const {parseVtt, activeCues, repeatCues} = require('../extension/vtt.js');
 
 // Same shape as Netflix webvtt-lssdh-ios8 files; the wording is made up.
 const SAMPLE = `WEBVTT
@@ -57,4 +57,14 @@ test('activeCues finds overlapping cues', () => {
   assert.deepEqual(activeCues(cues, 305.5).map(c => c.start), [304.178, 305]);
   assert.deepEqual(activeCues(cues, 20), []);
   assert.deepEqual(activeCues(cues, 9.676).map(c => c.start), [9.676]);
+});
+
+test('demo.vtt parses and loops', () => {
+  const cues = parseVtt(require('node:fs').readFileSync(`${__dirname}/../extension/demo.vtt`, 'utf8'));
+  assert.equal(cues.length, 8);
+  assert.ok(cues.at(-1).end <= 40);
+  const all = repeatCues(cues, 40, 120);
+  assert.equal(all.length, 24);
+  assert.deepEqual([all[8].start, all[8].lines], [40, cues[0].lines]);
+  assert.equal(activeCues(all, 81)[0].lines[0][0].text, 'Look at that cat in the kitchen.');
 });
