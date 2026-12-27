@@ -48,7 +48,7 @@
       padding:.6em .9em .8em;border-radius:.7em;background:rgba(18,18,18,.95);color:#fff;pointer-events:auto;
       font:calc(max(var(--vh), 55cqh) * .032) system-ui,sans-serif;display:none;overscroll-behavior:contain}
     .panel.on{display:block}
-    .tr{display:none;position:absolute;left:4%;right:4%;top:calc(var(--vtop) + var(--vh) + 2cqh);bottom:17cqh;overflow:hidden;pointer-events:auto;
+    .tr{display:none;position:absolute;left:4%;right:4%;top:calc(var(--vtop) + var(--vh) + 2cqh);bottom:17cqh;overflow:hidden;pointer-events:auto;touch-action:none;
       color:#fff;font-size:calc(var(--vh) * .06 * var(--scale, 1));line-height:1.45;
       -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
     @container (orientation: portrait) { .tr.on{display:block} .wrap.top>*{--vtop:0px} .wrap.top>.sub{display:none} } /* only the room under a portrait video; .top: video pinned up, and the lines below already show the current one (outside keeps .sub above the video) */
@@ -234,8 +234,14 @@
       for (const el of [spd, panel]) el.addEventListener(t, e => e.stopPropagation());
     tr = document.createElement('div');
     tr.className = 'tr';
-    tr.addEventListener('pointerup', e => { // tap a line: jump to it
-      const c = cues[Number(e.target.closest('.cue')?.dataset.i)];
+    let downX = 0; // .tr has touch-action:none, so a sideways swipe ends in pointerup, not pointercancel
+    tr.addEventListener('pointerdown', e => { downX = e.clientX; });
+    tr.addEventListener('pointerup', e => {
+      const dx = e.clientX - downX;
+      // swipe left: the next line; right: back to the start of the line showing, or the one before it
+      const i = Math.abs(dx) < 40 ? Number(e.target.closest('.cue')?.dataset.i) // tap a line: jump to it
+        : dx < 0 ? trKey + 1 : tr.querySelector('.cue.cur') ? trKey - 1 : trKey;
+      const c = cues[i];
       if (c) window.postMessage({source: 'ruby-captions-iso', type: 'seek', toMs: Math.round(c.start * 1000 + settings.offsetMs)}, location.origin);
     });
     for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchmove', 'touchend', 'dblclick']) tr.addEventListener(t, e => e.stopPropagation());
