@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {clean, DEFAULTS} = require('../lib/settings.js');
+import {test} from 'vitest';
+import assert from 'node:assert/strict';
+import {clean, DEFAULTS} from '../lib/settings';
 
 test('missing or broken storage gives defaults', () => {
   assert.deepEqual(clean(undefined), DEFAULTS);

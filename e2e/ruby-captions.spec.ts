@@ -57,7 +57,7 @@ const test = base.extend<{context: BrowserContext; sw: Worker; page: Page}>({
   },
 });
 
-const stored = (sw: Worker) => sw.evaluate(async () => (await chrome.storage.local.get('settings')).settings);
+const stored = (sw: Worker) => sw.evaluate(async () => (await chrome.storage.local.get('settings')).settings as Record<string, unknown>);
 const at = (page: Page, t: number) => page.evaluate(t => { document.querySelector('video')!.currentTime = t; }, t);
 // open shadow root of the overlay: queried from the page, events dispatched there reach the content script's listeners
 const inShadow = (page: Page, sel: string) => page.evaluate(sel => {

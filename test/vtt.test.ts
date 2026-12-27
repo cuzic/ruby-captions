@@ -1,7 +1,7 @@
-// node --test test/
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {parseVtt, activeCues, repeatCues, overlapText} = require('../lib/vtt.js');
+import {test} from 'vitest';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parseVtt, activeCues, repeatCues, overlapText} from '../lib/vtt';
 
 // Same shape as Netflix webvtt-lssdh-ios8 files; the wording is made up.
 const SAMPLE = `WEBVTT
@@ -39,17 +39,17 @@ test('parses times, skips NOTE blocks, sorts by start', () => {
 
 test('keeps line breaks, strips tags and decodes entities', () => {
   const [c] = parseVtt(SAMPLE);
-  assert.deepEqual(c.lines, [[{text: '一行目です'}], [{text: '二行目 & 記号'}]]);
-  assert.deepEqual(parseVtt(SAMPLE)[1].lines, [[{text: '-Hello.'}], [{text: '-Hi.'}]]);
+  assert.deepEqual(c!.lines, [[{text: '一行目です'}], [{text: '二行目 & 記号'}]]);
+  assert.deepEqual(parseVtt(SAMPLE)[1]!.lines, [[{text: '-Hello.'}], [{text: '-Hi.'}]]);
 });
 
 test('turns Netflix ruby into {base, rt}', () => {
   const c = parseVtt(SAMPLE)[2];
-  assert.deepEqual(c.lines, [[{text: '本を'}, {base: '賭', rt: 'か'}, {text: 'けて走る'}]]);
+  assert.deepEqual(c!.lines, [[{text: '本を'}, {base: '賭', rt: 'か'}, {text: 'けて走る'}]]);
 });
 
 test('parentheses that are not ruby stay text', () => {
-  assert.deepEqual(parseVtt(SAMPLE)[3].lines, [[{text: '同時に出る(笑)'}]]);
+  assert.deepEqual(parseVtt(SAMPLE)[3]!.lines, [[{text: '同時に出る(笑)'}]]);
 });
 
 test('activeCues finds overlapping cues', () => {
@@ -60,13 +60,13 @@ test('activeCues finds overlapping cues', () => {
 });
 
 test('demo.vtt parses and loops', () => {
-  const cues = parseVtt(require('node:fs').readFileSync(`${__dirname}/../public/demo.vtt`, 'utf8'));
+  const cues = parseVtt(readFileSync(new URL('../public/demo.vtt', import.meta.url), 'utf8'));
   assert.equal(cues.length, 8);
-  assert.ok(cues.at(-1).end <= 40);
+  assert.ok(cues.at(-1)!.end <= 40);
   const all = repeatCues(cues, 40, 120);
   assert.equal(all.length, 24);
-  assert.deepEqual([all[8].start, all[8].lines], [40, cues[0].lines]);
-  assert.equal(activeCues(all, 81)[0].lines[0][0].text, 'Look at that cat in the kitchen.');
+  assert.deepEqual([all[8]!.start, all[8]!.lines], [40, cues[0]!.lines]);
+  assert.equal(activeCues(all, 81)[0]!.lines[0]![0]!.text, 'Look at that cat in the kitchen.');
 });
 
 test('overlapText joins the cues that overlap in time, ruby as its base', () => {
