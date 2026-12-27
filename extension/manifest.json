@@ -42,5 +42,8 @@
     "48": "icons/icon48.png",
     "16": "icons/icon16.png"
   },
-  "minimum_chrome_version": "111"
+  "minimum_chrome_version": "111",
+  "host_permissions": [
+    "https://www.netflix.com/*"
+  ]
 }

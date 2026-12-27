@@ -9,7 +9,7 @@
       text-shadow:0 0 .12em #000,0 0 .12em #000,.04em .04em .08em #000}
     .sub.bottom{top:auto;bottom:4%}
     rt{font-size:.5em}
-    .osd{position:absolute;top:4%;right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
+    .osd{position:absolute;top:13%;right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
       font-size:3cqh;opacity:0;transition:opacity .2s}
     .osd.on{opacity:1}`;
 
