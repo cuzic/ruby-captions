@@ -192,17 +192,17 @@
     const choice = key => CHOICES[key].map(([v, l]) => `<button data-c="${key}" data-v="${v}">${l}</button>`).join('');
     const toggle = (key, label) => `<button data-t="${key}" aria-pressed="false">${label}</button>`;
     panel.innerHTML = `<div class="head"><b>ruby-captions</b><button data-close>閉じる</button></div>
+      <h3>英語のカナ</h3><div class="row">${KANA.map(([v, l]) => `<button data-kana="${v}">${l}</button>`).join('')}</div>
+      <h3>カナを付けない語</h3><div class="row">${SKIP.map(([v, l]) => `<button data-skip="${v}">${l}</button>`).join('')}</div>
+      <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
       <h3 class="rate"></h3><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
       <input class="rate" type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">
       <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
-      <h3>英語のカナ</h3><div class="row">${KANA.map(([v, l]) => `<button data-kana="${v}">${l}</button>`).join('')}</div>
-      <h3>カナを付けない語</h3><div class="row">${SKIP.map(([v, l]) => `<button data-skip="${v}">${l}</button>`).join('')}</div>
       <h3 class="ks"></h3><input class="ks" type="range" min="50" max="250" step="10" aria-label="カナの大きさ">
       <h3>縁取り</h3><div class="row">${choice('edge')}</div>
       <h3>字幕の背景</h3><div class="row">${choice('subBg')}</div>
       <h3>カナの色</h3><div class="row">${choice('kanaColor')}</div>
-      <h3>見やすさ</h3><div class="row">${toggle('kanaBold', 'カナを太字')}${toggle('shade', '映像を暗く')}${toggle('outside', '縦向きは動画の上に')}</div>
-      <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>`;
+      <h3>見やすさ</h3><div class="row">${toggle('kanaBold', 'カナを太字')}${toggle('shade', '映像を暗く')}${toggle('outside', '縦向きは動画の上に')}</div>`;
     // pointerup, not click: Netflix cancels the touch, so a tap never becomes a click
     spd.addEventListener('pointerup', () => { panel.classList.toggle('on'); syncSpeed(); showSpd(); });
     panel.addEventListener('pointerup', e => {
@@ -218,8 +218,9 @@
     });
     panel.querySelector('input.rate').addEventListener('input', e => setRate(Number(e.target.value)));
     panel.querySelector('input.ks').addEventListener('input', e => change({kanaScale: Number(e.target.value)}));
-    // keep our taps from Netflix (it would pause or show its controls) and from gestures.js
-    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'dblclick'])
+    // keep our taps from Netflix (it would pause or show its controls) and from gestures.js;
+    // touchmove too: Netflix's mobile player calls preventDefault on it, which stops the panel from scrolling
+    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchmove', 'touchend', 'dblclick'])
       for (const el of [spd, panel]) el.addEventListener(t, e => e.stopPropagation());
     tr = document.createElement('div');
     tr.className = 'tr';
@@ -227,7 +228,7 @@
       const c = cues[Number(e.target.closest('.cue')?.dataset.i)];
       if (c) window.postMessage({source: 'ruby-captions-iso', type: 'seek', toMs: Math.round(c.start * 1000 + settings.offsetMs)}, location.origin);
     });
-    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'dblclick']) tr.addEventListener(t, e => e.stopPropagation());
+    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchmove', 'touchend', 'dblclick']) tr.addEventListener(t, e => e.stopPropagation());
     shade = document.createElement('div');
     shade.className = 'shade';
     wrap.append(shade, box, tr, osd, spd, panel); // panel last: it covers the transcript
