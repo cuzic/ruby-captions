@@ -1,0 +1,17 @@
+fr.txt: a model of French spelling and pronunciation, for the French kana in Ruby Captions.
+
+Pronunciations from Wiktionary (https://www.wiktionary.org/), by Wiktionary contributors,
+as extracted by WikiPron (https://github.com/CUNY-CL/wikipron, data/scrape/tsv/fra_latn_broad.tsv at
+commit d282e848a211ea31cfd730f0ced8bc8cdab9e83d; WikiPron's code is Apache-2.0, its data is
+from Wiktionary).
+Licensed under Creative Commons Attribution-ShareAlike (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: only words among the 50,000 most frequent in subtitles are used (19,730 of them have an
+entry), chosen with the OpenSubtitles frequency list of FrequencyWords
+(https://github.com/hermitdave/FrequencyWords, content/2018/fr/fr_50k.txt at commit
+525f9b560de45753a5ea01069454e72e9aa541c6, by Hermit Dave, CC BY-SA 4.0); one pronunciation per
+word, without liaison forms (tools/fr-dict.py says which); then a context trie learned from these
+words that says each spelling unit's sounds, with the words it says wrong and how to correct them
+(tools/fr-model.ts).
+This file is under CC BY-SA 4.0 too; the rest of Ruby Captions stays under its own license (MIT).

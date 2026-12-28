@@ -5,6 +5,8 @@
 // which units to say otherwise, or the whole IPA. So every one of the 70k words comes out as Wiktionary says it (as kana and
 // stress), and any other word as the trie guesses; frequent English words Wiktionary lacks (Jack, okay) have en-kana's kana.
 
+import {entryIpa, makeToUnits, modelChunks, parseModel, R, type ModelData} from './ipa-model.ts';
+
 // level 2: the stressed syllable; um: ö ü (kana has no letter for them); ipa: the syllable in IPA
 export type DeSyllable = {kana: string; level: 1 | 2; cls: '' | 'um'; ipa: string};
 
@@ -13,44 +15,10 @@ export const WEAK = new Set(('der die das den dem des ein eine einen einem einer
   + 'ist bin bist sind war hat hab habe in an auf aus mit von zu bei nach für um im am zum zur vom ins ans so wie als auch noch doch mal ja '
   + 'nur schon dass wenn ob man kein keine nicht sein seine seinen seinem seiner ihre ihren ihrem ihrer mein meine meinen meinem meiner dein deine deinen deinem deiner unser unsere euer eure').split(' '));
 
-const UNITS = ['tsch', 'sch', 'chs', 'aa', 'ee', 'oo', 'ie', 'ei', 'ai', 'ey', 'ay', 'eu', 'äu', 'au', 'ch', 'ck', 'ph', 'pf', 'qu', 'th', 'tz', 'ng', 'dt', 'ss',
-  'bb', 'dd', 'ff', 'gg', 'kk', 'll', 'mm', 'nn', 'pp', 'rr', 'tt'];
-const UCH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345678'; // one character a unit (the words are lower case)
-export const toUnits = (w: string): string => {
-  let out = '';
-  for (let i = 0; i < w.length;) { const k = UNITS.findIndex(u => w.startsWith(u, i)); out += k < 0 ? w[i] : UCH[k]; i += k < 0 ? 1 : UNITS[k]!.length; }
-  return out;
-};
-// the unit itself, then its neighbours, nearest first (^ $: the word's edges)
-const OFFS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7];
-export const feat = (u: string, i: number, k: number) => { const j = i + OFFS[k]!; return j < 0 ? (j === -1 ? '^' : ' ') : j >= u.length ? (j === u.length ? '$' : ' ') : u[j]!; };
-// phone chunk ids as one or two characters
-export const encId = (i: number) => i < 80 ? String.fromCharCode(40 + i) : String.fromCharCode(120 + Math.floor((i - 80) / 80)) + String.fromCharCode(40 + (i - 80) % 80);
-const decId = (s: string, p: number): [number, number] => { const c = s.charCodeAt(p); return c < 120 ? [c - 40, p + 1] : [80 + (c - 120) * 80 + s.charCodeAt(p + 1) - 40, p + 2]; };
-
-export type TrieNode = {c: number; kids?: Map<string, TrieNode>};
-// table: the phone chunks; tree: the trie; ex: word -> its corrections (unit position + chunk id ...), '' for "as the trie says",
-// "/IPA", or "=" and English syllables
-export type DeData = {table: string[]; tree: TrieNode; ex: Map<string, string>};
-
-// The file: line 1 the chunks (_ for none), line 2 the trie (id, then [feature child ...]), then "word \t entry" lines
-export function parseDeData(t: string): DeData {
-  const nl = t.indexOf('\n'), nl2 = t.indexOf('\n', nl + 1), s = t.slice(nl + 1, nl2);
-  let p = 0;
-  const node = (): TrieNode => {
-    const [c, q] = decId(s, p); p = q;
-    const n: TrieNode = {c};
-    if (s[p] === '[') { p++; n.kids = new Map(); while (s[p] !== ']') { const f = s[p++]!; n.kids.set(f, node()); } p++; }
-    return n;
-  };
-  const tree = node(), ex = new Map<string, string>();
-  for (const line of t.slice(nl2 + 1).split('\n')) { const tab = line.indexOf('\t'); if (tab > 0) ex.set(line.slice(0, tab), line.slice(tab + 1)); }
-  return {table: t.slice(0, nl).split(' ').map(c => c === '_' ? '' : c), tree, ex};
-}
-
-export function sayIds(tree: TrieNode, u: string): number[] {
-  return [...u].map((_, i) => { let n = tree; for (let k = 0; n.kids; k++) { const kid = n.kids.get(feat(u, i, k)); if (!kid) break; n = kid; } return n.c; });
-}
+export const toUnits = makeToUnits(['tsch', 'sch', 'chs', 'aa', 'ee', 'oo', 'ie', 'ei', 'ai', 'ey', 'ay', 'eu', 'äu', 'au', 'ch', 'ck', 'ph', 'pf', 'qu', 'th', 'tz', 'ng', 'dt', 'ss',
+  'bb', 'dd', 'ff', 'gg', 'kk', 'll', 'mm', 'nn', 'pp', 'rr', 'tt']);
+export type DeData = ModelData;
+export const parseDeData = parseModel;
 // one main stress a word: the first stays, later ones become secondary; none: the first syllable
 const oneStress = (ch: string[]) => {
   let seen = false;
@@ -58,11 +26,7 @@ const oneStress = (ch: string[]) => {
   if (!seen && (out.join('').match(/[aɐeɛəiɪoɔuʊyʏøœ]/g)?.length ?? 0) > 1) out[0] = 'ˈ' + out[0];
   return out;
 };
-export function chunks(d: DeData, word: string, fix = ''): string[] {
-  const ids = sayIds(d.tree, toUnits(word.toLowerCase()));
-  for (let p = 0; p < fix.length;) { const at = fix.charCodeAt(p) - 48; const [c, q] = decId(fix, p + 1); ids[at] = c; p = q; }
-  return oneStress(ids.map(i => d.table[i]!));
-}
+export const chunks = (d: DeData, word: string, fix = ''): string[] => modelChunks(d, toUnits, word, fix, oneStress);
 
 export function deKana(word: string, data?: DeData | null): DeSyllable[] {
   if (!data) return []; // no kana until the model is loaded
@@ -83,7 +47,7 @@ function lookup(word: string, data: DeData): [string, string | undefined] {
 }
 export function deIpa(word: string, data: DeData): string {
   const [key, v] = lookup(word, data);
-  return v?.[0] === '/' ? v.slice(1) : v?.[0] === '=' ? v.slice(1).split(' ').map(x => x.split('|')[1]).join('') : chunks(data, key, v).join('');
+  return v?.[0] === '=' ? v.slice(1).split(' ').map(x => x.split('|')[1]).join('') : entryIpa(data, toUnits, key, v, oneStress);
 }
 
 // ---- from IPA (Wiktionary's broad transcription: ˈ ˌ stress, ː long, ̯ non-syllabic, ̩ syllabic, ɐ̯ the r after a vowel)
@@ -152,7 +116,6 @@ function ipaSyllables(ipa: string): ISyl[] {
 const ROW_IPA: Record<string, string> = {p: 'p', b: 'b', t: 't', d: 'd', k: 'k', g: 'g', f: 'f', v: 'v', s: 's', z: 'z', ʃ: 'sh', ʒ: 'j',
   ts: 'ts', tʃ: 'ch', dʒ: 'j', h: 'h', ç: 'hy', x: 'h', j: 'y', l: 'l', R: 'r', m: 'm', n: 'n', ŋ: 'g'};
 // consonant -> kana row [a, i, u, e, o, ü]
-const R = (s: string) => s.split(' ');
 const ROWS: Record<string, string[]> = {
   '': R('ア イ ウ エ オ ユ'), k: R('カ キ ク ケ コ キュ'), g: R('ガ ギ グ ゲ ゴ ギュ'), t: R('タ ティ トゥ テ ト テュ'), d: R('ダ ディ ドゥ デ ド デュ'),
   p: R('パ ピ プ ペ ポ ピュ'), b: R('バ ビ ブ ベ ボ ビュ'), f: R('ファ フィ フ フェ フォ フュ'), v: R('ヴァ ヴィ ヴ ヴェ ヴォ ヴュ'),
