@@ -58,8 +58,11 @@ rt{font-size:.5em}
     font-size:calc(100cqh * .05 * var(--scale, 1));-webkit-mask-image:none;mask-image:none}
   .wrap:is(.side-right,.side-left)>.tr :is(div,rt){text-shadow:0 0 .2em rgba(0,0,0,.9),0 0 .4em rgba(0,0,0,.6)} /* a soft dark halo outside the outline: the video's bright parts stay apart from the text */
   .wrap:is(.side-right,.side-left)>.tr .cue.cur{background:rgba(0,0,0,.3)} /* over the video a white tint would lower the contrast */
-  .wrap.side-right>.tr{left:auto;right:0}
-  .wrap.side-left>.tr{left:0;right:auto}
+  /* lines hug the screen edge, away from the video: short lines cover less of it */
+  .wrap:is(.side-right,.side-left)>.tr .cue{width:fit-content;max-width:100%;box-sizing:border-box}
+  .wrap.side-right>.tr{left:auto;right:0;text-align:right}
+  .wrap.side-right>.tr .cue{margin-left:auto}
+  .wrap.side-left>.tr{left:0;right:auto;text-align:left}
   .wrap.side-right>:is(.osd,.spd){right:calc(var(--sidew) + 3cqh)}
 }
 .tr .cue{padding:.3em .5em;border-radius:.4em;filter:brightness(.55);transition:filter .2s} /* dim the fill, not the black outline (opacity would fade both): readable on bright scenes too */

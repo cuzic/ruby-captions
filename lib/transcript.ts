@@ -13,6 +13,7 @@ export function renderTranscript(tr: HTMLElement, cues: Cue[], i: number, now: C
   look(tr, s, false);
   const big = s.below === 'big', from = big ? i : Math.max(0, i - 1);
   tr.classList.toggle('big', big);
+  const was = new Map([...tr.children].map(e => [(e as HTMLElement).dataset.i, e.getBoundingClientRect().top]));
   tr.replaceChildren(...cues.slice(from, big ? i + 1 : i + 40).map((c, j) => {
     const div = document.createElement('div');
     div.className = now.includes(c) ? 'cue cur' : 'cue';
@@ -23,6 +24,17 @@ export function renderTranscript(tr: HTMLElement, cues: Cue[], i: number, now: C
     return div;
   }));
   tr.scrollTop = 0; // scrolled ahead to peek: back to now when the line changes
+  // the current line whole in view: a long line before it must not push it past the bottom
+  const cur = tr.querySelector<HTMLElement>('.cue.cur');
+  // taller than the column: smaller letters for this line (rewrapped wider, it shrinks more than the factor)
+  if (cur && cur.offsetHeight > tr.clientHeight) cur.style.fontSize = `${Math.max(.6, tr.clientHeight / cur.offsetHeight)}em`;
+  if (cur) tr.scrollTop = Math.min(cur.offsetTop, Math.max(0, cur.offsetTop + cur.offsetHeight - tr.clientHeight));
+  // lines that stayed slide quickly from where they were, so the eye can follow them
+  for (const e of tr.children) {
+    const top = was.get((e as HTMLElement).dataset.i);
+    const d = top === undefined ? 0 : top - e.getBoundingClientRect().top;
+    if (d) e.animate([{transform: `translateY(${d}px)`}, {transform: 'none'}], {duration: 180, easing: 'ease-out'});
+  }
 }
 
 // Tap a line: jump to it. Swipe left: the next line; right: back to the start of the line showing, or the one before it.
