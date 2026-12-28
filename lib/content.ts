@@ -16,10 +16,10 @@ let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: settings.below 'pair', Netf
 let ui: Ui | null = null, visible = true;
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
 const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
-// English or Korean second subtitle with kana on; Korean needs no dictionary
-const korean = () => !!settings.second && /^ko\b/.test(settings.second.lang);
-const kanaOn = () => settings.kana !== 'off' && (demo || !!settings.second && /^(en|ko)\b/.test(settings.second.lang));
-const kanaCtx = (): KanaCtx => !kanaOn() ? null : korean() ? 'ko' : Kana.dict ? {dict: Kana.dict, ranks: Kana.ranks} : null;
+// English, Korean or German second subtitle with kana on; German shows spelling-rule kana until its dictionary arrives
+const lang = () => settings.second?.lang.slice(0, 2);
+const kanaOn = () => settings.kana !== 'off' && (demo || ['en', 'ko', 'de'].includes(lang() ?? ''));
+const kanaCtx = (): KanaCtx => !kanaOn() ? null : lang() === 'ko' ? 'ko' : lang() === 'de' ? {de: Kana.de} : Kana.dict ? {dict: Kana.dict, ranks: Kana.ranks} : null;
 
 // Something the overlay or the transcript shows has changed: both redraw on the next frame.
 function invalidate() { shown = null; trKey = null; }
@@ -133,8 +133,7 @@ function setRate(r: number) { if (video) video.playbackRate = Math.min(3, Math.m
 function syncSpeed() { if (ui) syncPanel(ui, settings, video ? video.playbackRate : 1, visible); }
 function spdOn() { if (ui) showSpd(ui.spd, ui.panel, settings, syncSpeed); }
 
-// shortcut: Korean needs only the font but this loads the English dictionary too; split ensure() if the load ever shows
-function ensureDict() { if (kanaOn()) Kana.ensure(invalidate); }
+function ensureDict() { if (kanaOn()) Kana.ensure(lang() === 'ko' || lang() === 'de' ? lang() as 'ko' | 'de' : 'en', invalidate); }
 
 function reset() { Source.reset(); cues = []; jaCues = []; invalidate(); }
 

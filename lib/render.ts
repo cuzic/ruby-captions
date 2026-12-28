@@ -1,14 +1,16 @@
 // Subtitle lines as DOM: the VTT's own ruby, or katakana ruby on English words (en-kana) or Korean words (ko.ts).
 import {annotate, type Dict} from 'en-kana';
 import {isHangul, koKana} from './ko';
+import {deKana, type DeData} from './de';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
 
-// null: no kana (off, neither English nor Korean, or the dictionary not loaded yet); 'ko': Korean
-export type KanaCtx = {dict: Dict; ranks: Map<string, number> | null} | 'ko' | null;
+// null: no kana (off, not English / Korean / German, or the dictionary not loaded yet); 'ko': Korean; 'de': German
+export type KanaCtx = {dict: Dict; ranks: Map<string, number> | null} | 'ko' | {de: DeData | null} | null;
 
 export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
   if (k === 'ko') return koLines(c, s);
+  if (k && 'de' in k) return deLines(c, s, k.de);
   if (k) return kanaLines(c, s, k);
   return c.lines.map(line => {
     const div = document.createElement('div');
@@ -25,7 +27,7 @@ export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
 }
 
 // One cue: words get ruby with per-syllable stress levels; punctuation and unknown words stay plain.
-function kanaLines(cue: Cue, s: Settings, {dict, ranks}: Exclude<KanaCtx, 'ko' | null>): HTMLDivElement[] {
+function kanaLines(cue: Cue, s: Settings, {dict, ranks}: Exclude<KanaCtx, 'ko' | {de: DeData | null} | null>): HTMLDivElement[] {
   const texts = cue.lines.map(line => line.map(seg => seg.text ?? seg.base).join('').replace(/\u2019/g, "'")); // I’m -> I'm, one word
   // CC sound descriptions like [laughs] are not speech: no kana, and not part of the sentence
   const SOUND = /\[[^\]]*\]/g;
@@ -63,6 +65,24 @@ function koLines(cue: Cue, s: Settings): HTMLDivElement[] {
       const ruby = document.createElement('ruby');
       const rt = document.createElement('rt');
       for (const x of koKana(tok, s.koSmall)) rt.append(span(x.cls, x.kana));
+      ruby.append(tok, rt);
+      div.append(ruby);
+    }
+    return div;
+  });
+}
+
+// German: each word gets kana by spelling rules (de.ts); the stressed syllable as a stressed one in English (l2), the rest dim (l1)
+function deLines(cue: Cue, s: Settings, dict: DeData | null): HTMLDivElement[] {
+  return cue.lines.map(line => {
+    const div = document.createElement('div');
+    const text = line.map(seg => seg.text ?? seg.base).join('');
+    for (const tok of text.match(/\[[^\]]*\]|[A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß[]+|\[/g) || []) {
+      if (!/^[A-Za-zÄÖÜäöüß]/.test(tok)) { div.append(tok); continue; } // CC sound descriptions [Lachen] stay, no kana
+      const ruby = document.createElement('ruby');
+      const rt = document.createElement('rt');
+      const ipa = s.kana === 'ipa';
+      for (const x of deKana(tok, dict)) rt.append(span(`l${x.level}${x.cls && ' ' + x.cls}`, ipa ? x.ipa ?? x.kana : x.kana)); // IPA only for words in the dictionary
       ruby.append(tok, rt);
       div.append(ruby);
     }

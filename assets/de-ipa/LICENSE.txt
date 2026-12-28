@@ -1,0 +1,19 @@
+de.txt: a model of German spelling and pronunciation, for the German kana in Ruby Captions.
+
+Pronunciations from Wiktionary (https://www.wiktionary.org/), by Wiktionary contributors,
+as extracted by german-ipa-dict (https://github.com/devio-at/german-ipa-dict, by devio-at) and
+distributed in ipa-dict (https://github.com/open-dict-data/ipa-dict, data/de.txt).
+Licensed under Creative Commons Attribution-ShareAlike (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: only words among the 100,000 most frequent in subtitles are used, chosen with the
+OpenSubtitles frequency list of FrequencyWords (https://github.com/hermitdave/FrequencyWords,
+by Hermit Dave, CC BY-SA 4.0); one pronunciation per word (tools/de-dict.py says which); then
+a context trie learned from these words that says each spelling unit's sounds, with the words
+it says wrong and how to correct them (tools/de-model.ts).
+
+Also: English words frequent in German subtitles that Wiktionary has no German entry for, with
+en-kana's kana from the CMU Pronouncing Dictionary (http://www.speech.cs.cmu.edu/cgi-bin/cmudict,
+Carnegie Mellon University, BSD license: licenses/cmudict.txt; tools/de-extra.ts), the English list of FrequencyWords
+telling English from German.
+This file is under CC BY-SA 4.0 too; the rest of Ruby Captions stays under its own license (MIT).

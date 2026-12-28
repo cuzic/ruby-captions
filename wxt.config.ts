@@ -15,16 +15,18 @@ export default defineConfig({
     minimum_chrome_version: '111',
     action: {default_title: 'Ruby Captions', default_icon: {16: 'icons/icon16.png', 32: 'icons/icon32.png'}},
     icons: {128: 'icons/icon128.png', 48: 'icons/icon48.png', 16: 'icons/icon16.png'},
-    web_accessible_resources: [{resources: ['cmudict.dict', 'ngsl.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
+    web_accessible_resources: [{resources: ['cmudict.dict', 'ngsl.txt', 'de.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
   },
   hooks: {
-    // bundled data kept outside public/: en-kana's dictionary, NGSL, the kana font
+    // bundled data kept outside public/: en-kana's dictionary, NGSL, the German IPA, the kana font
     'build:publicAssets': (_, files) => {
       const add = (src: string, dest: string) => files.push({absoluteSrc: resolve(src), relativeDest: dest});
       add(`${enKana}data/cmudict.dict`, 'cmudict.dict');
       add(`${enKana}data/cmudict.LICENSE`, 'licenses/cmudict.txt');
       add('assets/ngsl/ngsl.txt', 'ngsl.txt');
       add('assets/ngsl/LICENSE.txt', 'licenses/ngsl.txt');
+      add('assets/de-ipa/de.txt', 'de.txt');
+      add('assets/de-ipa/LICENSE.txt', 'licenses/de-ipa.txt');
       add('assets/fonts/kana-multi.woff2', 'fonts/kana-multi.woff2');
       add('assets/fonts/OFL.txt', 'fonts/OFL.txt');
     },

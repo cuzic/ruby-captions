@@ -12,6 +12,8 @@ rt{font-size:.5em}
 .k .l1{color:color-mix(in srgb, currentColor 45%, #777)}.k .l3{font-weight:700;color:#fff}
 /* Korean: what kana cannot tell apart, by color — aspirated (ㅋㅌㅍㅊ) orange, tense (ㄲㄸㅃㅆㅉ) bold white */
 .k .ka{color:#ffa76b}.k .kt{font-weight:700;color:#fff}
+/* German: ä ö ü (kana writes them as エ, ユ) underlined */
+.k .um{border-bottom:.1em dotted currentColor}
 .k .sq{display:inline-block;transform-origin:center}
 .k ruby.lk{position:relative}
 .k ruby.lk::after{content:'';position:absolute;left:calc(100% + .26em);bottom:-.08em;width:.8em;height:.32em;transform:translateX(-50%);

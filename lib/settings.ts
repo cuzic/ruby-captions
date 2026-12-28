@@ -7,7 +7,7 @@ const TAP = [['controls', '操作ボタン', 'Netflix の操作ボタンを出�
 
 // The settings picked from a list: [value, label on the player's panel, label in the popup]. Both UIs are built from these.
 export const CHOICES = {
-  kana: [['full', '詳細', '詳細表記'], ['lite', '簡易', '簡易表記'], ['ipa', 'IPA', '発音記号（IPA、英語だけ）'], ['off', 'なし', '付けない']],
+  kana: [['full', '詳細', '詳細表記'], ['lite', '簡易', '簡易表記'], ['ipa', 'IPA', '発音記号（IPA、英語・ドイツ語）'], ['off', 'なし', '付けない']],
   skip: [[0, '全部に付ける', 'なし（全部に付ける）'], [1, '弱い語', '弱く読む語（the, a, to など）'], [500, '+基本 500', '弱く読む語＋基本語 500'],
     [1000, '+基本 1000', '弱く読む語＋基本語 1000'], [2000, '+基本 2000', '弱く読む語＋基本語 2000']],
   below: [['lines', '前後の行', '前後の行'], ['pair', '日本語つき', '日本語つき'], ['big', '今の行を大きく', '今の行を大きく']],
@@ -24,7 +24,7 @@ const values = <K extends Choice>(k: K) => CHOICES[k].map(c => c[0]) as Of<K>[];
 export interface Second { lang: string; cc: boolean }
 // Whose kana rules the settings UIs show: the second subtitle's language; none chosen yet (or the demo) shows English's
 export const rulesFor = (second: Second | null): 'en' | 'ko' | null =>
-  !second || /^en\b/.test(second.lang) ? 'en' : /^ko\b/.test(second.lang) ? 'ko' : null;
+  !second || /^en\b/.test(second.lang) ? 'en' : /^ko\b/.test(second.lang) ? 'ko' : null; // German has no rules of its own
 export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
@@ -53,7 +53,7 @@ export function clean(raw: unknown): Settings {
     fontScale: Math.round(num(s.fontScale, 50, 200, DEFAULTS.fontScale)),
     offsetMs: Math.round(num(s.offsetMs, -2000, 2000, DEFAULTS.offsetMs)),
     defaultRate: Math.round(num(s.defaultRate, 0.25, 3, DEFAULTS.defaultRate) * 100) / 100,
-    kana: pick(s.kana, values('kana'), DEFAULTS.kana), // katakana ruby on an English or Korean second subtitle
+    kana: pick(s.kana, values('kana'), DEFAULTS.kana), // katakana ruby on an English, Korean or German second subtitle
     kanaScale: Math.round(num(s.kanaScale, 50, 250, DEFAULTS.kanaScale)), // ruby size, % of the default
     lineHeight: Math.round(num(s.lineHeight, 50, 150, DEFAULTS.lineHeight)), // line spacing, % of the first one (which left wide gaps with kana)
     prep: s.prep !== false, // silent ナ-row / ウ cue before word-initial l / r
