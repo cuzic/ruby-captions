@@ -14,6 +14,10 @@ rt{font-size:.5em}
 .k .ka{color:#ffa76b}.k .kt{font-weight:700;color:#fff}
 /* German: ä ö ü (kana writes them as エ, ユ) underlined */
 .k .um{border-bottom:.1em dotted currentColor}
+/* Spanish: a trilled r (rr, initial r) pink, away from Korean's orange */
+.k .rr{color:#ff9ad5}
+/* Spanish: the Spain-only θ (z, ce, ci), as for German's um but dashed */
+.k .th{border-bottom:.1em dashed currentColor}
 .k .sq{display:inline-block;transform-origin:center}
 .k ruby.lk{position:relative}
 .k ruby.lk::after{content:'';position:absolute;left:calc(100% + .26em);bottom:-.08em;width:.8em;height:.32em;transform:translateX(-50%);

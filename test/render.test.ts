@@ -4,6 +4,7 @@ import {parseHTML} from 'linkedom';
 import {parseCmudict} from 'en-kana';
 import {cueLines, kanaLines, skipRuby, type KanaCtx} from '../lib/render';
 import {DEFAULTS, type Settings} from '../lib/settings';
+import {LANGS} from '../lib/langs';
 import {parseVtt} from '../lib/vtt';
 
 Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
@@ -48,4 +49,11 @@ test('skip: weak words and basic words get an empty rt', () => {
 test('kana ipa: IPA ruby, no ナ・ウ cue', () => {
   const d = cueLines(cue('I love the sea'), s({skip: 0, link: false, kana: 'ipa'}), en());
   assert.deepEqual(rubies(d), [['I', 'aɪ'], ['love', 'lʌv'], ['the', 'ðə'], ['sea', 'si']]);
+});
+
+test('Spanish: es-ES marks θ (th), other Spanish does not', () => {
+  const es = LANGS.find(l => l.code === 'es')!;
+  const th = (lang: string) => es.lines(cue('cerveza'), s({second: {lang, cc: false}}))![0]!.querySelectorAll('.th').length;
+  assert.equal(th('es-ES'), 2);
+  assert.equal(th('es'), 0);
 });

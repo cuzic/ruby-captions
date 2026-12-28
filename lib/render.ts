@@ -2,6 +2,7 @@
 import {annotate, type Dict} from 'en-kana';
 import {isHangul, koKana} from './ko';
 import {deKana, type DeData} from './de';
+import {esKana} from './es';
 import type {Lang} from './langs';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
@@ -80,6 +81,11 @@ export const koLines = (cue: Cue, s: Settings) =>
 export const deLines = (cue: Cue, s: Settings, dict: DeData | null) =>
   wordLines(cue, /\[[^\]]*\]|[A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß[]+|\[/g, tok => /^[A-Za-zÄÖÜäöüß]/.test(tok),
     tok => deKana(tok, dict).map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa ?? x.kana : x.kana))); // IPA only for words in the dictionary
+
+// Spanish: kana by spelling rules (es.ts); the stressed syllable as a stressed one in English (l2), the rest dim (l1)
+export const esLines = (cue: Cue, s: Settings, spain: boolean) =>
+  wordLines(cue, /\[[^\]]*\]|[A-Za-záéíóúüñÁÉÍÓÚÜÑ]+|[^A-Za-záéíóúüñÁÉÍÓÚÜÑ[]+|\[/g, tok => /^[A-Za-záéíóúüñÁÉÍÓÚÜÑ]/.test(tok),
+    tok => esKana(tok, spain, {trill: s.esTrill}).map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa : x.kana)));
 
 // Easy words get no kana (the empty rt keeps the line height): weak words, and the most basic words.
 export function skipRuby(word: string, level: number, skip: number, ranks: Map<string, number> | null): boolean {
