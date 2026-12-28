@@ -6,6 +6,8 @@ fieldset label{display:inline;margin-right:1rem}
 select,input[type=number],input[type=range]{width:100%;box-sizing:border-box}
 #note{margin:.3rem 0 0;color:#b45309;font-size:.85rem}
 #note:empty{display:none}
+.taps table{width:100%;border-collapse:collapse}.taps th{font-weight:normal;text-align:left;padding-right:.3rem}.taps td{width:45%}
+.hint{margin:.3rem 0 0;font-size:.8rem;color:#666}
 [hidden]{display:none!important}
 .keys{margin-top:.9rem;color:#555;font-size:.8rem}
 @media (prefers-color-scheme:dark){body{background:#1c1b22;color:#eee}.keys{color:#aaa}#note{color:#fbbf24}}

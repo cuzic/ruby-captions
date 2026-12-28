@@ -1,5 +1,6 @@
 // The settings button (MX Player style) and its panel on the player: speed, kana, legibility.
 import {keepTouches, type Ui} from './overlay';
+import {episode} from './player';
 import {CHOICES, rulesFor, type Choice, type Settings} from './settings';
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -22,6 +23,7 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
     <h3 class="fs"></h3><input class="fs" type="range" min="50" max="200" step="10" aria-label="文字の大きさ">
     <h3 class="rate"></h3><div class="row">${RATES.map(r => `<button data-r="${r}">${r}×</button>`).join('')}</div>
     <input class="rate" type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">
+    <h3>エピソード</h3><div class="row"><button data-ep="-1">前のエピソード</button><button data-ep="1">次のエピソード</button></div>
     <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
     <h3 class="ks"></h3><input class="ks" type="range" min="50" max="250" step="10" aria-label="カナの大きさ">
     <h3 class="lh"></h3><input class="lh" type="range" min="50" max="150" step="5" aria-label="行間">
@@ -36,6 +38,7 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
     if (!d) return;
     if ('close' in d) panel.classList.remove('on');
     else if (d.r) h.setRate(Number(d.r));
+    else if (d.ep) episode(Number(d.ep));
     else if ('show' in d) h.toggleVisible();
     else if (d.c) h.change({[d.c]: d.c === 'skip' ? Number(d.v) : d.v}); // Settings.clean checks the value
     else if (d.t) h.change({[d.t]: !h.settings()[d.t as keyof Settings]});

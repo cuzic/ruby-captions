@@ -1,12 +1,12 @@
 // Content script (ISOLATED world): MX Player style touch gestures on the Netflix player. Touch only; mouse is untouched.
 //   left half, vertical swipe: brightness   right half, vertical swipe: volume
-//   horizontal swipe: seek (up to ±90 s across the width)   double tap on the left/right third: ±10 s
+//   horizontal swipe: seek (up to ±90 s across the width)   tap / double tap on the left, middle, right third: settings tapL ... dblR
 //   long press: 2× while held   two fingers: pinch to zoom the video, move together to pan it (zoomed)
 // Inside Saya (Android shell) brightness and volume are the device's, through the Saya bridge; elsewhere they are the
 // video's own (a CSS filter and video.volume).
 // Also, inside Saya: the screen stays on while a video plays (Saya's display.keepOn; desktop Chrome does this itself).
 import {SAYA, type SayaReply, type SayaRequest} from './messages';
-import {osd, seek} from './player';
+import {act, osd, seek} from './player';
 import * as Settings from './settings';
 import {NONE, pinchMove, pinchStart, type Pinch, type Zoom} from './zoom';
 
@@ -16,10 +16,10 @@ interface Gesture {
   timer: number; rate: number; delta: number;
 }
 
-const MOVE = 24, LONG_MS = 500, DOUBLE_MS = 300, SEEK_SPAN_S = 90, STEP_S = 10;
+const MOVE = 24, LONG_MS = 500, DOUBLE_MS = 300, SEEK_SPAN_S = 90;
 let saya: false | null | {saya?: boolean; caps?: string[]} = null; // null: not asked yet; false: plain Chrome; object: the bridge's hello result
 let g: Gesture | null = null; // the gesture in progress
-let lastTap: {t: number; side: number; target: EventTarget; x: number; y: number} | null = null, tapTimer = 0, swallowClick = false;
+let lastTap: {t: number; zone: 'L' | 'C' | 'R'; target: EventTarget; x: number; y: number} | null = null, tapTimer = 0, swallowClick = false;
 let cssBrightness = 1, sent = 0;
 const pts = new Map<number, {x: number; y: number}>(); // the touches down on the player
 let pinch: Pinch | null = null, zoom: Zoom = NONE, zoomed: Element | null = null; // zoomed: the video-canvas the zoom is on
@@ -27,9 +27,10 @@ let pinch: Pinch | null = null, zoom: Zoom = NONE, zoomed: Element | null = null
 const zoomCss = Object.assign(document.createElement('style'), {
   textContent: '[data-uia="video-canvas"]>div>div{transform:var(--rc-zoom,none)!important;transform-origin:0 0!important}'});
 const known: Partial<Record<Level, number>> = {}; // last level read or set, per kind: a swipe starts from it
-let enabled = true;
-Settings.load().then(s => { enabled = s.gestures; }, () => {});
-chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) enabled = Settings.clean(ch.settings.newValue).gestures; });
+let enabled = true, taps: Settings.Settings = Settings.DEFAULTS;
+const use = (s: Settings.Settings) => { enabled = s.gestures; taps = s; };
+Settings.load().then(use, () => {});
+chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) use(Settings.clean(ch.settings.newValue)); });
 const player = () => document.querySelector<HTMLElement>('[data-uia="player"]');
 const video = () => player()?.querySelector('video');
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -178,28 +179,30 @@ const end = (e: PointerEvent) => {
   if (done.kind === 'seek' && e.type === 'pointerup' && Math.abs(done.delta || 0) >= 1) seekBy(done.delta);
   if (done.kind) { swallowClick = true; return; }
   if (e.type !== 'pointerup') return;
-  // a tap: wait to see if it is a double tap before Netflix gets it
+  // a tap: Netflix's own buttons keep it; elsewhere the third's action (settings), after waiting for a second tap if it has one
+  if ((done.target as Element).closest?.('button,a,input,[role="button"],[role="slider"]')) { lastTap = null; return; }
   const third = (done.x - done.r.left) / done.r.width;
-  const side = third < 1 / 3 ? -1 : third > 2 / 3 ? 1 : 0;
-  if (lastTap && Date.now() - lastTap.t < DOUBLE_MS && side && side === lastTap.side) {
+  const zone = third < 1 / 3 ? 'L' : third > 2 / 3 ? 'R' : 'C';
+  const one = taps[`tap${zone}`], two = taps[`dbl${zone}`];
+  // 'controls': replay the tap for Netflix (shows its buttons, as a tap normally does)
+  const run = (a: string, t: {target: EventTarget; x: number; y: number}) => a === 'controls'
+    ? t.target.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: t.x, clientY: t.y, view: window})) : act(a);
+  swallowClick = true;
+  if (lastTap && Date.now() - lastTap.t < DOUBLE_MS && zone === lastTap.zone) {
     clearTimeout(tapTimer);
+    const first = lastTap;
     lastTap = null;
-    swallowClick = true;
-    seekBy(side * STEP_S);
-    osd(fmt(side * STEP_S));
+    run(two, first);
     return;
   }
-  lastTap = {t: Date.now(), side, target: done.target, x: e.clientX, y: e.clientY};
-  swallowClick = !!side; // the middle third goes to Netflix at once; the sides wait for a possible second tap
-  if (side) {
-    const tap = lastTap;
-    tapTimer = window.setTimeout(() => {
-      if (lastTap !== tap) return;
-      lastTap = null;
-      // replay the single tap for Netflix (shows its controls / pauses, as a tap normally does)
-      tap.target.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true, clientX: tap.x, clientY: tap.y, view: window}));
-    }, DOUBLE_MS);
+  const tap = {t: Date.now(), zone, target: done.target, x: e.clientX, y: e.clientY} as const;
+  if (two === 'none') { // no double tap here: at once
+    lastTap = null;
+    if (one === 'controls') swallowClick = false; else run(one, tap);
+    return;
   }
+  lastTap = tap;
+  tapTimer = window.setTimeout(() => { if (lastTap === tap) { lastTap = null; run(one, tap); } }, DOUBLE_MS);
 };
 window.addEventListener('pointerup', end, true);
 window.addEventListener('pointercancel', end, true);

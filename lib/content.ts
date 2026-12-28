@@ -3,7 +3,7 @@ import * as Kana from './kana';
 import {FROM_MAIN, TRACKS, type TracksReply} from './messages';
 import {attach, showLines, showOsd, styleBox, type Ui} from './overlay';
 import {initPanel, showSpd, syncPanel} from './panel';
-import {seek, setOsd} from './player';
+import {mediaKeys, seek, setLineStep, setOsd} from './player';
 import * as Settings from './settings';
 import * as Source from './source';
 import type {KanaCtx} from './render';
@@ -64,6 +64,14 @@ export function install() {
     }, true);
 
   setOsd(osd); // gestures.ts shows its levels here too
+  // a tap or a key for the line before / after: back goes to the start of this line first, unless it just began
+  setLineStep(d => {
+    if (!video || !cues.length) return;
+    const t = video.currentTime - settings.offsetMs / 1000, i = cues.findLastIndex(c => c.start <= t);
+    const to = cues[d > 0 ? i + 1 : i >= 0 && t - cues[i]!.start > 1 ? i : i - 1];
+    if (to) seek({toMs: Math.round(to.start * 1000 + settings.offsetMs)});
+  });
+  mediaKeys();
   requestAnimationFrame(tick);
 }
 

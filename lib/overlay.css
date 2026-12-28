@@ -36,7 +36,7 @@ rt{font-size:.5em}
 .osd{position:absolute;top:calc(var(--vtop) + var(--vh) * .13);right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
   font-size:calc(var(--vh) * .03);opacity:0;transition:opacity .2s}
 .osd.on{opacity:1}
-.spd{position:absolute;right:3%;top:calc(var(--vtop) + var(--vh) * .42);pointer-events:auto;font:600 calc(var(--vh) * .04) system-ui,sans-serif;
+.spd{position:absolute;right:2%;top:calc(var(--vtop) + 2cqh);pointer-events:auto;font:600 calc(var(--vh) * .04) system-ui,sans-serif;
   min-width:3.2em;min-height:2.2em;border-radius:1.1em;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.6);color:#fff;
   opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 .spd.on{opacity:1;visibility:visible}
@@ -63,7 +63,7 @@ rt{font-size:.5em}
   .wrap.side-right>.tr{left:auto;right:0;text-align:right}
   .wrap.side-right>.tr .cue{margin-left:auto}
   .wrap.side-left>.tr{left:0;right:auto;text-align:left}
-  .wrap.side-right>:is(.osd,.spd){right:calc(var(--sidew) + 3cqh)}
+  .wrap.side-right>.osd{right:calc(var(--sidew) + 3cqh)} /* .spd stays in the screen's corner, over the column's oldest line */
 }
 .tr .cue{padding:.3em .5em;border-radius:.4em;filter:brightness(.55);transition:filter .2s} /* dim the fill, not the black outline (opacity would fade both): readable on bright scenes too */
 .tr .cue.cur{filter:none;background:rgba(255,255,255,.1)}

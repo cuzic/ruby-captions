@@ -1,5 +1,10 @@
 // Settings shared by the popup and the content script, stored as "settings" in storage.local.
 
+// What a tap does (player.ts act); 'controls': Netflix's own tap (shows its buttons)
+const TAP = [['controls', '操作ボタン', 'Netflix の操作ボタンを出す'], ['toggle', '停止/再開', '停止・再開'], ['back', '−10 秒', '10 秒戻る'],
+  ['fwd', '+10 秒', '10 秒進む'], ['prevLine', '前の行', '前の字幕の行へ'], ['nextLine', '次の行', '次の字幕の行へ'],
+  ['prevEp', '前の話', '前のエピソード'], ['nextEp', '次の話', '次のエピソード'], ['none', 'なし', 'なにもしない']] as const;
+
 // The settings picked from a list: [value, label on the player's panel, label in the popup]. Both UIs are built from these.
 export const CHOICES = {
   kana: [['full', '詳細', '詳細表記'], ['lite', '簡易', '簡易表記'], ['ipa', 'IPA', '発音記号（IPA、英語だけ）'], ['off', 'なし', '付けない']],
@@ -10,6 +15,7 @@ export const CHOICES = {
   subBg: [['none', 'なし', 'なし'], ['kana', 'カナだけ', 'カナだけ暗い帯'], ['line', '行ごと', '行ごと暗い帯']],
   kanaColor: [['yellow', '黄', '黄'], ['white', '白', '白'], ['cyan', '水色', '水色']],
   side: [['right', '右', '動画の右'], ['left', '左', '動画の左'], ['off', 'なし', '出さない']],
+  tapL: TAP, tapC: TAP, tapR: TAP, dblL: TAP, dblC: TAP, dblR: TAP, // a tap / double tap on the left, middle, right third of the player
 } as const;
 export type Choice = keyof typeof CHOICES;
 type Of<K extends Choice> = (typeof CHOICES)[K][number][0];
@@ -24,10 +30,12 @@ export interface Settings {
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
   below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
   kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; koSmall: boolean; lineHeight: number;
+  tapL: Of<'tapL'>; tapC: Of<'tapC'>; tapR: Of<'tapR'>; dblL: Of<'dblL'>; dblC: Of<'dblC'>; dblR: Of<'dblR'>;
 }
 
 export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40, koSmall: false, lineHeight: 80};
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40, koSmall: false, lineHeight: 80,
+  tapL: 'controls', tapC: 'toggle', tapR: 'controls', dblL: 'back', dblC: 'none', dblR: 'fwd'};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
 const num = (v: unknown, lo: number, hi: number, d: number) => {
@@ -64,6 +72,7 @@ export function clean(raw: unknown): Settings {
     skip: pick(s.skip, values('skip'), DEFAULTS.skip), // no ruby: 0 none, 1 weak words, N weak words + the N most basic words
     outside: s.outside === true, // portrait: subtitles in the black band above the video
     link: s.link !== false, // liaison across words in the kana
+    ...Object.fromEntries((['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const).map(k => [k, pick(s[k], values(k), DEFAULTS[k])])) as Pick<Settings, 'tapL' | 'tapC' | 'tapR' | 'dblL' | 'dblC' | 'dblR'>,
     koSmall: s.koSmall === true, // Korean finals as small kana (ㇰㇷ゚ㇽㇺ); off: クプルム, the usual Japanese spelling
   };
 }

@@ -23,14 +23,29 @@ export function install() {
     return stringify.call(this, value, ...(rest as []));
   };
 
-  // content scripts ask for seeks here: Netflix's player API lives in the page
+  // content scripts ask for seeks and play / pause here: Netflix's player API lives in the page
+  const nfPlayer = () => {
+    const vp = netflix.appContext.state.playerApp.getAPI().videoPlayer;
+    const ids = vp.getAllPlayerSessionIds();
+    return vp.getVideoPlayerBySessionId(ids.find((s: string) => s.includes('watch')) || ids[0]);
+  };
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (e.source !== window || !d || d.source !== FROM_ISO || !['play', 'pause', 'toggle'].includes(d.type)) return;
+    try {
+      const p = nfPlayer();
+      if (d.type === 'play' || d.type === 'toggle' && p.isPaused()) p.play(); else p.pause();
+    } catch (err) { // the API not there (yet): the element itself
+      console.debug('ruby-captions: play', err);
+      const v = document.querySelector('video');
+      if (v) d.type === 'play' || d.type === 'toggle' && v.paused ? v.play() : v.pause();
+    }
+  });
   window.addEventListener('message', e => {
     const d = e.data;
     if (e.source !== window || !d || d.source !== FROM_ISO || d.type !== 'seek' || !(Number.isFinite(d.deltaMs) || Number.isFinite(d.toMs))) return;
     try {
-      const vp = netflix.appContext.state.playerApp.getAPI().videoPlayer;
-      const ids = vp.getAllPlayerSessionIds();
-      const p = vp.getVideoPlayerBySessionId(ids.find((s: string) => s.includes('watch')) || ids[0]);
+      const p = nfPlayer();
       const to = Number.isFinite(d.toMs) ? d.toMs : p.getCurrentTime() + d.deltaMs; // toMs: a transcript line; deltaMs: gestures
       p.seek(Math.max(0, Math.min(p.getDuration(), to)));
     } catch (err) { console.debug('ruby-captions: seek', err); }

@@ -157,3 +157,19 @@ test('Korean second subtitle: kana by sound', async ({page, sw}) => {
   expect(sub.cls).toContain('k');
   expect(sub.text).toContain('[웃음]'); // the CC description stays, without kana
 });
+
+test('taps on the player: each third does its setting', async ({page, sw}) => {
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, tapR: 'nextLine'}}));
+  await page.setViewportSize({width: 915, height: 412});
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  await expect.poll(() => inShadow(page, '.tr .cue.cur').then(e => e?.text), {timeout: 20_000}).toBeTruthy();
+  const tap = (x: number) => page.evaluate(x => {
+    const v = document.querySelector('video')!;
+    for (const t of ['pointerdown', 'pointerup']) v.dispatchEvent(new PointerEvent(t, {bubbles: true, pointerType: 'touch', pointerId: 7, clientX: x, clientY: 200}));
+  }, x);
+  await tap(450); // middle: stop / start at once (no double tap there)
+  await tap(50); await tap(50); // left twice: back 10 s
+  await tap(800); // right once (sits out the double tap wait): the next line
+  await expect.poll(() => page.evaluate(() => (window as any).seeks.map((s: any) => s.type + (s.deltaMs ?? s.toMs ?? '')))).toEqual(['toggle', 'seek-10000', 'seek3000']);
+});

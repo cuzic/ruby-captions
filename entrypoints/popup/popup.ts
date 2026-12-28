@@ -2,11 +2,13 @@ import * as S from '../../lib/settings';
 import type {Second} from '../../lib/settings';
 import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
 
+const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
+
 (async () => {
   // every id below is an <input> or <select>: value / checked are all we touch
   const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
   // the lists come from Settings.CHOICES, as the panel on the player does
-  for (const k of ['kana', 'skip', 'edge', 'subBg', 'kanaColor', 'side'] as const)
+  for (const k of ['kana', 'skip', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const)
     for (const [v, , label] of S.CHOICES[k]) (document.getElementById(k) as HTMLSelectElement).add(new Option(label, String(v)));
   let s = await S.load();
   const key = (t: Second) => t.lang + (t.cc ? ':cc' : '');
@@ -45,7 +47,7 @@ import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
   $('defaultRate').value = String(s.defaultRate);
   $('kana').value = s.kana;
   $('skip').value = String(s.skip);
-  for (const k of ['edge', 'subBg', 'kanaColor', 'side'] as const) $(k).value = s[k];
+  for (const k of ['edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const) $(k).value = s[k];
   for (const k of ['link', 'koSmall', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
   $('kanaScale').value = String(s.kanaScale);
   $('lineHeight').value = String(s.lineHeight);
@@ -73,6 +75,7 @@ import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
       edge: $('edge').value, subBg: $('subBg').value, kanaColor: $('kanaColor').value, side: $('side').value,
       kanaBold: $('kanaBold').checked, shade: $('shade').checked, outside: $('outside').checked,
       kanaScale: $('kanaScale').value, lineHeight: $('lineHeight').value,
+      ...Object.fromEntries(TAPS.map(k => [k, $(k).value])),
       sideWidth: $('sideWidth').value,
     });
     $('fontScaleOut').textContent = `${s.fontScale}%`;
