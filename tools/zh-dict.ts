@@ -14,7 +14,7 @@ import {gunzipSync, gzipSync} from 'node:zlib';
 // The reading of a char on its own, where CC-CEDICT has several (the one subtitles say most). Written in simplified; the
 // traditional form of the char is read the same way.
 const PICK: Record<string, string> = Object.fromEntries(('了 le5, 的 de5, 得 de5, 地 de5, 着 zhe5, 行 xing2, 还 hai2, 长 chang2, 都 dou1, 只 zhi3, 和 he2, 为 wei4, 要 yao4, 会 hui4, '
-  + '没 mei2, 看 kan4, 少 shao3, 好 hao3, 大 da4, 中 zhong1, 说 shuo1, 便 bian4, 重 zhong4, 处 chu4, 种 zhong3, 差 cha4, 发 fa1, 干 gan4, 教 jiao1, 觉 jue2, '
+  + '没 mei2, 喝 he1, 丁 ding1, 看 kan4, 少 shao3, 好 hao3, 大 da4, 中 zhong1, 说 shuo1, 便 bian4, 重 zhong4, 处 chu4, 种 zhong3, 差 cha4, 发 fa1, 干 gan4, 教 jiao1, 觉 jue2, '
   + '空 kong1, 乐 le4, 难 nan2, 数 shu4, 调 diao4, 将 jiang1, 量 liang4, 落 luo4, 那 na4, 哪 na3, 呢 ne5, 吗 ma5, 啊 a5, 吧 ba5, 么 me5, 什 shen2, 给 gei3, '
   + '谁 shei2, 几 ji3, 更 geng4, 相 xiang1, 当 dang1, 分 fen1, 转 zhuan3, 传 chuan2, 假 jia3, 背 bei4, 藏 cang2, 省 sheng3, 似 si4, 兴 xing4, 应 ying1, 血 xue4, 薄 bao2, '
   + '这 zhe4, 个 ge4, 上 shang4, 可 ke3, 子 zi3, 过 guo4, 把 ba3, 别 bie2, 打 da3, 见 jian4, 儿 er2, 作 zuo4, 正 zheng4, 间 jian1, 无 wu2, 哦 o2, 亲 qin1, 同 tong2, 头 tou2, '

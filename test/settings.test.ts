@@ -76,3 +76,8 @@ test('rulesFor: the second subtitle language picks whose kana rules the UIs show
   assert.equal(rulesFor({lang: 'zh', cc: false}), 'zh');
   assert.equal(rulesFor(null), 'en'); // none yet, or the demo
 });
+
+test('zhRuby: an unknown value is pinyin', () => {
+  assert.equal(clean({zhRuby: 'x'}).zhRuby, 'pinyin');
+  assert.equal(clean({zhRuby: 'kana'}).zhRuby, 'kana');
+});

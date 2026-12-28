@@ -239,6 +239,6 @@ test('Chinese second subtitle with zhRuby kana: kana, tone lines, 不 changed, [
   await page.goto('https://www.netflix.com/watch/80000001');
   await at(page, 1.5);
   await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')].map(r => r.textContent).join(' ')),
-    {timeout: 20_000}).toBe('\uE000ウォ\u2062˨˩˦メン \uE000ブ˧˥\uE000シ˥˩ \uE000ペン\u2062˧˥ヨウ');
+    {timeout: 20_000}).toBe('\uE000ウォー\u2062\u2062˨˩˦メン \uE000ブー\u2062˧˥\uE000シー\u2062˥˩ \uE000ペン\u2062˧˥ヨウ');
   expect((await inShadow(page, '.sub'))!.text).toContain('[笑声]');
 });

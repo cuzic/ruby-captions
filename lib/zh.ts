@@ -68,6 +68,8 @@ export function markTone(syl: string): string {
 }
 
 const NUM = new Set([...'〇零一二三四五六七八九十百千万亿两']);
+const DIGIT = new Set([...'〇零一二三四五六七八九十']); // a digit after 一 keeps it yi1 (一一, 一十); 一百 一万 一两 still change
+const DATE = new Set([...'月号楼层']); // 一月 一号 一楼 一层: yi1 (a date or a number, not "one")
 // 不 and 一 as they are said before the next char's tone (3rd tone runs stay as the dictionary has them)
 // a neutral-tone next char (一个 yi1 ge5) counts by its own tone (个 ge4: yí ge), as textbooks write it
 export function zhSandhi(words: string[], pys: string[][], data?: ZhData): string[][] {
@@ -79,7 +81,10 @@ export function zhSandhi(words: string[], pys: string[][], data?: ZhData): strin
     let next = toneOf(flat[i + 1] ?? '');
     if (next === 5 && data) next = toneOf(data.words.get(chars[i + 1]!)?.py ?? '');
     if (chars[i] === '不' && s === 'bu4' && next === 4) return 'bu2';
-    if (chars[i] === '一' && s === 'yi1' && next > 0 && next < 5 && !lastOf.has(i) && chars[i - 1] !== '第' && !NUM.has(chars[i - 1] ?? '') && !NUM.has(chars[i + 1] ?? '')) return next === 4 ? 'yi2' : 'yi4';
+    if (chars[i] === '一' && s === 'yi1' && !lastOf.has(i) && chars[i - 1] !== '第' && !NUM.has(chars[i - 1] ?? '') && !DIGIT.has(chars[i + 1] ?? '') && !DATE.has(chars[i + 1] ?? '')) {
+      if (i > 0 && chars[i - 1] === chars[i + 1]) return 'yi5'; // 看一看: neutral
+      if (next > 0 && next < 5) return next === 4 ? 'yi2' : 'yi4';
+    }
     return s;
   });
   let k = 0;
@@ -117,12 +122,16 @@ export function zhKanaBase(syl: string): {kana: string; cls: string} {
   const rest = /^[jqx]$/.test(ini) || ue ? m[2]!.replace(/^u/, 'v') : m[2]!;
   const f = FINALS[rest];
   const head = ue ? (ini === 'l' ? 'リュ' : 'ニュ') : f && ROWS[ini]!.split(' ')[f[0]];
+  if (rest === 'iao' && /^[bpmnljqx]$/.test(ini)) return {kana: head + 'ャオ', cls: ''}; // 小 シャオ, not シアオ
   return {kana: f && head ? head + f[1] : '', cls: /^(zh|ch|sh|r)$/.test(ini) ? 'rs' : ''};
 }
 
 const BARS = ['', '˥', '˧˥', '˨˩˦', '˥˩'];
 // with the tone line of kana-khmer (docs/tone-notation.md 3.1.1): U+E000, the kana, U+2062 for each kana after the first, the tone letters; none for the neutral tone
-export function zhKana(syl: string): {kana: string; cls: string} {
-  const {kana, cls} = zhKanaBase(syl), t = toneOf(syl);
+// suffix: the erhua ル of a following 儿 (r5). A one-beat syllable (small ァィゥェォャュョヮ are no beat) with tone 1-4 gets ー (ニー, シャー); neutral, 2+ beats (ハオ, アル), ン-final do not
+export function zhKana(syl: string, suffix = ''): {kana: string; cls: string} {
+  const b = zhKanaBase(syl), t = toneOf(syl), cls = b.cls;
+  let kana = b.kana && b.kana + suffix;
+  if (kana && t >= 1 && t <= 4 && [...kana].filter(c => !'ァィゥェォャュョヮ'.includes(c)).length === 1) kana += 'ー';
   return {kana: kana && BARS[t] ? '\uE000' + kana + '\u2062'.repeat([...kana].length - 1) + BARS[t] : kana, cls};
 }

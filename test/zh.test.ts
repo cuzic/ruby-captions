@@ -49,7 +49,7 @@ test('tone marks', () => {
 
 test('不 and 一 change by the next tone', () => {
   const cases: [string, string][] = [['不是', 'bu2shi4'], ['不好', 'bu4hao3'], ['一样', 'yi2yang4'], ['一天', 'yi4tian1'], ['第一', 'di4yi1'], ['一', 'yi1'],
-    ['十一', 'shi2yi1'], ['一百', 'yi1bai3'], ['统一', 'tong3yi1'], ['不对', 'bu2dui4'], ['你好', 'ni3hao3']];
+    ['十一', 'shi2yi1'], ['一百', 'yi4bai3'], ['一千', 'yi4qian1'], ['一万', 'yi2wan4'], ['一两天', 'yi4liang3tian1'], ['一月一号', 'yi1yue4yi1hao4'], ['看一看', 'kan4yi5kan4'], ['一一', 'yi1yi1'], ['统一', 'tong3yi1'], ['不对', 'bu2dui4'], ['你好', 'ni3hao3']];
   assert.deepEqual(cases.filter(([t, want]) => say(t).replace(/ /g, '') !== want).map(([t, want]) => `${t}: ${say(t)} (want ${want})`), []);
   assert.deepEqual(zhSandhi(['一', '次'], [['yi1'], ['ci4']]), [['yi2'], ['ci4']]); // 一 alone before the next word
   assert.deepEqual(zhSandhi(['一', '个'], [['yi1'], ['ge5']], data), [['yi2'], ['ge5']]); // a neutral 个 counts as its own ge4
@@ -89,12 +89,35 @@ test('kana: Japanese press and textbook spellings', () => {
 });
 
 test('kana: tone line is U+E000, kana, U+2062 per extra kana, tone letters; none for the neutral tone', () => {
-  assert.equal(zhKana('ma1').kana, '\uE000マ˥');
-  assert.equal(zhKana('ma2').kana, '\uE000マ˧˥');
-  assert.equal(zhKana('ma3').kana, '\uE000マ˨˩˦');
+  assert.equal(zhKana('ma1').kana, '\uE000マー\u2062˥'); // one beat: ー
+  assert.equal(zhKana('ma2').kana, '\uE000マー\u2062˧˥');
+  assert.equal(zhKana('ma3').kana, '\uE000マー\u2062˨˩˦');
   assert.equal(zhKana('hao4').kana, '\uE000ハオ\u2062˥˩');
   assert.equal(zhKana('xian1').kana, '\uE000シエン\u2062\u2062˥');
   assert.equal(zhKana('ma5').kana, 'マ');
+});
+
+test('kana: ー after a one-beat syllable of tone 1-4 only; iao is ャオ; erhua ル', () => {
+  const k = (t: string) => t.split(' ').map(s => zhKana(s).kana.replace(/[\uE000\u2062\u02E5-\u02E9]/g, '')).join(' ');
+  assert.equal(k('ni3 hao3'), 'ニー ハオ');
+  assert.equal(k('xi2 jin4 ping2'), 'シー ジン ピン');
+  assert.equal(k('wo3 zhu4 lv4 ge4 yi1'), 'ウォー ジュー リュー ゴー イー');
+  assert.equal(k('zi3 guo2 er2 ma5 le5'), 'ズー グオ アル マ レ'); // 2+ beats and the neutral tone: none
+  assert.equal(k('xiao3 jiao4 qiao2 liao3 miao2 biao3 piao4 niao3'), 'シャオ ジャオ チャオ リャオ ミャオ ビャオ ピャオ ニャオ');
+  assert.equal(k('diao4 yao4'), 'ディアオ ヤオ');
+  assert.equal(zhKana('xiao3').kana, '\uE000シャオ\u2062\u2062˨˩˦');
+  assert.equal(zhKana('hui4', 'ル').kana, '\uE000フイル\u2062\u2062˥˩');
+});
+
+test('kana: every syllable x tone fits: at most 5 kana, body 9 chars', () => {
+  const sylls = new Set<string>();
+  for (const e of data.words.values()) for (const m of e.py.match(/[a-z\u00ea]+\d/g) ?? []) sylls.add(m);
+  const bad: string[] = [];
+  for (const s of sylls) for (const t of [1, 2, 3, 4]) for (const suf of ['', 'ル']) {
+    const body = zhKana(s.replace(/\d$/, String(t)), suf).kana.replace(/[\uE000\u02E5-\u02E9]/g, '');
+    if ([...body].filter(c => c !== '\u2062').length > 5 || [...body].length > 9) bad.push(s + t + suf);
+  }
+  assert.deepEqual(bad, []);
 });
 
 test('kana: every syllable of the dictionary has kana', () => {
@@ -109,5 +132,17 @@ test('zhLines with zhRuby kana: kana with the tone line, class z + rs', () => {
   const cue = parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n不是\n')[0]!;
   Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
   const rts = zhLines(cue, {...DEFAULTS, zhRuby: 'kana'}, data).map(d => [...d.querySelectorAll('rt span')].map(x => [x.className, x.textContent]));
-  assert.deepEqual(rts[0], [['z2', '\uE000ブ˧˥'], ['z4 rs', '\uE000シ˥˩']]);
+  assert.deepEqual(rts[0], [['z2', '\uE000ブー\u2062˧˥'], ['z4 rs', '\uE000シー\u2062˥˩']]);
+});
+
+test('zhLines: erhua ル joins the syllable before; （） and 【】 stay plain; the pinyin keeps r', () => {
+  Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
+  const lines = (text: string, s: Partial<typeof DEFAULTS> = {}) => zhLines(parseVtt(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${text}\n`)[0]!, {...DEFAULTS, ...s}, data);
+  const rt = (text: string, s: Partial<typeof DEFAULTS> = {}) => lines(text, s).flatMap(d => [...d.querySelectorAll('rt')].map(r => r.textContent));
+  assert.deepEqual(rt('一会儿', {zhRuby: 'kana'}).map(t => t!.replace(/[\uE000\u2062\u02E5-\u02E9]/g, '')), ['イーフイル']);
+  assert.equal(rt('一会儿')[0], 'yíhuìr');
+  const d = lines('（笑声）你好【音乐】')[0]!;
+  assert.equal(d.querySelectorAll('ruby').length, 1);
+  assert.equal(d.textContent!.startsWith('（笑声）'), true);
+  assert.equal(d.textContent!.includes('【音乐】'), true);
 });
