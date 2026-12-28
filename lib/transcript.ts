@@ -10,6 +10,7 @@ export function renderTranscript(tr: HTMLElement, cues: Cue[], i: number, now: C
   tr.classList.toggle('flat', !s.rhythm);
   tr.style.setProperty('--scale', String(s.fontScale / 100));
   tr.style.setProperty('--kscale', String(s.kanaScale / 100));
+  tr.style.setProperty('--lh', String(s.lineHeight / 100));
   look(tr, s, false);
   const big = s.below === 'big', from = big ? i : Math.max(0, i - 1);
   tr.classList.toggle('big', big);

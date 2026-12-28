@@ -48,6 +48,8 @@ import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
   for (const k of ['edge', 'subBg', 'kanaColor', 'side'] as const) $(k).value = s[k];
   for (const k of ['link', 'koSmall', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
   $('kanaScale').value = String(s.kanaScale);
+  $('lineHeight').value = String(s.lineHeight);
+  $('lineHeightOut').textContent = `${s.lineHeight}%`;
   $('sideWidth').value = String(s.sideWidth);
   $('sideWidthOut').textContent = `${s.sideWidth}%`;
   $('kanaScaleOut').textContent = `${s.kanaScale}%`;
@@ -70,11 +72,12 @@ import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
       transcript: $('transcript').checked,
       edge: $('edge').value, subBg: $('subBg').value, kanaColor: $('kanaColor').value, side: $('side').value,
       kanaBold: $('kanaBold').checked, shade: $('shade').checked, outside: $('outside').checked,
-      kanaScale: $('kanaScale').value,
+      kanaScale: $('kanaScale').value, lineHeight: $('lineHeight').value,
       sideWidth: $('sideWidth').value,
     });
     $('fontScaleOut').textContent = `${s.fontScale}%`;
     $('kanaScaleOut').textContent = `${s.kanaScale}%`;
+    $('lineHeightOut').textContent = `${s.lineHeight}%`;
     $('sideWidthOut').textContent = `${s.sideWidth}%`;
     await S.save(s);
   };

@@ -23,11 +23,11 @@ export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
   below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
-  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; koSmall: boolean;
+  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; koSmall: boolean; lineHeight: number;
 }
 
 export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40, koSmall: false};
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40, koSmall: false, lineHeight: 80};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
 const num = (v: unknown, lo: number, hi: number, d: number) => {
@@ -47,6 +47,7 @@ export function clean(raw: unknown): Settings {
     defaultRate: Math.round(num(s.defaultRate, 0.25, 3, DEFAULTS.defaultRate) * 100) / 100,
     kana: pick(s.kana, values('kana'), DEFAULTS.kana), // katakana ruby on an English or Korean second subtitle
     kanaScale: Math.round(num(s.kanaScale, 50, 250, DEFAULTS.kanaScale)), // ruby size, % of the default
+    lineHeight: Math.round(num(s.lineHeight, 50, 150, DEFAULTS.lineHeight)), // line spacing, % of the first one (which left wide gaps with kana)
     prep: s.prep !== false, // silent ナ-row / ウ cue before word-initial l / r
     rhythm: s.rhythm !== false, // color by sentence stress (weak dimmer, strong bold white); off: all alike
     gestures: s.gestures !== false, // touch gestures on the player (gestures.ts)

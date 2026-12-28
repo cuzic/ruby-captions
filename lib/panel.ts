@@ -24,6 +24,7 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
     <input class="rate" type="range" min="0.25" max="3" step="0.05" aria-label="再生速度">
     <h3>2 本目の字幕</h3><div class="row"><button data-show aria-pressed="true">表示する</button></div>
     <h3 class="ks"></h3><input class="ks" type="range" min="50" max="250" step="10" aria-label="カナの大きさ">
+    <h3 class="lh"></h3><input class="lh" type="range" min="50" max="150" step="5" aria-label="行間">
     <h3>縁取り</h3><div class="row">${choice('edge')}</div>
     <h3>字幕の背景</h3><div class="row">${choice('subBg')}</div>
     <h3>カナの色</h3><div class="row">${choice('kanaColor')}</div>
@@ -41,6 +42,7 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
   });
   input(panel, 'rate').addEventListener('input', e => h.setRate(Number((e.target as HTMLInputElement).value)));
   input(panel, 'ks').addEventListener('input', e => h.change({kanaScale: Number((e.target as HTMLInputElement).value)}));
+  input(panel, 'lh').addEventListener('input', e => h.change({lineHeight: Number((e.target as HTMLInputElement).value)}));
   input(panel, 'sw').addEventListener('input', e => h.change({sideWidth: Number((e.target as HTMLInputElement).value)}));
   input(panel, 'fs').addEventListener('input', e => h.change({fontScale: Number((e.target as HTMLInputElement).value)}));
   keepTouches(spd);
@@ -55,6 +57,8 @@ export function syncPanel({spd, panel}: Ui, s: Settings, r: number, visible: boo
   input(panel, 'rate').value = String(r);
   panel.querySelector('h3.ks')!.textContent = `カナの大きさ ${s.kanaScale}%`;
   input(panel, 'ks').value = String(s.kanaScale);
+  panel.querySelector('h3.lh')!.textContent = `行間 ${s.lineHeight}%`;
+  input(panel, 'lh').value = String(s.lineHeight);
   panel.querySelector('h3.sw')!.textContent = `横の欄の幅 ${s.sideWidth}%`;
   input(panel, 'sw').value = String(s.sideWidth);
   panel.querySelector('h3.fs')!.textContent = `文字の大きさ ${s.fontScale}%`;

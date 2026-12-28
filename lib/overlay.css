@@ -1,11 +1,11 @@
 /* The overlay inside its shadow root (overlay.ts imports it as a string). */
 .wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif}
 .sub,.osd,.spd,.panel,.tr,.shade{--vh:min(100cqh,56.25cqw);--vtop:calc((100cqh - var(--vh)) / 2)} /* the 16:9 video's height and top inside the player (portrait phones) */
-.sub{position:absolute;top:calc(var(--vtop) + var(--vh) * .08);left:5%;right:5%;text-align:center;color:#fff;font-size:calc(var(--vh) * .045 * var(--scale, 1));line-height:1.4;
+.sub{position:absolute;top:calc(var(--vtop) + var(--vh) * .08);left:5%;right:5%;text-align:center;color:#fff;font-size:calc(var(--vh) * .045 * var(--scale, 1));line-height:calc(1.4 * var(--lh, 1));
   text-shadow:0 0 .12em #000,0 0 .12em #000,.04em .04em .08em #000}
 .sub.bottom{top:auto;bottom:calc(var(--vtop) + var(--vh) * .04)}
 rt{font-size:.5em}
-.sub.k{line-height:calc(1.4 + 1.5 * var(--kscale, 1))}
+.sub.k{line-height:calc((1.4 + 1.5 * var(--kscale, 1)) * var(--lh, 1))} /* --lh: settings.lineHeight */
 .k ruby{ruby-align:center;margin:0 .12em}
 .k rt{font-family:RubyCaptionsKana,sans-serif;font-size:calc(.8em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
 /* sentence rhythm by color, not size (small kana could not be read on a phone): weak = dimmer, strong = bold white */
@@ -46,7 +46,7 @@ rt{font-size:.5em}
 .panel.on{display:block}
 .panel [hidden]{display:none!important}
 .tr{display:none;position:absolute;left:4%;right:4%;top:calc(var(--vtop) + var(--vh) + 2cqh);bottom:17cqh;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y;
-  color:#fff;font-size:calc(var(--vh) * .08 * var(--scale, 1));line-height:1.45;
+  color:#fff;font-size:calc(var(--vh) * .08 * var(--scale, 1));line-height:calc(1.45 * var(--lh, 1));
   -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 @container (orientation: portrait) { .tr.on{display:block} .wrap.top>*{--vtop:0px} .wrap.top>.sub{display:none} } /* only the room under a portrait video; .top: video pinned up, and the lines below already show the current one (outside keeps .sub above the video) */
 /* side-right / side-left: the video pinned to one side of a wide landscape player (overlay.ts), the lines beside it */
@@ -69,7 +69,7 @@ rt{font-size:.5em}
 .tr .cue.cur{filter:none;background:rgba(255,255,255,.1)}
 .tr.big .cue{font-size:1.5em;filter:none}
 .tr .ja{font-size:.75em;line-height:1.4;color:#ddd}
-.tr.k .cue{line-height:calc(1.4 + 1.5 * var(--kscale, 1))}
+.tr.k .cue{line-height:calc((1.4 + 1.5 * var(--kscale, 1)) * var(--lh, 1))}
 .panel h3{font-size:1em;font-weight:600;margin:.7em 0 .35em;color:#bbb}
 .panel .row{display:flex;flex-wrap:wrap;gap:.4em}
 .panel button{font:inherit;min-width:3.4em;min-height:2.3em;padding:0 .8em;border:0;border-radius:1.15em;background:#3a3a3a;color:#fff}

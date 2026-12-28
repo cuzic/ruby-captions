@@ -43,6 +43,7 @@ export function styleBox({box, shade, tr}: Ui, s: Settings) {
   box.classList.toggle('flat', !s.rhythm);
   box.style.setProperty('--scale', String(s.fontScale / 100));
   box.style.setProperty('--kscale', String(s.kanaScale / 100));
+  box.style.setProperty('--lh', String(s.lineHeight / 100));
   box.classList.toggle('out', s.outside);
   shade.classList.toggle('bottom', s.position === 'bottom');
   shade.classList.toggle('out', s.outside);
