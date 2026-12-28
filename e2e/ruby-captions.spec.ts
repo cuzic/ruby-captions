@@ -233,3 +233,12 @@ test('Chinese second subtitle: pinyin by tone with 不 changed, [笑声] stays p
     {timeout: 20_000}).toBe('wǒmen búshì péngyou');
   expect((await inShadow(page, '.sub'))!.text).toContain('[笑声]');
 });
+
+test('Chinese second subtitle with zhRuby kana: kana, tone lines, 不 changed, [笑声] stays plain', async ({page, sw}) => {
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'zh', cc: false}, zhRuby: 'kana'}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')].map(r => r.textContent).join(' ')),
+    {timeout: 20_000}).toBe('\uE000ウォ\u2062˨˩˦メン \uE000ブ˧˥\uE000シ˥˩ \uE000ペン\u2062˧˥ヨウ');
+  expect((await inShadow(page, '.sub'))!.text).toContain('[笑声]');
+});

@@ -20,6 +20,8 @@ rt{font-size:.5em}
 .k .na{color:#7fd6ff}
 /* Chinese: pinyin by tone, z not t (.t1 .t3 are the rhythm levels) (1 red, 2 green, 3 blue, 4 purple; neutral keeps the ruby color) */
 .k .z1{color:#ff7a7a}.k .z2{color:#7ddf7d}.k .z3{color:#6fb1ff}.k .z4{color:#c58cff}
+/* Chinese kana: a retroflex initial (zh ch sh r) underlined, as German's um but solid; apart from the tone colors */
+.k .rs{border-bottom:.1em solid currentColor}
 /* Spanish: the Spain-only θ (z, ce, ci), as for German's um but dashed */
 .k .th{border-bottom:.1em dashed currentColor}
 .k .sq{display:inline-block;transform-origin:center}

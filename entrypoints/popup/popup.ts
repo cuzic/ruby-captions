@@ -8,7 +8,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   // every id below is an <input> or <select>: value / checked are all we touch
   const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
   // the lists come from Settings.CHOICES, as the panel on the player does
-  for (const k of ['kana', 'skip', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const)
+  for (const k of ['kana', 'skip', 'zhRuby', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const)
     for (const [v, , label] of S.CHOICES[k]) (document.getElementById(k) as HTMLSelectElement).add(new Option(label, String(v)));
   let s = await S.load();
   const key = (t: Second) => t.lang + (t.cc ? ':cc' : '');
@@ -47,7 +47,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   $('defaultRate').value = String(s.defaultRate);
   $('kana').value = s.kana;
   $('skip').value = String(s.skip);
-  for (const k of ['edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const) $(k).value = s[k];
+  for (const k of ['zhRuby', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const) $(k).value = s[k];
   for (const k of ['link', 'koSmall', 'esTrill', 'frNasal', 'zhTone', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
   $('kanaScale').value = String(s.kanaScale);
   $('lineHeight').value = String(s.lineHeight);
@@ -66,7 +66,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
       defaultRate: $('defaultRate').value,
       kana: $('kana').value,
       skip: Number($('skip').value),
-      link: $('link').checked, koSmall: $('koSmall').checked, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, zhTone: $('zhTone').checked,
+      link: $('link').checked, koSmall: $('koSmall').checked, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, zhTone: $('zhTone').checked, zhRuby: $('zhRuby').value,
       prep: $('prep').checked,
       rhythm: $('rhythm').checked,
       gestures: $('gestures').checked,

@@ -42,7 +42,8 @@ export function ensureFr(onLoad: () => void) {
     .then(t => { fr = parseFrData(t); onLoad(); }, e => console.debug('ruby-captions: fr.txt', e));
 }
 
-export function ensureZh(onLoad: () => void) { // pinyin is Latin letters: no kana font
+export function ensureZh(onLoad: () => void) { // the kana font is for the kana ruby (zhRuby); pinyin does not need it
+  addFont();
   if (started.has('zh')) return;
   started.add('zh');
   fetch(chrome.runtime.getURL('zh.txt')).then(r => r.text())

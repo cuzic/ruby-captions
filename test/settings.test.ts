@@ -73,5 +73,6 @@ test('rulesFor: the second subtitle language picks whose kana rules the UIs show
   assert.equal(rulesFor({lang: 'en', cc: true}), 'en');
   assert.equal(rulesFor({lang: 'ko', cc: false}), 'ko');
   assert.equal(rulesFor({lang: 'fr', cc: false}), 'fr');
+  assert.equal(rulesFor({lang: 'zh', cc: false}), 'zh');
   assert.equal(rulesFor(null), 'en'); // none yet, or the demo
 });

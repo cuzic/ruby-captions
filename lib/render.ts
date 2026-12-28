@@ -4,7 +4,7 @@ import {isHangul, koKana} from './ko';
 import {deKana, type DeData} from './de';
 import {esKana} from './es';
 import {frKana, type FrData} from './fr';
-import {markTone, toneOf, zhPinyin, zhSandhi, zhSegment, type ZhData} from './zh';
+import {markTone, toneOf, zhKana, zhPinyin, zhSandhi, zhSegment, type ZhData} from './zh';
 import type {Lang} from './langs';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
@@ -89,7 +89,7 @@ export const frLines = (cue: Cue, s: Settings, data: FrData) =>
   wordLines(cue, /\[[^\]]*\]|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[^A-Za-zÀ-ÖØ-öø-ÿŒœ[]+|\[/g, tok => /^[A-Za-zÀ-ÖØ-öø-ÿŒœ]/.test(tok),
     tok => frKana(tok, data).map(x => { const cls = x.cls === 'na' && !s.frNasal ? '' : x.cls; return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }));
 
-// Chinese: pinyin on each word of a run of Han chars (CC-CEDICT words), written joined; a tone class (z1-z5) per syllable only when s.zhTone.
+// Chinese: pinyin (or, s.zhRuby kana with tone lines) on each word of a run of Han chars (CC-CEDICT words), written joined; a tone class (z1-z5) per syllable only when s.zhTone.
 // Sandhi (一, 不) runs on the whole run, so it works across words; [ ] stays plain; ' before a syllable that begins with a, o or e (xī'ān)
 export function zhLines(cue: Cue, s: Settings, data: ZhData): HTMLDivElement[] {
   return cue.lines.map(line => {
@@ -99,7 +99,12 @@ export function zhLines(cue: Cue, s: Settings, data: ZhData): HTMLDivElement[] {
       const words = zhSegment(part, data), pys = zhSandhi(words, words.map(w => zhPinyin(w, data)), data);
       words.forEach((w, k) => {
         const ruby = document.createElement('ruby'), rt = document.createElement('rt');
-        rt.append(...pys[k]!.filter(Boolean).map((p, j) => span(s.zhTone ? `z${toneOf(p)}` : '', (j && /^[aoe]/.test(p) ? "'" : '') + markTone(p))));
+        rt.append(...pys[k]!.filter(Boolean).map((p, j) => {
+          const tone = s.zhTone ? `z${toneOf(p)}` : '';
+          if (s.zhRuby !== 'kana') return span(tone, (j && /^[aoe]/.test(p) ? "'" : '') + markTone(p));
+          const x = zhKana(p); // kana with the tone line; rs (retroflex initial) always on, it is an underline, not a color
+          return span(`${tone} ${x.cls}`.trim(), x.kana);
+        }));
         ruby.append(w, rt);
         div.append(ruby);
       });

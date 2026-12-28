@@ -6,7 +6,7 @@ import {zhLines} from '../lib/render';
 import {LANGS} from '../lib/langs';
 import {parseVtt} from '../lib/vtt';
 import {DEFAULTS} from '../lib/settings';
-import {markTone, parseZhData, toneOf, zhPinyin, zhSandhi, zhSegment} from '../lib/zh';
+import {markTone, parseZhData, zhKana, zhKanaBase, toneOf, zhPinyin, zhSandhi, zhSegment} from '../lib/zh';
 
 // assets/cedict/zh.txt, built by tools/zh-dict.ts
 const data = parseZhData(readFileSync('assets/cedict/zh.txt', 'utf8'));
@@ -70,4 +70,44 @@ test('zhLines: pinyin per word with tone classes, sandhi, [ ] plain, zhTone off,
   assert.equal(rts(lines('西安'))[0]!.textContent, "xī'ān");
   for (const l of ['zh-Hans', 'zh-Hant', 'zh-TW', 'zh']) assert.equal(LANGS.find(x => x.code === 'zh')!.match(l), true);
   assert.equal(LANGS.find(x => x.code === 'zh')!.lines(parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n你好\n')[0]!, DEFAULTS), null);
+});
+
+// pinyin (tone digit) -> kana, the tone line not counted
+test('kana: Japanese press and textbook spellings', () => {
+  const k = (t: string) => t.split(' ').map(s => zhKanaBase(s).kana).join(' ');
+  assert.equal(k('bei3 jing1'), 'ベイ ジン'); // 北京
+  assert.equal(k('xi2 jin4 ping2'), 'シ ジン ピン'); // 习近平
+  assert.equal(k('shang4 hai3'), 'シャン ハイ');
+  assert.equal(k('zhong1 guo2'), 'ジョン グオ');
+  assert.equal(k('xie4 xie5'), 'シエ シエ');
+  assert.equal(k('ni3 hao3'), 'ニ ハオ');
+  assert.equal(k('lv4 nve4 ju2 qu4 xu1 yu2'), 'リュ ニュエ ジュ チュ シュ ユ');
+  assert.equal(k('zi3 ci2 si1 zhi1 chi1 shi4 ri4'), 'ズ ツ ス ジ チ シ リ');
+  assert.equal(k('er2 yi1 wu3 wo3 ya1 you3 e4'), 'アル イ ウ ウォ ヤ ヨウ オ');
+  assert.equal(k('bo1 po1 de5 te4 xuan3 jun1 dui4 liu2'), 'ボ ポ デ テ シュエン ジュン ドゥイ リウ');
+  assert.equal(zhKanaBase('zhi1').cls, 'rs'); assert.equal(zhKanaBase('ri4').cls, 'rs'); assert.equal(zhKanaBase('xi1').cls, '');
+});
+
+test('kana: tone line is U+E000, kana, U+2062 per extra kana, tone letters; none for the neutral tone', () => {
+  assert.equal(zhKana('ma1').kana, '\uE000マ˥');
+  assert.equal(zhKana('ma2').kana, '\uE000マ˧˥');
+  assert.equal(zhKana('ma3').kana, '\uE000マ˨˩˦');
+  assert.equal(zhKana('hao4').kana, '\uE000ハオ\u2062˥˩');
+  assert.equal(zhKana('xian1').kana, '\uE000シエン\u2062\u2062˥');
+  assert.equal(zhKana('ma5').kana, 'マ');
+});
+
+test('kana: every syllable of the dictionary has kana', () => {
+  const sylls = new Set<string>();
+  for (const e of data.words.values()) for (const m of e.py.match(/[a-z\u00ea]+\d/g) ?? []) sylls.add(m);
+  assert.ok(sylls.size > 400);
+  const none = [...sylls].filter(s => !zhKana(s).kana);
+  assert.deepEqual(none, []);
+});
+
+test('zhLines with zhRuby kana: kana with the tone line, class z + rs', () => {
+  const cue = parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n不是\n')[0]!;
+  Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
+  const rts = zhLines(cue, {...DEFAULTS, zhRuby: 'kana'}, data).map(d => [...d.querySelectorAll('rt span')].map(x => [x.className, x.textContent]));
+  assert.deepEqual(rts[0], [['z2', '\uE000ブ˧˥'], ['z4 rs', '\uE000シ˥˩']]);
 });
