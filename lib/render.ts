@@ -4,6 +4,7 @@ import {isHangul, koKana} from './ko';
 import {deKana, type DeData} from './de';
 import {esKana} from './es';
 import {frKana, type FrData} from './fr';
+import {markTone, toneOf, zhPinyin, zhSandhi, zhSegment, type ZhData} from './zh';
 import type {Lang} from './langs';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
@@ -87,6 +88,25 @@ export const deLines = (cue: Cue, s: Settings, dict: DeData | null) =>
 export const frLines = (cue: Cue, s: Settings, data: FrData) =>
   wordLines(cue, /\[[^\]]*\]|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[^A-Za-zÀ-ÖØ-öø-ÿŒœ[]+|\[/g, tok => /^[A-Za-zÀ-ÖØ-öø-ÿŒœ]/.test(tok),
     tok => frKana(tok, data).map(x => { const cls = x.cls === 'na' && !s.frNasal ? '' : x.cls; return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }));
+
+// Chinese: pinyin on each word of a run of Han chars (CC-CEDICT words), written joined; a tone class (z1-z5) per syllable only when s.zhTone.
+// Sandhi (一, 不) runs on the whole run, so it works across words; [ ] stays plain; ' before a syllable that begins with a, o or e (xī'ān)
+export function zhLines(cue: Cue, s: Settings, data: ZhData): HTMLDivElement[] {
+  return cue.lines.map(line => {
+    const div = document.createElement('div');
+    for (const [i, part] of line.map(seg => seg.text ?? seg.base).join('').split(/(\[[^\]]*\]|\p{Script=Han}+)/u).entries()) {
+      if (i % 2 === 0 || part[0] === '[') { div.append(part); continue; }
+      const words = zhSegment(part, data), pys = zhSandhi(words, words.map(w => zhPinyin(w, data)), data);
+      words.forEach((w, k) => {
+        const ruby = document.createElement('ruby'), rt = document.createElement('rt');
+        rt.append(...pys[k]!.filter(Boolean).map((p, j) => span(s.zhTone ? `z${toneOf(p)}` : '', (j && /^[aoe]/.test(p) ? "'" : '') + markTone(p))));
+        ruby.append(w, rt);
+        div.append(ruby);
+      });
+    }
+    return div;
+  });
+}
 
 // Spanish: kana by spelling rules (es.ts); the stressed syllable as a stressed one in English (l2), the rest dim (l1)
 export const esLines = (cue: Cue, s: Settings, spain: boolean) =>

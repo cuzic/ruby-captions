@@ -1,6 +1,6 @@
 // One entry per kana language. To add one: an entry here + test/<code>.test.ts + an E2E case + a README section (tools/lang-check.ts checks all four); settings items of its own: settings.ts RULE_LANGS.
 import * as Kana from './kana';
-import {deLines, esLines, frLines, kanaLines, koLines} from './render';
+import {deLines, esLines, frLines, kanaLines, koLines, zhLines} from './render';
 import type {Cue} from './vtt';
 import type {Settings} from './settings';
 
@@ -21,6 +21,7 @@ export const LANGS: Lang[] = [
   {code: 'ko', match: l => /^ko\b/.test(l), ensure: Kana.ensureKo, lines: koLines},
   {code: 'es', match: l => /^es\b/.test(l), ensure: Kana.ensureEs, lines: (c, s) => esLines(c, s, /^es-ES\b/i.test(s.second?.lang ?? ''))}, // es-ES: Spain's θ; the others: Latin America
   {code: 'fr', match: l => /^fr\b/.test(l), ensure: Kana.ensureFr, lines: (c, s) => Kana.fr ? frLines(c, s, Kana.fr) : null}, // fr-CA reads the same
+  {code: 'zh', match: l => /^zh\b/.test(l), ensure: Kana.ensureZh, lines: (c, s) => Kana.zh ? zhLines(c, s, Kana.zh) : null}, // zh-Hans, zh-Hant, zh-TW read the same
   {code: 'de', match: l => /^de\b/.test(l), ensure: Kana.ensureDe, lines: (c, s) => deLines(c, s, Kana.de)}, // spelling rules until the dictionary arrives
 ];
 

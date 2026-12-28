@@ -1,6 +1,11 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {parseHTML} from 'linkedom';
+import {zhLines} from '../lib/render';
+import {LANGS} from '../lib/langs';
+import {parseVtt} from '../lib/vtt';
+import {DEFAULTS} from '../lib/settings';
 import {markTone, parseZhData, toneOf, zhPinyin, zhSandhi, zhSegment} from '../lib/zh';
 
 // assets/cedict/zh.txt, built by tools/zh-dict.ts
@@ -48,4 +53,21 @@ test('不 and 一 change by the next tone', () => {
   assert.deepEqual(cases.filter(([t, want]) => say(t).replace(/ /g, '') !== want).map(([t, want]) => `${t}: ${say(t)} (want ${want})`), []);
   assert.deepEqual(zhSandhi(['一', '次'], [['yi1'], ['ci4']]), [['yi2'], ['ci4']]); // 一 alone before the next word
   assert.deepEqual(zhSandhi(['一', '个'], [['yi1'], ['ge5']], data), [['yi2'], ['ge5']]); // a neutral 个 counts as its own ge4
+});
+
+test('zhLines: pinyin per word with tone classes, sandhi, [ ] plain, zhTone off, traditional; registry', () => {
+  Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
+  const lines = (text: string, s: Partial<typeof DEFAULTS> = {}) => zhLines(parseVtt(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${text}\n`)[0]!, {...DEFAULTS, ...s}, data);
+  const rts = (d: HTMLElement[]) => d.flatMap(x => [...x.querySelectorAll('rt')]);
+  const [simp, trad] = [lines('我们不是朋友'), lines('我們不是朋友')];
+  assert.deepEqual(rts(simp).map(r => r.textContent), ['wǒmen', 'búshì', 'péngyou']);
+  assert.deepEqual(rts(simp).flatMap(r => [...r.querySelectorAll('span')].map(x => x.className)), ['z3', 'z5', 'z2', 'z4', 'z2', 'z5']);
+  assert.deepEqual(rts(trad).map(r => r.textContent), ['wǒmen', 'búshì', 'péngyou']);
+  assert.equal(rts(lines('我们不是朋友', {zhTone: false})).some(r => [...r.querySelectorAll('span')].some(x => x.className)), false);
+  const br = lines('[笑声]你好')[0]!;
+  assert.equal(br.querySelectorAll('ruby').length, 1);
+  assert.equal(br.textContent!.startsWith('[笑声]'), true);
+  assert.equal(rts(lines('西安'))[0]!.textContent, "xī'ān");
+  for (const l of ['zh-Hans', 'zh-Hant', 'zh-TW', 'zh']) assert.equal(LANGS.find(x => x.code === 'zh')!.match(l), true);
+  assert.equal(LANGS.find(x => x.code === 'zh')!.lines(parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n你好\n')[0]!, DEFAULTS), null);
 });

@@ -3,11 +3,13 @@
 import {parseCmudict, type Dict} from 'en-kana';
 import {parseDeData, type DeData} from './de';
 import {parseFrData, type FrData} from './fr';
+import {parseZhData, type ZhData} from './zh';
 
 export let dict: Dict | null = null; // CMUdict (3.6 MB)
 export let ranks: Map<string, number> | null = null; // basic words (NGSL): word form -> rank of its lemma, 1 = most frequent
 export let de: DeData | null = null; // German: what the spelling rules say wrong, and compound parts (Wiktionary)
 export let fr: FrData | null = null; // French: the IPA model (Wiktionary)
+export let zh: ZhData | null = null; // Chinese: words and pinyin (CC-CEDICT)
 const started = new Set<string>();
 
 // onLoad: after each file arrives (things drawn without it need drawing again). Each readies its data once.
@@ -38,6 +40,13 @@ export function ensureFr(onLoad: () => void) {
   started.add('fr');
   fetch(chrome.runtime.getURL('fr.txt')).then(r => r.text())
     .then(t => { fr = parseFrData(t); onLoad(); }, e => console.debug('ruby-captions: fr.txt', e));
+}
+
+export function ensureZh(onLoad: () => void) { // pinyin is Latin letters: no kana font
+  if (started.has('zh')) return;
+  started.add('zh');
+  fetch(chrome.runtime.getURL('zh.txt')).then(r => r.text())
+    .then(t => { zh = parseZhData(t); onLoad(); }, e => console.debug('ruby-captions: zh.txt', e));
 }
 
 // @font-face is ignored inside a shadow root, so the font is declared on the page.

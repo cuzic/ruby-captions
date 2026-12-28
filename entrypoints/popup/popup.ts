@@ -48,7 +48,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   $('kana').value = s.kana;
   $('skip').value = String(s.skip);
   for (const k of ['edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const) $(k).value = s[k];
-  for (const k of ['link', 'koSmall', 'esTrill', 'frNasal', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
+  for (const k of ['link', 'koSmall', 'esTrill', 'frNasal', 'zhTone', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
   $('kanaScale').value = String(s.kanaScale);
   $('lineHeight').value = String(s.lineHeight);
   $('lineHeightOut').textContent = `${s.lineHeight}%`;
@@ -66,7 +66,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
       defaultRate: $('defaultRate').value,
       kana: $('kana').value,
       skip: Number($('skip').value),
-      link: $('link').checked, koSmall: $('koSmall').checked, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked,
+      link: $('link').checked, koSmall: $('koSmall').checked, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, zhTone: $('zhTone').checked,
       prep: $('prep').checked,
       rhythm: $('rhythm').checked,
       gestures: $('gestures').checked,

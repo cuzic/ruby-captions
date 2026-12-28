@@ -24,7 +24,7 @@ const values = <K extends Choice>(k: K) => CHOICES[k].map(c => c[0]) as Of<K>[];
 export interface Second { lang: string; cc: boolean }
 // Whose kana rules the settings UIs show: the second subtitle's language; none chosen yet (or the demo) shows English's
 // Languages with settings items of their own (elements with that class in the panel and popup); kept here, not in langs.ts, so the popup doesn't bundle the renderers
-export const RULE_LANGS = ['en', 'ko', 'es', 'fr'];
+export const RULE_LANGS = ['en', 'ko', 'es', 'fr', 'zh'];
 export const RULE_SELECTOR = RULE_LANGS.map(c => '.' + c).join(', ');
 export const rulesFor = (second: Second | null): string | null =>
   !second ? 'en' : RULE_LANGS.find(c => new RegExp(`^${c}\\b`).test(second.lang)) ?? null; // German has none of its own
@@ -32,12 +32,12 @@ export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
   below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
-  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; koSmall: boolean; esTrill: boolean; frNasal: boolean; lineHeight: number;
+  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; koSmall: boolean; esTrill: boolean; frNasal: boolean; zhTone: boolean; lineHeight: number;
   tapL: Of<'tapL'>; tapC: Of<'tapC'>; tapR: Of<'tapR'>; dblL: Of<'dblL'>; dblC: Of<'dblC'>; dblR: Of<'dblR'>;
 }
 
 export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40, koSmall: false, esTrill: true, frNasal: true, lineHeight: 80,
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40, koSmall: false, esTrill: true, frNasal: true, zhTone: true, lineHeight: 80,
   tapL: 'controls', tapC: 'toggle', tapR: 'controls', dblL: 'back', dblC: 'none', dblR: 'fwd'};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
@@ -76,6 +76,7 @@ export function clean(raw: unknown): Settings {
     outside: s.outside === true, // portrait: subtitles in the black band above the video
     link: s.link !== false, // liaison across words in the kana
     ...Object.fromEntries((['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const).map(k => [k, pick(s[k], values(k), DEFAULTS[k])])) as Pick<Settings, 'tapL' | 'tapC' | 'tapR' | 'dblL' | 'dblC' | 'dblR'>,
+    zhTone: s.zhTone !== false, // Chinese pinyin colored by tone
     frNasal: s.frNasal !== false, // French nasal vowels (ン) in their own color
     esTrill: s.esTrill !== false, // Spanish trilled r (rr, initial r) in its own color
     koSmall: s.koSmall === true, // Korean finals as small kana (ㇰㇷ゚ㇽㇺ); off: クプルム, the usual Japanese spelling

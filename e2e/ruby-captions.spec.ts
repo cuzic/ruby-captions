@@ -36,6 +36,12 @@ const FR = `WEBVTT
 00:00:01.000 --> 00:00:03.000
 L'homme, c'est bon. [Rires]
 `;
+const ZH = `WEBVTT
+
+1
+00:00:01.000 --> 00:00:03.000
+[笑声]我们不是朋友
+`;
 const KO = `WEBVTT
 
 1
@@ -54,7 +60,7 @@ const JA = `WEBVTT
 `;
 const track = (lang: string, label: string, file: string) =>
   ({new_track_id: lang, language: lang, languageDescription: label, rawTrackType: 'subtitles', ttDownloadables: {'webvtt-lssdh-ios8': {urls: [{url: CDN + file}]}}});
-const MANIFEST = JSON.stringify({result: {movieId: 80000001, timedtexttracks: [track('en', 'English', 'en.vtt'), track('ja', '日本語', 'ja.vtt'), track('ko', '한국어', 'ko.vtt'), track('de', 'Deutsch', 'de.vtt'), track('es', 'Español', 'es.vtt'), track('fr', 'Français', 'fr.vtt')]}});
+const MANIFEST = JSON.stringify({result: {movieId: 80000001, timedtexttracks: [track('en', 'English', 'en.vtt'), track('ja', '日本語', 'ja.vtt'), track('ko', '한국어', 'ko.vtt'), track('de', 'Deutsch', 'de.vtt'), track('es', 'Español', 'es.vtt'), track('fr', 'Français', 'fr.vtt'), track('zh', '中文', 'zh.vtt')]}});
 // The player, a video whose currentTime the test sets, and a manifest parsed the way Netflix's player does.
 const PAGE = `<!doctype html><html><head><meta name="viewport" content="width=device-width"></head>
 <body style="margin:0;background:#000"><div data-uia="player" style="position:fixed;inset:0">
@@ -70,7 +76,7 @@ const test = base.extend<{context: BrowserContext; sw: Worker; page: Page}>({
     const context = await chromium.launchPersistentContext('', {channel: 'chromium', viewport: {width: 1280, height: 720},
       args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`]});
     await context.route('https://www.netflix.com/**', r => r.fulfill({contentType: 'text/html', body: PAGE}));
-    await context.route(CDN + '**', r => r.fulfill({contentType: 'text/vtt', body: r.request().url().endsWith('ja.vtt') ? JA : r.request().url().endsWith('ko.vtt') ? KO : r.request().url().endsWith('de.vtt') ? DE : r.request().url().endsWith('es.vtt') ? ES : r.request().url().endsWith('fr.vtt') ? FR : VTT}));
+    await context.route(CDN + '**', r => r.fulfill({contentType: 'text/vtt', body: r.request().url().endsWith('ja.vtt') ? JA : r.request().url().endsWith('ko.vtt') ? KO : r.request().url().endsWith('de.vtt') ? DE : r.request().url().endsWith('es.vtt') ? ES : r.request().url().endsWith('fr.vtt') ? FR : r.request().url().endsWith('zh.vtt') ? ZH : VTT}));
     await use(context);
     await context.close();
   },
@@ -217,4 +223,13 @@ test('French second subtitle: kana from the IPA model, elision joined, [Rires] s
   await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')].map(r => r.textContent).join(' ')),
     {timeout: 20_000}).toBe('ロム セ ボン');
   expect((await inShadow(page, '.sub'))!.text).toContain('[Rires]');
+});
+
+test('Chinese second subtitle: pinyin by tone with 不 changed, [笑声] stays plain', async ({page, sw}) => {
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'zh', cc: false}}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')].map(r => r.textContent).join(' ')),
+    {timeout: 20_000}).toBe('wǒmen búshì péngyou');
+  expect((await inShadow(page, '.sub'))!.text).toContain('[笑声]');
 });
