@@ -5,6 +5,7 @@ import {deKana, type DeData} from './de';
 import {esKana} from './es';
 import {itKana} from './it';
 import {frKana, type FrData} from './fr';
+import {ptKana, type PtData} from './pt';
 import {markTone, toneOf, zhKana, zhPinyin, zhSandhi, zhSegment, type ZhData} from './zh';
 import type {Lang} from './langs';
 import type {Settings} from './settings';
@@ -95,6 +96,12 @@ export const itLines = (cue: Cue, s: Settings) =>
 export const frLines = (cue: Cue, s: Settings, data: FrData) =>
   wordLines(cue, /\[[^\]]*\]|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[^A-Za-zÀ-ÖØ-öø-ÿŒœ[]+|\[/g, tok => /^[A-Za-zÀ-ÖØ-öø-ÿŒœ]/.test(tok),
     tok => frKana(tok, data).map(x => { const cls = x.cls === 'na' && !s.frNasal ? '' : x.cls; return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }));
+
+// Portuguese: kana from the IPA model (pt.ts); the stressed syllable by the spelling (l2); a nasal vowel gets the na class only when s.ptNasal
+const PT = 'A-Za-zÀ-ÖØ-öø-ÿ';
+export const ptLines = (cue: Cue, s: Settings, data: PtData) =>
+  wordLines(cue, new RegExp(`\\[[^\\]]*\\]|[${PT}]+(?:['’-][${PT}]+)*|[^${PT}[]+|\\[`, 'g'), tok => new RegExp(`^[${PT}]`).test(tok),
+    tok => ptKana(tok, data).map(x => { const cls = x.cls === 'na' && !s.ptNasal ? '' : x.cls; return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }));
 
 // Chinese: pinyin (or, s.zhRuby kana with tone lines) on each word of a run of Han chars (CC-CEDICT words), written joined; a tone class (z1-z5) per syllable only when s.zhTone.
 // Sandhi (一, 不) runs on the whole run, so it works across words; [ ] （ ） 【 】 stay plain; ' before a syllable that begins with a, o or e (xī'ān)

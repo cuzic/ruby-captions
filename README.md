@@ -55,6 +55,14 @@ Netflix（Web 版）を Chrome で見るときに、再生速度を変え、2 �
 
 一致率（`node tools/it-check.ts <フォルダ>`）: 字幕の頻度が高い上位 1 万語（アクセントの抜けた perche・cosi などは、アクセント付きの形が表にあれば除く）のうち WikiPron にある 6,212 語（イタリア語のつづりで書けない 15 語は除く）で、カナが WikiPron の読みのどれかと一致する率は ザ行（既定）98.7%（6,132 語）・サ行 95.8%（5,953 語）。外れは、azienda・organizzazione など z が ts か dz か 6 語、avviso・causa など母音間の s を WikiPron が s と読む語、rock・stress・gay・baby などの外来語。強勢は WikiPron に印がないので、強勢のある音節にだけ出る ɛ・ɔ を含む語（1,554 語）だけで位置を比べ、92.3%（1,434 語）が一致する（ɛ・ɔ を含まない語の強勢は測っていない）。外れは、動詞に代名詞が付いた形（chiederti、prenditi）、-imo・-ero などで後ろから 3 番目に強勢がある語、複合語（buongiorno、benvenuto）、外来語（hotel、internet）。
 
+## ポルトガル語
+
+2 本目がポルトガル語（pt-BR・pt。pt-PT も今はブラジルの読み）のときも、語ごとにカタカナを付ける（lib/pt.ts）。読みは、Wiktionary の読みから学習したモデルで IPA を出し、それをカナにする（assets/pt-ipa/pt.txt。フランス語と同じ仕組みで、lib/ipa-model.ts が共通）。標準ブラジルの読みで書く（強い r（語頭・rr）はハ行: rua フア、carro カフ。音節末の r は ル: falar ファラル、tarde タルジ。弾く r はラ行: caro カル。語末の無強勢の e・o は イ・ウ: cidade スィダジ、obrigado オブリガドゥ。ti・di は チ・ジ: noite ノイチ。lh・nh は リャ行・ニャ行: trabalho トラバリョ、senhor セニョル。音節末の l は ウ: Brasil ブラズィウ。s + i は スィ、z + i は ズィ。鼻母音は 母音 + ン: mundo ムンドゥ、sim スィン。ão ãe õe em は アォン・マィン・ポィン・ベィン のように 2 つ目の母音を小書きにする: não ナォン、mãe マィン、também タンベィン。テ・デの後だけ大きい イ: tem テイン、podem ポデイン）。選んだ理由は research_notes/kana-pt.md。強く読む音節は、WikiPron に強勢の印がないので、つづりの規則で決める（アクセント記号があればそこ。なければ、語末が a e o（+s）・am・em・ens なら後ろから 2 番目、それ以外は最後。つづりの母音の並びを IPA の音節の母音と後ろから照らして対応づける。IPA だけにある音節（apto の i）は数えず、rock・internet のように語末の子音のあとに足された i も数えない）。強く読む音節は明るく、ほかは薄く出し、冠詞・前置詞・接続詞などの短い語（o, de, que, um, com ...）は全部薄くする。鼻母音の音節は水色（ポップアップで切れる）。ハイフンの語（diga-me）は分けて読む。IPA を選ぶと音節ごとの IPA で出す。[Risos] のような説明にはカナを付けない。
+
+データ: WikiPron（Wiktionary 由来のポルトガル語（ブラジル）IPA、CC BY-SA）と FrequencyWords（字幕の頻度表、CC BY-SA）。ライセンスは assets/pt-ipa/LICENSE.txt（拡張には licenses/pt-ipa.txt として入る）。作り方（取得元は各スクリプトの先頭）: `python3 -I tools/pt-dict.py por_latn_bz_broad.tsv pt_br_50k.txt 30000 > full.tsv` のあと `node tools/pt-model.ts full.tsv > assets/pt-ipa/pt.txt`。WikiPron は 1 語に地域差の読み（r が ʁ ɾ ɻ ɹ h χ ɦ x、語末の e/i・o/u、ti/t͡ʃi、mesmo の z/ʒ/ʁ など）を並べるので、pt-dict.py がまず標準ブラジルにそろえる（強い r と音節末の r を ʁ、間にはさまれた弱い r の読みは捨てる、音節末の l を w・ʃ ʒ を s z、語末の無強勢 e o を i u、鼻子音の前の母音の鼻音化を外す）。残った複数の候補は、フランス語と同じく、読みが 1 つの語だけで学んだモデルの推測にいちばん近いものを選び、全語でモデルを作り直す。pt-dict.py の PICK は、それでも誤る語の指定（上位 2,000 語を目で見て直した）。
+
+照合の結果: 字幕の頻度が高い上位 30,000 語のうち WikiPron にある 18,429 語は、モデルが出すカナが辞書どおり（一致 18,433 語、外れ 0。外れが 1 語でもあると tools/pt-model.ts は辞書を書き出さない）。表で外れる語の直し方は 13 件（うち 7 件は IPA そのまま）。辞書（assets/pt-ipa/pt.txt）は 19.8 KB、gzip で 9.4 KB。強く読む位置は辞書どおりではなく、つづりの規則（WikiPron に印がないため。test/pt.test.ts で確かめる）で決める。一覧にない語は、表が推測する。
+
 ## 入れ方（Chrome）
 
 1. `chrome://extensions` を開き、右上の「デベロッパー モード」をオンにする。

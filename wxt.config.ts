@@ -15,10 +15,10 @@ export default defineConfig({
     minimum_chrome_version: '111',
     action: {default_title: 'Ruby Captions', default_icon: {16: 'icons/icon16.png', 32: 'icons/icon32.png'}},
     icons: {128: 'icons/icon128.png', 48: 'icons/icon48.png', 16: 'icons/icon16.png'},
-    web_accessible_resources: [{resources: ['cmudict.dict', 'ngsl.txt', 'de.txt', 'fr.txt', 'zh.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
+    web_accessible_resources: [{resources: ['cmudict.dict', 'ngsl.txt', 'de.txt', 'fr.txt', 'pt.txt', 'zh.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
   },
   hooks: {
-    // bundled data kept outside public/: en-kana's dictionary, NGSL, the German and French IPA, CC-CEDICT, the kana font
+    // bundled data kept outside public/: en-kana's dictionary, NGSL, the German, French and Portuguese IPA, CC-CEDICT, the kana font
     'build:publicAssets': (_, files) => {
       const add = (src: string, dest: string) => files.push({absoluteSrc: resolve(src), relativeDest: dest});
       add(`${enKana}data/cmudict.dict`, 'cmudict.dict');
@@ -29,6 +29,8 @@ export default defineConfig({
       add('assets/de-ipa/LICENSE.txt', 'licenses/de-ipa.txt');
       add('assets/fr-ipa/fr.txt', 'fr.txt');
       add('assets/fr-ipa/LICENSE.txt', 'licenses/fr-ipa.txt');
+      add('assets/pt-ipa/pt.txt', 'pt.txt');
+      add('assets/pt-ipa/LICENSE.txt', 'licenses/pt-ipa.txt');
       add('assets/cedict/zh.txt', 'zh.txt');
       add('assets/cedict/LICENSE.txt', 'licenses/cedict.txt');
       add('assets/fonts/kana-multi.woff2', 'fonts/kana-multi.woff2');
