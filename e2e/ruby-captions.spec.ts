@@ -310,6 +310,8 @@ test('Hindi second subtitle: kana by spelling rules, [हँसी] and Latin Hi
   await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')].map(r => r.textContent).join(' ')),
     {timeout: 20_000}).toBe('アープ バフト アッチャー ヘーン');
   expect((await inShadow(page, '.sub'))!.text).toContain('[हँसी]');
+  // the base is one inline-block, so Chrome does not pull ं off है under the wider kana
+  expect(await page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub ruby > .b')].map(b => b.textContent + ':' + getComputedStyle(b).display).join(' '))).toContain('हैं:inline-block');
 });
 
 test('Arabic second subtitle: kana from the spelling table, right to left, [ضحك] and Latin stay plain', async ({page, sw}) => {
@@ -322,7 +324,7 @@ test('Arabic second subtitle: kana from the spelling table, right to left, [ضح
   // right to left: the first word is the rightmost, and each rt sits above its own word (its center inside the word's span, its middle higher than the word's)
   const boxes = await page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub ruby')].map(r => {
     const rt = r.querySelector('rt')!.getBoundingClientRect(), all = r.getBoundingClientRect();
-    const word = [...r.childNodes].find(n => n.nodeType === 3)!, range = document.createRange();
+    const word = r.querySelector('.b')!, range = document.createRange();
     range.selectNodeContents(word);
     const w = range.getBoundingClientRect();
     return {wordLeft: w.left, wordRight: w.right, wordMid: (w.top + w.bottom) / 2, rtCenter: (rt.left + rt.right) / 2, rtMid: (rt.top + rt.bottom) / 2, all: all.right};

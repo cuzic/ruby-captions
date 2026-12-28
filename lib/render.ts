@@ -75,7 +75,7 @@ function wordLines(cue: Cue, re: RegExp, isWord: (tok: string) => boolean, rt: (
       const ruby = document.createElement('ruby');
       const r = document.createElement('rt');
       r.append(...rt(tok));
-      ruby.append(tok, r);
+      ruby.append(span('b', tok), r);
       div.append(ruby);
     }
     return div;
@@ -130,7 +130,7 @@ export const thLines = (cue: Cue, s: Settings, data: ThData) => cue.lines.map(li
       if (!w.syl.length) { div.append(w.text); continue; }
       const ruby = document.createElement('ruby'), rt = document.createElement('rt');
       rt.append(...w.syl.map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa : x.kana)));
-      ruby.append(w.text, rt);
+      ruby.append(span('b', w.text), rt);
       div.append(ruby);
     }
   }

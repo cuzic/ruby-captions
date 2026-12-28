@@ -7,6 +7,7 @@
 rt{font-size:.5em}
 .sub.k{line-height:calc((1.4 + 1.5 * var(--kscale, 1)) * var(--lh, 1))} /* --lh: settings.lineHeight */
 .k ruby{ruby-align:center;margin:0 .12em}
+ruby>.b{display:inline-block} /* Chrome spreads a base under a wider rt and pulls marks off their letter (हैं ที่): keep the word whole */
 .k rt{font-family:RubyCaptionsKana,sans-serif;font-size:calc(.8em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
 /* sentence rhythm by color, not size (small kana could not be read on a phone): weak = dimmer, strong = bold white */
 .k .l1{color:color-mix(in srgb, currentColor 45%, #777)}.k .l3{font-weight:700;color:#fff}
