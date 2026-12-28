@@ -100,7 +100,9 @@ const two = () => [...pts.values()] as [{x: number; y: number}, {x: number; y: n
 function setZoom(z: Zoom) {
   zoom = z;
   if (!zoomCss.isConnected) document.head.append(zoomCss);
-  canvas()?.style.setProperty('--rc-zoom', z === NONE ? 'none' : `translate(${z.x}px,${z.y}px) scale(${z.s})`);
+  const c = canvas();
+  c?.style.setProperty('--rc-zoom', z === NONE ? 'none' : `translate(${z.x}px,${z.y}px) scale(${z.s})`);
+  c?.toggleAttribute('data-rc-zoomed', z !== NONE); // beside the side column, the zoomed video gets all the room and no more
 }
 
 window.addEventListener('pointerdown', e => {
