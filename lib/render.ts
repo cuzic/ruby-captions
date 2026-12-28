@@ -4,6 +4,7 @@ import {isHangul, koKana} from './ko';
 import {deKana, type DeData} from './de';
 import {esKana} from './es';
 import {itKana} from './it';
+import {hiKana} from './hi';
 import {frKana, type FrData} from './fr';
 import {ptKana, type PtData} from './pt';
 import {markTone, toneOf, zhKana, zhPinyin, zhSandhi, zhSegment, type ZhData} from './zh';
@@ -91,6 +92,12 @@ const IT = "A-Za-zÀÈÉÌÍÒÓÙÚàèéìíòóùú";
 export const itLines = (cue: Cue, s: Settings) =>
   wordLines(cue, new RegExp(`\\[[^\\]]*\\]|[${IT}]+(?:['’][${IT}]+)*|[^${IT}[]+|\\[`, 'g'), tok => new RegExp(`^[${IT}]`).test(tok),
     tok => itKana(tok, {voiced: s.itVoiced}).map(x => span(`l${x.level}`, s.kana === 'ipa' ? x.ipa : x.kana)));
+
+// Hindi: kana by spelling rules (hi.ts); Devanagari words only (Latin Hinglish, digits, । stay plain); weak words l1, the rest l2; retroflex rs, aspirated ka (only when s.hiAsp)
+const HI = '\\u0900-\\u0963\\u200C\\u200D';
+export const hiLines = (cue: Cue, s: Settings) =>
+  wordLines(cue, new RegExp(`\\[[^\\]]*\\]|[${HI}]+|[^${HI}[]+|\\[`, 'g'), tok => new RegExp(`^[${HI}]`).test(tok),
+    tok => hiKana(tok).map(x => { const cls = s.hiAsp ? x.cls : x.cls.replace('ka', '').trim(); return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }));
 
 // French: kana from the IPA model (fr.ts); the last syllable stressed (l2); a nasal vowel gets the na class only when s.frNasal
 export const frLines = (cue: Cue, s: Settings, data: FrData) =>

@@ -75,6 +75,7 @@ test('rulesFor: the second subtitle language picks whose kana rules the UIs show
   assert.equal(rulesFor({lang: 'fr', cc: false}), 'fr');
   assert.equal(rulesFor({lang: 'zh', cc: false}), 'zh');
   assert.equal(rulesFor({lang: 'it', cc: false}), 'it');
+  assert.equal(rulesFor({lang: 'hi', cc: false}), 'hi');
   assert.equal(rulesFor({lang: 'pt-BR', cc: false}), 'pt');
   assert.equal(rulesFor(null), 'en'); // none yet, or the demo
 });
@@ -87,3 +88,5 @@ test('zhRuby: an unknown value is pinyin', () => {
 test('itVoiced: false is kept', () => assert.equal(clean({itVoiced: false}).itVoiced, false));
 
 test('ptNasal: false is kept', () => assert.equal(clean({ptNasal: false}).ptNasal, false));
+
+test('hiAsp: false is kept', () => assert.equal(clean({hiAsp: false}).hiAsp, false));

@@ -68,3 +68,14 @@ test('Italian: l\'amico is one word; itVoiced switches s between vowels; IPA', (
   assert.deepEqual(rt('l’amico'), ['ラミコ']); // right single quotation mark
   assert.deepEqual(rt('È tardi'), ['エ', 'タルディ']); // capital with an accent
 });
+
+test('Hindi: Devanagari words get kana, [हँसी] / Latin / । stay plain, hiAsp off drops the ka class; IPA', () => {
+  const hi = LANGS.find(l => l.code === 'hi')!;
+  const line = (text: string, o: Partial<Settings> = {}) => hi.lines(cue(text), s(o))![0]!;
+  const rt = (text: string, o: Partial<Settings> = {}) => [...line(text, o).querySelectorAll('rt')].map(r => r.textContent);
+  assert.deepEqual(rt('आप [हँसी] Hello।'), ['アープ']);
+  assert.equal(line('खाना').querySelectorAll('.ka').length, 1);
+  assert.equal(line('खाना', {hiAsp: false}).querySelectorAll('.ka').length, 0);
+  assert.equal(line('ठीक', {hiAsp: false}).querySelectorAll('.rs').length, 1);
+  assert.deepEqual(rt('ठीक', {kana: 'ipa'}), ['ʈʰiːk']);
+});
