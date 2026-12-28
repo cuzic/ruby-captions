@@ -6,6 +6,7 @@ import {esKana} from './es';
 import {itKana} from './it';
 import {hiKana} from './hi';
 import {idKana, type IdData} from './id';
+import {viKana} from './vi';
 import {arKana, type ArData} from './ar';
 import {frKana, type FrData} from './fr';
 import {ptKana, type PtData} from './pt';
@@ -107,6 +108,13 @@ const ID_W = '[A-Za-z\\u00C0-\\u024F]+(?:-[A-Za-z\\u00C0-\\u024F]+)*';
 export const idLines = (cue: Cue, s: Settings, data: IdData | null) =>
   wordLines(cue, new RegExp(`\\[[^\\]]*\\]|${ID_W}|[^A-Za-z\\u00C0-\\u024F[]+|\\[`, 'g'), tok => /^[A-Za-z]+(-[A-Za-z]+)*$/.test(tok),
     tok => idKana(tok, data).map(x => span(`l${x.level}${x.cls && s.idSchwa ? ' ' + x.cls : ''}`, s.kana === 'ipa' ? x.ipa : x.kana)));
+
+// Vietnamese: kana by spelling rules (vi.ts), one ruby per syllable; a word that is not a Vietnamese syllable (English, digits) and [cười] stay plain; the tone line only when s.viTone; ơ â ư underlined (rs); function words l1, the rest l2
+const VI_L = 'A-Za-z\\u00C0-\\u024F\\u0300-\\u036F\\u1EA0-\\u1EF9';
+const VI_W = `[${VI_L}]+(?:-[${VI_L}]+)*`; // a hyphenated word is one token (e-mail)
+export const viLines = (cue: Cue, s: Settings) =>
+  wordLines(cue, new RegExp(`\\[[^\\]]*\\]|${VI_W}|[^${VI_L}[]+|\\[`, 'g'), tok => viKana(tok).length > 0,
+    tok => viKana(tok, s.viTone).map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa : x.kana)));
 
 // Arabic: kana from the spelling -> IPA table (ar.ts); words in Arabic script only (Latin, digits, ، ؟ and [ضحك] stay plain); function words l1, the rest l2;
 // emphatic consonants rs, throat consonants ka (only when s.arThroat). No kana for a word the table lacks.

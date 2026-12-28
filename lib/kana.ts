@@ -33,6 +33,7 @@ export function ensureKo() { addFont(); } // no data file
 export const ensureIt = ensureKo; // Italian by rules, no data either
 export const ensureHi = ensureKo; // Hindi by rules, no data either
 export const ensureEs = ensureKo; // Spanish by rules, no data either
+export const ensureVi = ensureKo; // Vietnamese by rules, no data either (the font draws the tone lines)
 
 export function ensureDe(onLoad: () => void) {
   addFont();

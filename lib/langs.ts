@@ -1,6 +1,6 @@
 // One entry per kana language. To add one: an entry here + test/<code>.test.ts + an E2E case + a README section (tools/lang-check.ts checks all four); settings items of its own: settings.ts RULE_LANGS.
 import * as Kana from './kana';
-import {arLines, deLines, esLines, frLines, hiLines, idLines, itLines, kanaLines, koLines, ptLines, zhLines} from './render';
+import {arLines, deLines, esLines, frLines, hiLines, idLines, itLines, kanaLines, koLines, ptLines, viLines, zhLines} from './render';
 import type {Cue} from './vtt';
 import type {Settings} from './settings';
 
@@ -25,6 +25,7 @@ export const LANGS: Lang[] = [
   {code: 'zh', match: l => /^zh\b/.test(l), ensure: Kana.ensureZh, lines: (c, s) => Kana.zh ? zhLines(c, s, Kana.zh) : null}, // zh-Hans, zh-Hant, zh-TW read the same
   {code: 'ar', match: l => /^ar\b/.test(l), ensure: Kana.ensureAr, lines: (c, s) => Kana.ar ? arLines(c, s, Kana.ar) : null},
   {code: 'id', match: l => /^id\b/.test(l), ensure: Kana.ensureId, lines: (c, s) => idLines(c, s, Kana.idE)}, // every e reads ə until the table arrives
+  {code: 'vi', match: l => /^vi\b/.test(l), ensure: Kana.ensureVi, lines: viLines},
   {code: 'hi', match: l => /^hi\b/.test(l), ensure: Kana.ensureHi, lines: hiLines},
   {code: 'it', match: l => /^it\b/.test(l), ensure: Kana.ensureIt, lines: itLines},
   {code: 'de', match: l => /^de\b/.test(l), ensure: Kana.ensureDe, lines: (c, s) => deLines(c, s, Kana.de)}, // spelling rules until the dictionary arrives

@@ -16,7 +16,7 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
   panel.innerHTML = `<div class="head"><b>ruby-captions</b><button data-close>閉じる</button></div>
     <h3>カナ</h3><div class="row">${choice('kana')}</div>
     <h3 class="en">カナを付けない語</h3><div class="row en">${choice('skip')}</div>
-    <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン', 'en')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）', 'en')}${toggle('koSmall', '終わりの子音を小さく（ㇰ）', 'ko')}${toggle('esTrill', '巻き舌の r を色で示す', 'es')}${toggle('frNasal', '鼻母音（ン）を色で示す', 'fr')}${toggle('ptNasal', '鼻母音（ン）を色で示す', 'pt')}${toggle('hiAsp', '有気音を色で示す', 'hi')}${toggle('idSchwa', 'ə に下線', 'id')}${toggle('arThroat', '喉の音を色で示す', 'ar')}${toggle('itVoiced', '母音の間の s をザ行で', 'it')}${toggle('zhTone', '声調ごとに色を分ける', 'zh')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
+    <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン', 'en')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）', 'en')}${toggle('koSmall', '終わりの子音を小さく（ㇰ）', 'ko')}${toggle('esTrill', '巻き舌の r を色で示す', 'es')}${toggle('frNasal', '鼻母音（ン）を色で示す', 'fr')}${toggle('ptNasal', '鼻母音（ン）を色で示す', 'pt')}${toggle('hiAsp', '有気音を色で示す', 'hi')}${toggle('idSchwa', 'ə に下線', 'id')}${toggle('viTone', '声調の線', 'vi')}${toggle('arThroat', '喉の音を色で示す', 'ar')}${toggle('itVoiced', '母音の間の s をザ行で', 'it')}${toggle('zhTone', '声調ごとに色を分ける', 'zh')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
     <h3 class="zh">中国語のルビ</h3><div class="row zh">${choice('zhRuby')}</div>
     <h3>下の欄</h3><div class="row">${choice('below')}</div>
     <h3>横長の画面で前後の字幕</h3><div class="row">${choice('side')}</div>
