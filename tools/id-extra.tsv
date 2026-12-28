@@ -1,0 +1,29 @@
+# Written by hand, read by tools/id-dict.py: word TAB pattern (one char per letter e: 1 = e/ɛ, 0 = ə). Frequent words that WikiPron lacks or reads wrong; overrides the table.
+# WikiPron lacks them (besok: its reading has a symbol the script does not map):
+hei	1
+hey	1
+besok	1
+hebat	1
+eh	1
+sistem	1
+amerika	1
+kamera	1
+tema	1
+media	1
+komentar	1
+seks	1
+sensitif	1
+rekor	1
+eropa	1
+metode	11
+cek	1
+reaksi	1
+# kept e although a single wrong derivation (memang+ku in memangku, tega in penegakan, serum in serumpun, meng in menganan, mentor in pementoran, keedanan, terasi) voted ə:
+memang	1
+tega	1
+serum	1
+meng	1
+mentor	1
+edan	1
+teras	1
+nembak	0

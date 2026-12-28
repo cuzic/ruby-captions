@@ -1,0 +1,13 @@
+e.txt: a table of Indonesian words whose letter e is read e/ɛ (not ə), for the Indonesian kana in Ruby Captions.
+
+Pronunciations from Wiktionary (https://www.wiktionary.org/), by Wiktionary contributors,
+as extracted by WikiPron (https://github.com/CUNY-CL/wikipron, data/scrape/tsv/ind_latn_broad.tsv;
+WikiPron's code is Apache-2.0, its data is from Wiktionary).
+Licensed under Creative Commons Attribution-ShareAlike (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: only the words among the 30,000 most frequent subtitle words (FrequencyWords,
+https://github.com/hermitdave/FrequencyWords, content/2018/id/id_50k.txt, by Hermit Dave, CC BY-SA 4.0)
+that WikiPron's first reading reads with an e or ɛ are kept, and of each only which of its letters e
+read e/ɛ (1) or ə (0) (tools/id-dict.py).
+This file is under CC BY-SA 4.0 too; the rest of Ruby Captions stays under its own license (MIT).

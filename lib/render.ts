@@ -5,6 +5,7 @@ import {deKana, type DeData} from './de';
 import {esKana} from './es';
 import {itKana} from './it';
 import {hiKana} from './hi';
+import {idKana, type IdData} from './id';
 import {arKana, type ArData} from './ar';
 import {frKana, type FrData} from './fr';
 import {ptKana, type PtData} from './pt';
@@ -99,6 +100,13 @@ const HI = '\\u0900-\\u0963\\u200C\\u200D';
 export const hiLines = (cue: Cue, s: Settings) =>
   wordLines(cue, new RegExp(`\\[[^\\]]*\\]|[${HI}]+|[^${HI}[]+|\\[`, 'g'), tok => new RegExp(`^[${HI}]`).test(tok),
     tok => hiKana(tok).map(x => { const cls = s.hiAsp ? x.cls : x.cls.replace('ka', '').trim(); return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }));
+
+// Indonesian: kana by spelling rules (id.ts, e read from a table); Latin words, hyphenated reduplications (anak-anak) in one ruby; digits and [tertawa] stay plain; function words l1, the rest l2; ə underlined (rs)
+// A word with a letter outside a-z (José) stays plain: the accented range is in the pattern only so that such a word is not cut at the accent.
+const ID_W = '[A-Za-z\\u00C0-\\u024F]+(?:-[A-Za-z\\u00C0-\\u024F]+)*';
+export const idLines = (cue: Cue, s: Settings, data: IdData | null) =>
+  wordLines(cue, new RegExp(`\\[[^\\]]*\\]|${ID_W}|[^A-Za-z\\u00C0-\\u024F[]+|\\[`, 'g'), tok => /^[A-Za-z]+(-[A-Za-z]+)*$/.test(tok),
+    tok => idKana(tok, data).map(x => span(`l${x.level}${x.cls && s.idSchwa ? ' ' + x.cls : ''}`, s.kana === 'ipa' ? x.ipa : x.kana)));
 
 // Arabic: kana from the spelling -> IPA table (ar.ts); words in Arabic script only (Latin, digits, ، ؟ and [ضحك] stay plain); function words l1, the rest l2;
 // emphatic consonants rs, throat consonants ka (only when s.arThroat). No kana for a word the table lacks.

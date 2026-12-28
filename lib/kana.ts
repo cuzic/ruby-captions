@@ -3,6 +3,7 @@
 import {parseCmudict, type Dict} from 'en-kana';
 import {parseDeData, type DeData} from './de';
 import {parseArData, type ArData} from './ar';
+import {parseIdData, type IdData} from './id';
 import {parseFrData, type FrData} from './fr';
 import {parsePtData, type PtData} from './pt';
 import {parseZhData, type ZhData} from './zh';
@@ -12,6 +13,7 @@ export let ranks: Map<string, number> | null = null; // basic words (NGSL): word
 export let de: DeData | null = null; // German: what the spelling rules say wrong, and compound parts (Wiktionary)
 export let fr: FrData | null = null; // French: the IPA model (Wiktionary)
 export let ar: ArData | null = null; // Arabic: spelling -> IPA table (Wiktionary)
+export let idE: IdData | null = null; // Indonesian: the words whose e is read e/ɛ, not ə (WikiPron)
 export let pt: PtData | null = null; // Portuguese: the IPA model (Wiktionary)
 export let zh: ZhData | null = null; // Chinese: words and pinyin (CC-CEDICT)
 const started = new Set<string>();
@@ -54,6 +56,14 @@ export function ensureAr(onLoad: () => void) {
   started.add('ar');
   fetch(chrome.runtime.getURL('ar.txt')).then(r => r.text())
     .then(t => { ar = parseArData(t); onLoad(); }, e => console.debug('ruby-captions: ar.txt', e));
+}
+
+export function ensureId(onLoad: () => void) {
+  addFont();
+  if (started.has('id')) return;
+  started.add('id');
+  fetch(chrome.runtime.getURL('id.txt')).then(r => r.text())
+    .then(t => { idE = parseIdData(t); onLoad(); }, e => console.debug('ruby-captions: id.txt', e));
 }
 
 export function ensurePt(onLoad: () => void) {

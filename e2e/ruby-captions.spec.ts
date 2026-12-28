@@ -48,6 +48,12 @@ const AR = `WEBVTT
 00:00:01.000 --> 00:00:03.000
 شكراً يا صديقي [ضحك] Hello
 `;
+const ID = `WEBVTT
+
+1
+00:00:01.000 --> 00:00:03.000
+Terima kasih, mereka tidak [tertawa]
+`;
 const PT = `WEBVTT
 
 1
@@ -84,7 +90,7 @@ const JA = `WEBVTT
 `;
 const track = (lang: string, label: string, file: string) =>
   ({new_track_id: lang, language: lang, languageDescription: label, rawTrackType: 'subtitles', ttDownloadables: {'webvtt-lssdh-ios8': {urls: [{url: CDN + file}]}}});
-const MANIFEST = JSON.stringify({result: {movieId: 80000001, timedtexttracks: [track('en', 'English', 'en.vtt'), track('ja', '日本語', 'ja.vtt'), track('ko', '한국어', 'ko.vtt'), track('de', 'Deutsch', 'de.vtt'), track('es', 'Español', 'es.vtt'), track('it', 'Italiano', 'it.vtt'), track('hi', 'हिन्दी', 'hi.vtt'), track('ar', 'العربية', 'ar.vtt'), track('fr', 'Français', 'fr.vtt'), track('pt', 'Português', 'pt.vtt'), track('zh', '中文', 'zh.vtt')]}});
+const MANIFEST = JSON.stringify({result: {movieId: 80000001, timedtexttracks: [track('en', 'English', 'en.vtt'), track('ja', '日本語', 'ja.vtt'), track('ko', '한국어', 'ko.vtt'), track('de', 'Deutsch', 'de.vtt'), track('es', 'Español', 'es.vtt'), track('it', 'Italiano', 'it.vtt'), track('hi', 'हिन्दी', 'hi.vtt'), track('ar', 'العربية', 'ar.vtt'), track('id', 'Bahasa Indonesia', 'id.vtt'), track('fr', 'Français', 'fr.vtt'), track('pt', 'Português', 'pt.vtt'), track('zh', '中文', 'zh.vtt')]}});
 // The player, a video whose currentTime the test sets, and a manifest parsed the way Netflix's player does.
 const PAGE = `<!doctype html><html><head><meta name="viewport" content="width=device-width"></head>
 <body style="margin:0;background:#000"><div data-uia="player" style="position:fixed;inset:0">
@@ -100,7 +106,7 @@ const test = base.extend<{context: BrowserContext; sw: Worker; page: Page}>({
     const context = await chromium.launchPersistentContext('', {channel: 'chromium', viewport: {width: 1280, height: 720},
       args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`]});
     await context.route('https://www.netflix.com/**', r => r.fulfill({contentType: 'text/html', body: PAGE}));
-    await context.route(CDN + '**', r => r.fulfill({contentType: 'text/vtt', body: r.request().url().endsWith('ja.vtt') ? JA : r.request().url().endsWith('ko.vtt') ? KO : r.request().url().endsWith('de.vtt') ? DE : r.request().url().endsWith('es.vtt') ? ES : r.request().url().endsWith('it.vtt') ? IT : r.request().url().endsWith('hi.vtt') ? HI : r.request().url().endsWith('ar.vtt') ? AR : r.request().url().endsWith('fr.vtt') ? FR : r.request().url().endsWith('pt.vtt') ? PT : r.request().url().endsWith('zh.vtt') ? ZH : VTT}));
+    await context.route(CDN + '**', r => r.fulfill({contentType: 'text/vtt', body: r.request().url().endsWith('ja.vtt') ? JA : r.request().url().endsWith('ko.vtt') ? KO : r.request().url().endsWith('de.vtt') ? DE : r.request().url().endsWith('es.vtt') ? ES : r.request().url().endsWith('it.vtt') ? IT : r.request().url().endsWith('hi.vtt') ? HI : r.request().url().endsWith('ar.vtt') ? AR : r.request().url().endsWith('id.vtt') ? ID : r.request().url().endsWith('fr.vtt') ? FR : r.request().url().endsWith('pt.vtt') ? PT : r.request().url().endsWith('zh.vtt') ? ZH : VTT}));
     await use(context);
     await context.close();
   },
@@ -322,4 +328,15 @@ test('Arabic second subtitle: kana from the spelling table, right to left, [ضح
   await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.tr .cue.cur > div')].map(d => getComputedStyle(d).direction)),
     {timeout: 20_000}).toEqual(['rtl']);
   expect((await inShadow(page, '.tr .cue.cur'))!.text).toContain('シュクラン');
+});
+
+test('Indonesian second subtitle: kana by spelling rules, e from the table, ə underlined, [tertawa] stays plain', async ({page, sw}) => {
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'id', cc: false}}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  // mereka: the e of me is ə (underlined), the e of re is e (from the table)
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')].map(r => r.textContent).join(' ')),
+    {timeout: 20_000}).toBe('トゥリマ カシ ムレカ ティダッ');
+  expect((await inShadow(page, '.sub'))!.text).toContain('[tertawa]');
+  expect(await page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt .rs')].map(r => r.textContent).join(' '))).toBe('トゥ ム');
 });
