@@ -10,6 +10,8 @@ rt{font-size:.5em}
 .k rt{font-family:RubyCaptionsKana,sans-serif;font-size:calc(.8em * var(--kscale, 1));white-space:nowrap;color:#ffe9a8}
 /* sentence rhythm by color, not size (small kana could not be read on a phone): weak = dimmer, strong = bold white */
 .k .l1{color:color-mix(in srgb, currentColor 45%, #777)}.k .l3{font-weight:700;color:#fff}
+/* Korean: what kana cannot tell apart, by color — aspirated (ㅋㅌㅍㅊ) orange, tense (ㄲㄸㅃㅆㅉ) bold white */
+.k .ka{color:#ffa76b}.k .kt{font-weight:700;color:#fff}
 .k .sq{display:inline-block;transform-origin:center}
 .k ruby.lk{position:relative}
 .k ruby.lk::after{content:'';position:absolute;left:calc(100% + .26em);bottom:-.08em;width:.8em;height:.32em;transform:translateX(-50%);
@@ -29,7 +31,7 @@ rt{font-size:.5em}
   .shade.out{display:none}
 }
 .k .t1{color:color-mix(in srgb, currentColor 60%, #777)}.k .t3{font-weight:700}
-.k.flat .l1,.k.flat .l3,.k.flat .t1,.k.flat .t3{font-weight:400;color:inherit}
+.k.flat .l1,.k.flat .l3,.k.flat .t1,.k.flat .t3,.k.flat .ka,.k.flat .kt{font-weight:400;color:inherit}
 .k .prep{display:inline-block;margin-right:.12em;padding:0 .1em;font-size:.75em;line-height:1.1;color:#8fd3ff;outline:1px dashed #8fd3ff;outline-offset:1px;border-radius:3px}
 .osd{position:absolute;top:calc(var(--vtop) + var(--vh) * .13);right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
   font-size:calc(var(--vh) * .03);opacity:0;transition:opacity .2s}

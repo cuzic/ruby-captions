@@ -1,12 +1,14 @@
-// Subtitle lines as DOM: the VTT's own ruby, or katakana ruby on English words (en-kana).
+// Subtitle lines as DOM: the VTT's own ruby, or katakana ruby on English words (en-kana) or Korean words (ko.ts).
 import {annotate, type Dict} from 'en-kana';
+import {isHangul, koKana} from './ko';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
 
-// null: no kana (off, not English, or the dictionary not loaded yet)
-export type KanaCtx = {dict: Dict; ranks: Map<string, number> | null} | null;
+// null: no kana (off, neither English nor Korean, or the dictionary not loaded yet); 'ko': Korean
+export type KanaCtx = {dict: Dict; ranks: Map<string, number> | null} | 'ko' | null;
 
 export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
+  if (k === 'ko') return koLines(c, s);
   if (k) return kanaLines(c, s, k);
   return c.lines.map(line => {
     const div = document.createElement('div');
@@ -23,7 +25,7 @@ export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
 }
 
 // One cue: words get ruby with per-syllable stress levels; punctuation and unknown words stay plain.
-function kanaLines(cue: Cue, s: Settings, {dict, ranks}: NonNullable<KanaCtx>): HTMLDivElement[] {
+function kanaLines(cue: Cue, s: Settings, {dict, ranks}: Exclude<KanaCtx, 'ko' | null>): HTMLDivElement[] {
   const texts = cue.lines.map(line => line.map(seg => seg.text ?? seg.base).join('').replace(/\u2019/g, "'")); // I’m -> I'm, one word
   // CC sound descriptions like [laughs] are not speech: no kana, and not part of the sentence
   const SOUND = /\[[^\]]*\]/g;
@@ -43,6 +45,23 @@ function kanaLines(cue: Cue, s: Settings, {dict, ranks}: NonNullable<KanaCtx>): 
         for (const x of w.syllables) rt.append(span(`l${x.level}`, s.kana === 'lite' ? x.lite : x.kana));
       }
       ruby.className = `t${top}` + (w.link ? ' lk' : '');
+      ruby.append(tok, rt);
+      div.append(ruby);
+    }
+    return div;
+  });
+}
+
+// Korean: each run of Hangul is a word; its kana is colored by the onset as said (aspirated / tense), the rhythm setting's colors.
+function koLines(cue: Cue, s: Settings): HTMLDivElement[] {
+  return cue.lines.map(line => {
+    const div = document.createElement('div');
+    const text = line.map(seg => seg.text ?? seg.base).join('');
+    for (const tok of text.match(/\[[^\]]*\]|[가-힣]+|[^가-힣[]+|\[/g) || []) {
+      if (!isHangul(tok[0]!)) { div.append(tok); continue; } // CC sound descriptions [웃음] keep their place, no kana
+      const ruby = document.createElement('ruby');
+      const rt = document.createElement('rt');
+      for (const x of koKana(tok, s.koSmall)) rt.append(span(x.cls, x.kana));
       ruby.append(tok, rt);
       div.append(ruby);
     }

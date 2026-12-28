@@ -20,11 +20,11 @@ export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
   below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
-  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean;
+  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; koSmall: boolean;
 }
 
 export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40};
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40, koSmall: false};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
 const num = (v: unknown, lo: number, hi: number, d: number) => {
@@ -42,7 +42,7 @@ export function clean(raw: unknown): Settings {
     fontScale: Math.round(num(s.fontScale, 50, 200, DEFAULTS.fontScale)),
     offsetMs: Math.round(num(s.offsetMs, -2000, 2000, DEFAULTS.offsetMs)),
     defaultRate: Math.round(num(s.defaultRate, 0.25, 3, DEFAULTS.defaultRate) * 100) / 100,
-    kana: pick(s.kana, values('kana'), DEFAULTS.kana), // katakana ruby on an English second subtitle
+    kana: pick(s.kana, values('kana'), DEFAULTS.kana), // katakana ruby on an English or Korean second subtitle
     kanaScale: Math.round(num(s.kanaScale, 50, 250, DEFAULTS.kanaScale)), // ruby size, % of the default
     prep: s.prep !== false, // silent ナ-row / ウ cue before word-initial l / r
     rhythm: s.rhythm !== false, // color by sentence stress (weak dimmer, strong bold white); off: all alike
@@ -60,6 +60,7 @@ export function clean(raw: unknown): Settings {
     skip: pick(s.skip, values('skip'), DEFAULTS.skip), // no ruby: 0 none, 1 weak words, N weak words + the N most basic words
     outside: s.outside === true, // portrait: subtitles in the black band above the video
     link: s.link !== false, // liaison across words in the kana
+    koSmall: s.koSmall === true, // Korean finals as small kana (ㇰㇷ゚ㇽㇺ); off: クプルム, the usual Japanese spelling
   };
 }
 

@@ -46,7 +46,7 @@ import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
   $('kana').value = s.kana;
   $('skip').value = String(s.skip);
   for (const k of ['edge', 'subBg', 'kanaColor', 'side'] as const) $(k).value = s[k];
-  for (const k of ['link', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
+  for (const k of ['link', 'koSmall', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
   $('kanaScale').value = String(s.kanaScale);
   $('sideWidth').value = String(s.sideWidth);
   $('sideWidthOut').textContent = `${s.sideWidth}%`;
@@ -62,7 +62,7 @@ import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
       defaultRate: $('defaultRate').value,
       kana: $('kana').value,
       skip: Number($('skip').value),
-      link: $('link').checked,
+      link: $('link').checked, koSmall: $('koSmall').checked,
       prep: $('prep').checked,
       rhythm: $('rhythm').checked,
       gestures: $('gestures').checked,

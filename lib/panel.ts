@@ -13,7 +13,7 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
   const choice = (key: Choice) => CHOICES[key].map(([v, l]) => `<button data-c="${key}" data-v="${v}">${l}</button>`).join('');
   const toggle = (key: string, label: string) => `<button data-t="${key}" aria-pressed="false">${label}</button>`;
   panel.innerHTML = `<div class="head"><b>ruby-captions</b><button data-close>閉じる</button></div>
-    <h3>英語のカナ</h3><div class="row">${choice('kana')}</div>
+    <h3>カナ</h3><div class="row">${choice('kana')}</div>
     <h3>カナを付けない語</h3><div class="row">${choice('skip')}</div>
     <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
     <h3>下の欄</h3><div class="row">${choice('below')}</div>
