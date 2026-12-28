@@ -42,3 +42,8 @@ test('skip: weak words and basic words get an empty rt', () => {
   assert.equal(skipRuby('Sea', 3, 1000, k.ranks), true);
   assert.equal(skipRuby('sea', 3, 1, k.ranks), false);
 });
+
+test('kana ipa: IPA ruby, no ナ・ウ cue', () => {
+  const d = cueLines(cue('I love the sea'), s({skip: 0, link: false, kana: 'ipa'}), {dict, ranks: null});
+  assert.deepEqual(rubies(d), [['I', 'aɪ'], ['love', 'lʌv'], ['the', 'ðə'], ['sea', 'si']]);
+});

@@ -41,8 +41,9 @@ function kanaLines(cue: Cue, s: Settings, {dict, ranks}: Exclude<KanaCtx, 'ko' |
       const top = Math.max(...w.syllables.map(x => x.level));
       const linked = w.link || words[wi - 2]?.link; // liaison changes these kana: always show them
       if (linked || !skipRuby(tok, top, s.skip, ranks)) {
-        if (s.prep && w.prep) rt.append(span('prep', w.prep));
-        for (const x of w.syllables) rt.append(span(`l${x.level}`, s.kana === 'lite' ? x.lite : x.kana));
+        const ipa = s.kana === 'ipa';
+        if (s.prep && w.prep && !ipa) rt.append(span('prep', w.prep)); // the ナ・ウ cue is kana only
+        for (const x of w.syllables) rt.append(span(`l${x.level}`, ipa ? x.ipa : s.kana === 'lite' ? x.lite : x.kana));
       }
       ruby.className = `t${top}` + (w.link ? ' lk' : '');
       ruby.append(tok, rt);

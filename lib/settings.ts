@@ -2,7 +2,7 @@
 
 // The settings picked from a list: [value, label on the player's panel, label in the popup]. Both UIs are built from these.
 export const CHOICES = {
-  kana: [['full', '詳細', '詳細表記'], ['lite', '簡易', '簡易表記'], ['off', 'なし', '付けない']],
+  kana: [['full', '詳細', '詳細表記'], ['lite', '簡易', '簡易表記'], ['ipa', 'IPA', '発音記号（IPA、英語だけ）'], ['off', 'なし', '付けない']],
   skip: [[0, '全部に付ける', 'なし（全部に付ける）'], [1, '弱い語', '弱く読む語（the, a, to など）'], [500, '+基本 500', '弱く読む語＋基本語 500'],
     [1000, '+基本 1000', '弱く読む語＋基本語 1000'], [2000, '+基本 2000', '弱く読む語＋基本語 2000']],
   below: [['lines', '前後の行', '前後の行'], ['pair', '日本語つき', '日本語つき'], ['big', '今の行を大きく', '今の行を大きく']],
