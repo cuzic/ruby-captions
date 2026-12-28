@@ -1,0 +1,901 @@
+# Ruby Captions: Arabic words WikiPron lacks (frequent function words, verb forms) and a few it reads wrong first. Written by hand, same license as the repository.
+# spelling TAB IPA (WikiPron symbols, space between phonemes), regular Arabic in pause form: no case endings (kitaab, not kitaabu); a verb ending ta/tu is t, a pronoun suffix keeps its vowel (lahu, bihi).
+# A line here wins over WikiPron (tools/ar-dict.py): the last block (و هو من محمد الله طيب ...) is words WikiPron has, whose first reading is not the common one.
+حتى	ħ a t t aː
+مثل	m i θ l
+سوف	s a w f a
+لي	l iː
+له	l a h u
+به	b i h i
+بي	b iː
+بك	b i k a
+لنا	l a n aː
+بنا	b i n aː
+منا	m i n n aː
+عنا	ʕ a n n aː
+أيضا	ʔ a j dˤ a n
+عشر	ʕ a ʃ a r
+خمس	x a m s
+أربع	ʔ a r b a ʕ
+أمر	ʔ a m r
+أمور	ʔ u m uː r
+مشاكل	m a ʃ aː k i l
+أكثر	ʔ a k θ a r
+أقل	ʔ a q a l l
+أفضل	ʔ a f dˤ a l
+أكبر	ʔ a k b a r
+أطول	ʔ a tˤ w a l
+أدنى	ʔ a d n aː
+أعظم	ʔ a ʕ ðˤ a m
+أقوى	ʔ a q w aː
+أسرع	ʔ a s r a ʕ
+أبعد	ʔ a b ʕ a d
+أرجح	ʔ a r d͡ʒ a ħ
+أخيرة	ʔ a x iː r a
+لدي	l a d a j j a
+لدى	l a d aː
+لديه	l a d a j h i
+لديها	l a d a j h aː
+لديهم	l a d a j h i m
+لديك	l a d a j k a
+لديكم	l a d a j k u m
+لدينا	l a d a j n aː
+كنت	k u n t
+كنتم	k u n t u m
+كنا	k u n n aː
+كانوا	k aː n uː
+كنتي	k u n t i
+يكون	j a k uː n
+تكون	t a k uː n
+أكون	ʔ a k uː n
+نكون	n a k uː n
+تكن	t a k u n
+يكن	j a k u n
+أكن	ʔ a k u n
+تكوني	t a k uː n iː
+تكونين	t a k uː n iː n
+يكونوا	j a k uː n uː
+يجب	j a d͡ʒ i b
+يوجد	j uː d͡ʒ a d
+توجد	t uː d͡ʒ a d
+لايوجد	l aː j uː d͡ʒ a d
+يبدو	j a b d uː
+تبدو	t a b d uː
+تبدين	t a b d iː n
+أبدو	ʔ a b d uː
+يمكن	j u m k i n
+يمكنك	j u m k i n u k a
+يمكنني	j u m k i n u n iː
+يمكننا	j u m k i n u n aː
+يمكنه	j u m k i n u h u
+يمكنها	j u m k i n u h aː
+يمكنهم	j u m k i n u h u m
+يمكنكم	j u m k i n u k u m
+أيمكنك	ʔ a j u m k i n u k a
+أيمكنني	ʔ a j u m k i n u n iː
+أعرف	ʔ a ʕ r i f
+اعرف	ʔ i ʕ r i f
+تعرف	t a ʕ r i f
+يعرف	j a ʕ r i f
+نعرف	n a ʕ r i f
+تعرفين	t a ʕ r i f iː n
+يعرفون	j a ʕ r i f uː n
+أتعرف	ʔ a t a ʕ r i f
+أتعرفين	ʔ a t a ʕ r i f iː n
+أعرفه	ʔ a ʕ r i f u h u
+تعرفه	t a ʕ r i f u h u
+أعرفك	ʔ a ʕ r i f u k a
+عرفت	ʕ a r a f t
+أريد	ʔ u r iː d
+تريد	t u r iː d
+يريد	j u r iː d
+نريد	n u r iː d
+تريدين	t u r iː d iː n
+يريدون	j u r iː d uː n
+أريده	ʔ u r iː d u h u
+أريدك	ʔ u r iː d u k a
+تريده	t u r iː d u h u
+تريدني	t u r iː d u n iː
+تريدون	t u r iː d uː n
+أتريد	ʔ a t u r iː d
+أتريدين	ʔ a t u r iː d iː n
+أردت	ʔ a r a d t
+أعلم	ʔ a ʕ l a m
+يعلم	j a ʕ l a m
+نعلم	n a ʕ l a m
+تعلمين	t a ʕ l a m iː n
+تعلمون	t a ʕ l a m uː n
+أتعلم	ʔ a t a ʕ l a m
+أتعلمين	ʔ a t a ʕ l a m iː n
+علمت	ʕ a l i m t
+أستطيع	ʔ a s t a tˤ iː ʕ
+تستطيع	t a s t a tˤ iː ʕ
+يستطيع	j a s t a tˤ iː ʕ
+نستطيع	n a s t a tˤ iː ʕ
+تستطيعين	t a s t a tˤ iː ʕ iː n
+استطعت	ʔ i s t a tˤ a ʕ t
+تمكنت	t a m a k k a n t
+أتمكن	ʔ a t a m a k k a n
+أعتقد	ʔ a ʕ t a q i d
+تعتقد	t a ʕ t a q i d
+يعتقد	j a ʕ t a q i d
+نعتقد	n a ʕ t a q i d
+تعتقدين	t a ʕ t a q i d iː n
+يعتقدون	j a ʕ t a q i d uː n
+أتعتقد	ʔ a t a ʕ t a q i d
+اعتقدت	ʔ i ʕ t a q a d t
+أعني	ʔ a ʕ n iː
+تعني	t a ʕ n iː
+تعنين	t a ʕ n iː n
+أظن	ʔ a ðˤ u n n
+تظن	t a ðˤ u n n
+يظن	j a ðˤ u n n
+تظنين	t a ðˤ u n n iː n
+أتظن	ʔ a t a ðˤ u n n
+ظننت	ðˤ a n a n t
+أتمنى	ʔ a t a m a n n aː
+أود	ʔ a w a d d
+أقصد	ʔ a q sˤ u d
+تقصد	t a q sˤ u d
+تقصدين	t a q sˤ u d iː n
+أفهم	ʔ a f h a m
+تفهمين	t a f h a m iː n
+أتفهم	ʔ a t a f h a m
+فهمت	f a h i m t
+أفكر	ʔ u f a k k i r
+فكرت	f a k k a r t
+أشعر	ʔ a ʃ ʕ u r
+تشعر	t a ʃ ʕ u r
+يشعر	j a ʃ ʕ u r
+تشعرين	t a ʃ ʕ u r iː n
+شعرت	ʃ a ʕ a r t
+أعيش	ʔ a ʕ iː ʃ
+تعيش	t a ʕ iː ʃ
+يعيش	j a ʕ iː ʃ
+أذهب	ʔ a ð h a b
+اذهب	ʔ i ð h a b
+اذهبي	ʔ i ð h a b iː
+تذهب	t a ð h a b
+يذهب	j a ð h a b
+نذهب	n a ð h a b
+تذهبين	t a ð h a b iː n
+ذهبت	ð a h a b t
+ذاهب	ð aː h i b
+ذاهبة	ð aː h i b a
+ذاهبون	ð aː h i b uː n
+تعال	t a ʕ aː l
+تعالوا	t a ʕ aː l uː
+دعنا	d a ʕ n aː
+دعني	d a ʕ n iː
+دعونا	d a ʕ uː n aː
+دعينا	d a ʕ iː n aː
+دعيني	d a ʕ iː n iː
+دعوني	d a ʕ uː n iː
+دعه	d a ʕ h u
+دع	d a ʕ
+انظر	ʔ u n ðˤ u r
+أنظر	ʔ a n ðˤ u r
+انظري	ʔ u n ðˤ u r iː
+انظروا	ʔ u n ðˤ u r uː
+نظرة	n a ðˤ r a
+اسمع	ʔ i s m a ʕ
+أسمع	ʔ a s m a ʕ
+تسمع	t a s m a ʕ
+اسمعي	ʔ i s m a ʕ iː
+تسمعني	t a s m a ʕ u n iː
+سمعت	s a m i ʕ t
+خذ	x u ð
+خذي	x u ð iː
+قل	q u l
+قف	q i f
+قم	q u m
+ضع	dˤ a ʕ
+ثق	θ i q
+اجلس	ʔ i d͡ʒ l i s
+أجلس	ʔ a d͡ʒ l i s
+تجلس	t a d͡ʒ l i s
+افتح	ʔ i f t a ħ
+اهدأ	ʔ i h d a ʔ
+اعطني	ʔ a ʕ tˤ i n iː
+تحتاج	t a ħ t aː d͡ʒ
+يحتاج	j a ħ t aː d͡ʒ
+نحتاج	n a ħ t aː d͡ʒ
+تحتاجين	t a ħ t aː d͡ʒ iː n
+تحب	t u ħ i b b
+يحب	j u ħ i b b
+تحبين	t u ħ i b b iː n
+أحببت	ʔ a ħ b a b t
+تأخذ	t a ʔ x u ð
+يأخذ	j a ʔ x u ð
+نأخذ	n a ʔ x u ð
+أخذت	ʔ a x a ð t
+أخبرتك	ʔ a x b a r t u k a
+تخبرني	t u x b i r u n iː
+تخبريني	t u x b i r iː n iː
+أخبريني	ʔ a x b i r iː n iː
+يخبرني	j u x b i r u n iː
+تخبر	t u x b i r
+أراك	ʔ a r aː k a
+أراه	ʔ a r aː h u
+أرى	ʔ a r aː
+ترى	t a r aː
+يرى	j a r aː
+نرى	n a r aː
+أترى	ʔ a t a r aː
+رأيت	r a ʔ a j t
+رأيته	r a ʔ a j t u h u
+رأيتها	r a ʔ a j t u h aː
+رأيتك	r a ʔ a j t u k a
+أراهن	ʔ u r aː h i n
+أرجوك	ʔ a r d͡ʒ uː k a
+أرجو	ʔ a r d͡ʒ uː
+أخرج	ʔ a x r u d͡ʒ
+اخرج	ʔ u x r u d͡ʒ
+يخرج	j a x r u d͡ʒ
+نخرج	n a x r u d͡ʒ
+خرجت	x a r a d͡ʒ t
+أدخل	ʔ a d x u l
+ادخل	ʔ u d x u l
+تدخل	t a d x u l
+يدخل	j a d x u l
+دخلت	d a x a l t
+دخول	d u x uː l
+يعمل	j a ʕ m a l
+تعمل	t a ʕ m a l
+أعمل	ʔ a ʕ m a l
+نعمل	n a ʕ m a l
+يعملون	j a ʕ m a l uː n
+عملت	ʕ a m i l t
+تقول	t a q uː l
+أقول	ʔ a q uː l
+يقول	j a q uː l
+نقول	n a q uː l
+يقولون	j a q uː l uː n
+أقوله	ʔ a q uː l u h u
+تقوله	t a q uː l u h u
+قلت	q u l t
+قالت	q aː l a t
+قالوا	q aː l uː
+تقولين	t a q uː l iː n
+تقولي	t a q uː l iː
+تفعل	t a f ʕ a l
+أفعل	ʔ a f ʕ a l
+يفعل	j a f ʕ a l
+نفعل	n a f ʕ a l
+تفعلين	t a f ʕ a l iː n
+يفعلون	j a f ʕ a l uː n
+تفعلون	t a f ʕ a l uː n
+أفعله	ʔ a f ʕ a l u h u
+يفعله	j a f ʕ a l u h u
+تفعله	t a f ʕ a l u h u
+نفعله	n a f ʕ a l u h u
+فعلت	f a ʕ a l t
+تحاول	t u ħ aː w i l
+أحاول	ʔ u ħ aː w i l
+يحاول	j u ħ aː w i l
+نحاول	n u ħ aː w i l
+يحاولون	j u ħ aː w i l uː n
+حاولت	ħ aː w a l t
+تتحدث	t a t a ħ a d d a θ
+أتحدث	ʔ a t a ħ a d d a θ
+يتحدث	j a t a ħ a d d a θ
+نتحدث	n a t a ħ a d d a θ
+تحدث	t a ħ a d d a θ a
+تحدثت	t a ħ a d d a θ t
+التحدث	ʔ a t t a ħ a d d u θ
+يتكلم	j a t a k a l l a m
+تتكلم	t a t a k a l l a m
+أتكلم	ʔ a t a k a l l a m
+نتكلم	n a t a k a l l a m
+أتذكر	ʔ a t a ð a k k a r
+تتذكر	t a t a ð a k k a r
+أتساءل	ʔ a t a s aː ʔ a l
+يتم	j a t i m m
+تمت	t a m m a t
+يهم	j a h u m m
+يهمني	j a h u m m u n iː
+يتعلق	j a t a ʕ a l l a q
+يجدر	j a d͡ʒ d u r
+يستحق	j a s t a ħ i q q
+تستحق	t a s t a ħ i q q
+يحدث	j a ħ d u θ
+حدث	ħ a d a θ a
+حدثت	ħ a d a θ a t
+يجري	j a d͡ʒ r iː
+يبقى	j a b q aː
+تبقى	t a b q aː
+أبقى	ʔ a b q aː
+ابقى	ʔ i b q a
+بقيت	b a q i j t
+يصبح	j u sˤ b i ħ
+تصبح	t u sˤ b i ħ
+أصبحت	ʔ a sˤ b a ħ t
+يصدق	j u sˤ a d d i q
+أصدق	ʔ u sˤ a d d i q
+يعجبني	j u ʕ d͡ʒ i b u n iː
+يطلب	j a tˤ l u b
+تطلب	t a tˤ l u b
+طلبت	tˤ a l a b t
+يحمل	j a ħ m i l
+يقوم	j a q uː m
+تقوم	t a q uː m
+نقوم	n a q uː m
+أقوم	ʔ a q uː m
+يقومون	j a q uː m uː n
+قمت	q u m t
+قامت	q aː m a t
+قاموا	q aː m uː
+قمنا	q u m n aː
+تقومين	t a q uː m iː n
+يعود	j a ʕ uː d
+تعود	t a ʕ uː d
+أعود	ʔ a ʕ uː d
+نعود	n a ʕ uː d
+عدت	ʕ u d t
+عادت	ʕ aː d a t
+يصل	j a sˤ i l
+تصل	t a sˤ i l
+وصل	w a sˤ a l a
+وصلت	w a sˤ a l t
+وصلنا	w a sˤ a l n aː
+أحضرت	ʔ a ħ dˤ a r t
+يتصل	j a t t a sˤ i l
+تتصل	t a t t a sˤ i l
+اتصلت	ʔ i t t a sˤ a l t
+يظهر	j a ðˤ h a r
+تظهر	t a ðˤ h a r
+يتحرك	j a t a ħ a r r a k
+تتحرك	t a t a ħ a r r a k
+تحركوا	t a ħ a r r a k uː
+يتوقف	j a t a w a q q a f
+تتوقف	t a t a w a q q a f
+توقفوا	t a w a q q a f uː
+توقفت	t a w a q q a f t
+يملك	j a m l i k
+تملك	t a m l i k
+نملك	n a m l i k
+يشبه	j u ʃ b i h
+يرتدي	j a r t a d iː
+ترتدي	t a r t a d iː
+ينجح	j a n d͡ʒ a ħ
+نجحت	n a d͡ʒ a ħ t
+يموت	j a m uː t
+تموت	t a m uː t
+أموت	ʔ a m uː t
+ماتت	m aː t a t
+يلعب	j a l ʕ a b
+تلعب	t a l ʕ a b
+يساعد	j u s aː ʕ i d
+أساعدك	ʔ u s aː ʕ i d u k a
+يدفع	j a d f a ʕ
+تدفع	t a d f a ʕ
+أدفع	ʔ a d f a ʕ
+يسمح	j a s m a ħ
+تسمح	t a s m a ħ
+سمحت	s a m a ħ t
+يحصل	j a ħ sˤ u l
+نحصل	n a ħ sˤ u l
+تحصل	t a ħ sˤ u l
+أحصل	ʔ a ħ sˤ u l
+يكفي	j a k f iː
+ينبغي	j a n b a ɣ iː
+يفترض	j u f t a r a dˤ
+يرام	j u r aː m
+مايرام	m aː j u r aː m
+يجعل	j a d͡ʒ ʕ a l
+تجعل	t a d͡ʒ ʕ a l
+يجعلني	j a d͡ʒ ʕ a l u n iː
+يجعلك	j a d͡ʒ ʕ a l u k a
+يهتم	j a h t a m m
+تهتم	t a h t a m m
+ينتظر	j a n t a ðˤ i r
+تنتظر	t a n t a ðˤ i r
+ننتظر	n a n t a ðˤ i r
+ينتهي	j a n t a h iː
+تنتهي	t a n t a h iː
+يبدأ	j a b d a ʔ
+تبدأ	t a b d a ʔ
+نبدأ	n a b d a ʔ
+أجد	ʔ a d͡ʒ i d
+تجد	t a d͡ʒ i d
+نجد	n a d͡ʒ i d
+أبحث	ʔ a b ħ a θ
+تبحث	t a b ħ a θ
+يبحث	j a b ħ a θ
+نبحث	n a b ħ a θ
+أشكرك	ʔ a ʃ k u r u k a
+أعدك	ʔ a ʕ i d u k a
+أخشى	ʔ a x ʃ aː
+أثق	ʔ a θ i q
+تثق	t a θ i q
+أرد	ʔ a r u d d
+أترك	ʔ a t r u k
+تركت	t a r a k t
+أتت	ʔ a t a t
+أتيت	ʔ a t a j t
+جئت	d͡ʒ i ʔ t
+جاءت	d͡ʒ aː ʔ a t
+أغلق	ʔ a ɣ l i q
+أسأل	ʔ a s ʔ a l
+تسأل	t a s ʔ a l
+يسأل	j a s ʔ a l
+أقتل	ʔ a q t u l
+يقتل	j a q t u l
+قتلت	q a t a l t
+أحسنت	ʔ a ħ s a n t a
+أقسم	ʔ u q s i m
+تقلق	t a q l a q
+تقلقي	t a q l a q iː
+تأكل	t a ʔ k u l
+تغادر	t u ɣ aː d i r
+غادرت	ɣ aː d a r t
+قررت	q a r r a r t
+خسرت	x a s i r t
+تلقيت	t a l a q q a j t
+شاهدت	ʃ aː h a d t
+أدركت	ʔ a d r a k t
+لاحظت	l aː ħ a ðˤ t
+كتبت	k a t a b t
+قابلت	q aː b a l t
+نسيت	n a s i j t
+بدأت	b a d a ʔ t
+حصلت	ħ a sˤ a l t
+أرسلت	ʔ a r s a l t
+جلبت	d͡ʒ a l a b t
+سرقت	s a r a q t
+تعلمت	t a ʕ a l l a m t
+كذبت	k a ð a b t
+فقدت	f a q a d t
+وضعت	w a dˤ a ʕ t
+وقعت	w a q a ʕ t
+قضيت	q a dˤ a j t
+مضت	m a dˤ a t
+طابت	tˤ aː b a t
+صنعت	sˤ a n a ʕ t
+اكتشفت	ʔ i k t a ʃ a f t
+انتهيت	ʔ i n t a h a j t
+انتهت	ʔ i n t a h a t
+سقطت	s a q a tˤ t
+تأخرت	t a ʔ a x x a r t
+رحلت	r a ħ a l t
+هرب	h a r a b a
+هربت	h a r a b t
+زال	z aː l a
+زالت	z aː l a t
+زلت	z i l t
+تزال	t a z aː l
+يزال	j a z aː l
+مازال	m aː z aː l a
+مازلت	m aː z i l t
+مازالت	m aː z aː l a t
+لازلت	l aː z i l t
+لست	l a s t
+ليست	l a j s a t
+لسنا	l a s n aː
+ليسوا	l a j s uː
+أليست	ʔ a l a j s a t
+ألست	ʔ a l a s t
+أهذا	ʔ a h aː ð aː
+أهذه	ʔ a h aː ð i h i
+أهو	ʔ a h u w a
+أهناك	ʔ a h u n aː k a
+أأنت	ʔ a ʔ a n t a
+ألديك	ʔ a l a d a j k a
+ماهذا	m aː h aː ð aː
+ماهو	m aː h u w a
+مالذي	m aː l l a ð iː
+لاشيء	l aː ʃ a j ʔ
+للتو	l i t t a w w
+لوحدي	l i w a ħ d iː
+بالطبع	b i tˤ tˤ a b ʕ
+بالكاد	b i l k aː d
+بالمناسبة	b i l m u n aː s a b a
+بهدوء	b i h u d uː ʔ
+بصراحة	b i sˤ a r aː ħ a
+بدلا	b a d a l a n
+بقدر	b i q a d r
+لاحقا	l aː ħ i q a n
+نوعا	n a w ʕ a n
+مثلما	m i θ l a m aː
+مؤخرا	m u ʔ a x x a r a n
+سابقا	s aː b i q a n
+صباحا	sˤ a b aː ħ a n
+حاليا	ħ aː l i j a n
+مسبقا	m u s b a q a n
+عاما	ʕ aː m a n
+وقتا	w a q t a n
+يوما	j a w m a n
+واحدا	w aː ħ i d a n
+أحدا	ʔ a ħ a d a n
+رجلا	r a d͡ʒ u l a n
+جميعا	d͡ʒ a m iː ʕ a n
+جيدا	d͡ʒ a j j i d a n
+جيدة	d͡ʒ a j j i d a
+جديدة	d͡ʒ a d iː d a
+سعيدة	s a ʕ iː d a
+سعيدا	s a ʕ iː d a n
+متأكد	m u t a ʔ a k k i d
+متأكدة	m u t a ʔ a k k i d a
+مختلفة	m u x t a l i f a
+مضحك	m u dˤ ħ i k
+كثيرة	k a θ iː r a
+كاملة	k aː m i l a
+قوية	q a w i j j a
+صعبة	sˤ a ʕ b a
+غبية	ɣ a b i j j a
+ذكية	ð a k i j j a
+عظيمة	ʕ a ðˤ iː m a
+رائعا	r aː ʔ i ʕ a n
+لطيفا	l a tˤ iː f a n
+غريبا	ɣ a r iː b a n
+كبيرا	k a b iː r a n
+طويلا	tˤ a w iː l a n
+بعيدا	b a ʕ iː d a n
+بعيدة	b a ʕ iː d a
+سريعا	s a r iː ʕ a n
+سريعة	s a r iː ʕ a
+قصيرة	q a sˤ iː r a
+قليلة	q a l iː l a
+سيئة	s a j j i ʔ a
+سيئا	s a j j i ʔ a n
+خائفة	x aː ʔ i f a
+خائف	x aː ʔ i f
+غاضبة	ɣ aː dˤ i b a
+مريضة	m a r iː dˤ a
+مستعد	m u s t a ʕ i d d
+مستعدة	m u s t a ʕ i d d a
+محظوظ	m a ħ ðˤ uː ðˤ
+واثقة	w aː θ i q a
+قادم	q aː d i m
+قادمة	q aː d i m a
+قادمون	q aː d i m uː n
+قادرة	q aː d i r a
+حاضر	ħ aː dˤ i r
+حقيقي	ħ a q iː q iː
+حقيقية	ħ a q iː q i j j a
+طبيعي	tˤ a b iː ʕ iː
+صحيحا	sˤ a ħ iː ħ a n
+مباشرة	m u b aː ʃ a r a
+جاهزة	d͡ʒ aː h i z a
+وحيدة	w a ħ iː d a
+ماضية	m aː dˤ i j a
+تالية	t aː l i j a
+ثانوية	θ aː n a w i j j a
+قديمة	q a d iː m a
+أمريكية	ʔ a m r iː k i j j a
+داخلية	d aː x i l i j j a
+مفضل	m u f a dˤ dˤ a l
+مفضلة	m u f a dˤ dˤ a l a
+متحدة	m u t t a ħ i d a
+مبنى	m a b n aː
+مباحث	m a b aː ħ i θ
+مستوى	m u s t a w aː
+بسيطة	b a s iː tˤ a
+خاص	x aː sˤ sˤ
+خاصة	x aː sˤ sˤ a
+حظ	ħ a ðˤ ðˤ
+حظا	ħ a ðˤ ðˤ a n
+كحول	k u ħ uː l
+بشر	b a ʃ a r
+بقاء	b a q aː ʔ
+كلام	k a l aː m
+هروب	h u r uː b
+سماح	s a m aː ħ
+سرية	s i r r i j j a
+قوات	q u w w aː t
+شريط	ʃ a r iː tˤ
+جنون	d͡ʒ u n uː n
+التعامل	ʔ a t t a ʕ aː m u l
+نقود	n u q uː d
+قيادة	q i j aː d a
+ضغط	dˤ a ɣ tˤ
+تحقيقات	t a ħ q iː q aː t
+عمليات	ʕ a m a l i j j aː t
+فتيات	f a t a j aː t
+أسئلة	ʔ a s ʔ i l a
+أصدقائي	ʔ a sˤ d i q aː ʔ iː
+صديقة	sˤ a d iː q a
+عزيزتي	ʕ a z iː z a t iː
+سيدة	s a j j i d a
+سيدات	s a j j i d aː t
+سيداتي	s a j j i d aː t iː
+سادة	s aː d a
+يارجل	j aː r a d͡ʒ u l
+يارفاق	j aː r i f aː q
+جزيلا	d͡ʒ a z iː l a n
+تهانينا	t a h aː n iː n aː
+تبا	t a b b a n
+آه	ʔ aː h
+آسفة	ʔ aː s i f a
+هلا	h a l l aː
+بل	b a l
+كي	k a j
+قط	q a tˤ tˤ
+بد	b u d d
+عبر	ʕ a b r a
+عدا	ʕ a d aː
+ثمة	θ a m m a
+نحو	n a ħ w a
+مدى	m a d aː
+حول	ħ a w l
+حال	ħ aː l
+حسب	ħ a s b
+شكل	ʃ a k l
+شئ	ʃ a j ʔ
+شيئ	ʃ a j ʔ
+مرات	m a r r aː t
+مرتين	m a r r a t a j n
+ساعتين	s aː ʕ a t a j n
+فترة	f a t r a
+رحلة	r i ħ l a
+أنحاء	ʔ a n ħ aː ʔ
+كلمات	k a l i m aː t
+حلوى	ħ a l w aː
+صفقة	sˤ a f q a
+فصل	f a sˤ l
+طيران	tˤ a j a r aː n
+وحش	w a ħ ʃ
+شباب	ʃ a b aː b
+بلاد	b i l aː d
+نجوم	n u d͡ʒ uː m
+سحر	s i ħ r
+مرح	m a r a ħ
+مزيد	m a z iː d
+عديد	ʕ a d iː d
+غضون	ɣ u dˤ uː n
+أحيان	ʔ a ħ j aː n
+قبيل	q a b iː l
+طفلة	tˤ i f l a
+بحرية	b a ħ r i j j a
+حدود	ħ u d uː d
+إنقاذ	ʔ i n q aː ð
+اختبار	ʔ i x t i b aː r
+إعادة	ʔ i ʕ aː d a
+إيقاف	ʔ iː q aː f
+تعديل	t a ʕ d iː l
+عصابة	ʕ i sˤ aː b a
+أعضاء	ʔ a ʕ dˤ aː ʔ
+حفل	ħ a f l
+وسيلة	w a s iː l a
+ملايين	m a l aː j iː n
+رجاءا	r a d͡ʒ aː ʔ a n
+ثالثة	θ aː l i θ a
+رابعة	r aː b i ʕ a
+خامسة	x aː m i s a
+سادسة	s aː d i s a
+سابعة	s aː b i ʕ a
+ثامنة	θ aː m i n a
+العاهرة	ʔ a l ʕ aː h i r a
+لعين	l a ʕ iː n
+لعينة	l a ʕ iː n a
+لعنه	l a ʕ n a
+الذين	ʔ a l l a ð iː n
+الهرب	ʔ a l h a r a b
+محمد	m u ħ a m m a d
+الله	ʔ a ɫ ɫ aː
+طيب	tˤ a j j i b
+وجدت	w a d͡ʒ a d t
+الذهاب	ʔ a ð ð a h aː b
+التي	ʔ a l l a t iː
+ترغب	t a r ɣ a b
+أرغب	ʔ a r ɣ a b
+يرغب	j a r ɣ a b
+تود	t a w a d d
+أخبرت	ʔ a x b a r t
+جعلت	d͡ʒ a ʕ a l t
+قرأت	q a r a ʔ t
+تضع	t a dˤ a ʕ
+يضع	j a dˤ a ʕ
+أضع	ʔ a dˤ a ʕ
+تقف	t a q i f
+يقف	j a q i f
+يدور	j a d uː r
+يمر	j a m u r r
+تمزح	t a m z a ħ
+أمزح	ʔ a m z a ħ
+تستخدم	t a s t a x d i m
+يستخدم	j a s t a x d i m
+تنظر	t a n ðˤ u r
+ينظر	j a n ðˤ u r
+تسير	t a s iː r
+يسير	j a s iː r
+يقود	j a q uː d
+تراه	t a r aː h u
+مجنونة	m a d͡ʒ n uː n a
+موجودة	m a w d͡ʒ uː d a
+متأخر	m u t a ʔ a x x i r
+كافية	k aː f i j a
+واضحة	w aː dˤ i ħ a
+قريبة	q a r iː b a
+عالية	ʕ aː l i j a
+ممتع	m u m t i ʕ
+مليئة	m a l iː ʔ a
+تجاه	t i d͡ʒ aː h a
+أنفسنا	ʔ a n f u s i n aː
+حل	ħ a l l
+دوما	d a w m a n
+سواء	s a w aː ʔ
+حامل	ħ aː m i l
+يدعى	j u d ʕ aː
+حالما	ħ aː l a m aː
+نقل	n a q l
+يعتمد	j a ʕ t a m i d
+تتصرف	t a t a sˤ a r r a f
+تنسى	t a n s aː
+يتوجب	j a t a w a d͡ʒ d͡ʒ a b
+أهم	ʔ a h a m m
+رحل	r a ħ a l a
+أتوقع	ʔ a t a w a q q a ʕ
+توقعت	t a w a q q a ʕ t
+أؤمن	ʔ u ʔ m i n
+أعترف	ʔ a ʕ t a r i f
+سرق	s a r a q a
+حيال	ħ i j aː l a
+خطر	x a tˤ a r
+محق	m u ħ i q q
+محقة	m u ħ i q q a
+مثيرة	m u θ iː r a
+آخرين	ʔ aː x a r iː n
+و	w a
+هو	h u w a
+هي	h i j a
+أنت	ʔ a n t a
+على	ʕ a l aː
+إلى	ʔ i l aː
+إذا	ʔ i ð aː
+أنا	ʔ a n aː
+هذا	h aː ð aː
+لم	l a m
+ليس	l a j s a
+من	m i n
+قبل	q a b l a
+ربما	r u b b a m aː
+أين	ʔ a j n
+تلك	t i l k a
+شخص	ʃ a x sˤ
+علي	ʕ a l a j j a
+أليس	ʔ a l a j s a
+مرحبا	m a r ħ a b aː
+غير	ɣ a j r
+وقت	w a q t
+آسف	ʔ aː s i f
+أمي	ʔ u m m iː
+لأن	l i ʔ a n n a
+قال	q aː l a
+هم	h u m
+دون	d uː n
+نوع	n a w ʕ
+دولار	d uː l aː r
+قام	q aː m a
+عيد	ʕ iː d
+حين	ħ iː n
+داخل	d aː x i l
+دكتور	d u k t uː r
+عدم	ʕ a d a m
+بيت	b a j t
+قصة	q i sˤ sˤ a
+لعبة	l u ʕ b a
+شركة	ʃ a r i k a
+مليون	m i l j uː n
+عدة	ʕ i d d a
+مساعدة	m u s aː ʕ a d a
+كن	k u n
+شرطة	ʃ u r tˤ a
+اسمي	ʔ i s m iː
+كرة	k u r a
+قسم	q i s m
+شهر	ʃ a h r
+أسف	ʔ a s a f
+قاتل	q aː t i l
+أما	ʔ a m m aː
+غبي	ɣ a b i j j
+شمس	ʃ a m s
+نفس	n a f s
+رقم	r a q m
+عرض	ʕ a r dˤ
+وسط	w a s a tˤ
+ضرب	dˤ a r b
+خلف	x a l f a
+الجمعة	ʔ a l d͡ʒ u m ʕ a
+بالضبط	b i dˤ dˤ a b tˤ
+قهوة	q a h w a
+قضاء	q a dˤ aː ʔ
+بعد	b a ʕ d
+كانت	k aː n a t
+كانا	k aː n aː
+كلاهما	k i l aː h u m aː
+كلانا	k i l aː n aː
+أنتي	ʔ a n t i
+يأتي	j a ʔ t iː
+تأتي	t a ʔ t iː
+أنه	ʔ a n n a h u
+إنه	ʔ i n n a h u
+أنها	ʔ a n n a h aː
+إنها	ʔ i n n a h aː
+أنهم	ʔ a n n a h u m
+إنهم	ʔ i n n a h u m
+أنك	ʔ a n n a k a
+إنك	ʔ i n n a k a
+أنني	ʔ a n n a n iː
+إنني	ʔ i n n a n iː
+أننا	ʔ a n n a n aː
+إننا	ʔ i n n a n aː
+لكنه	l aː k i n n a h u
+لكنها	l aː k i n n a h aː
+لكنهم	l aː k i n n a h u m
+لكنك	l aː k i n n a k a
+لكنني	l aː k i n n a n iː
+لكني	l aː k i n n iː
+لكننا	l aː k i n n a n aː
+سيد	s a j j i d
+كل	k u l l
+لابد	l aː b u d d
+لأني	l i ʔ a n n iː
+بأني	b i ʔ a n n iː
+كوني	k uː n iː
+بلدي	b a l a d iː
+أتصل	ʔ a t t a sˤ i l
+سوى	s i w aː
+لابأس	l aː b a ʔ s
+أيها	ʔ a j j u h aː
+أيتها	ʔ a j j a t u h aː
+يديك	j a d a j k a
+فضلك	f a dˤ l i k a
+# review fixes 2026-12-28
+لك	l a k a
+لكم	l a k u m
+مني	m i n n iː
+أني	ʔ a n n iː
+أوه	ʔ oː h
+رجل	r a d͡ʒ u l
+انتظر	ʔ i n t a ðˤ i r
+أحتاج	ʔ a ħ t aː d͡ʒ
+وقد	w a q a d
+وكل	w a k u l l
+تفضل	t a f a dˤ dˤ a l
+تفهم	t a f h a m
+تعلم	t a ʕ l a m
+تفكر	t u f a k k i r
+أحب	ʔ u ħ i b b
+واقع	w aː q i ʕ
+هاتف	h aː t i f
+حب	ħ u b b
+أولى	ʔ uː l aː
+ملك	m a l i k
+نساء	n i s aː ʔ
+فرصة	f u r sˤ a
+مدة	m u d d a
+وشك	w a ʃ k
+سيء	s a j j i ʔ
+آمل	ʔ aː m u l
+تعالي	t a ʕ aː l a j
+لأي	l i ʔ a j j
+اليوم	ʔ a l j a w m
+الآن	ʔ a l ʔ aː n
+بسبب	b i s a b a b
+بدون	b i d uː n
+للغاية	l i l ɣ aː j a
+فوق	f a w q a
+عليك	ʕ a l a j k a
+عليه	ʕ a l a j h i
+عليها	ʕ a l a j h aː
+عليهم	ʕ a l a j h i m
+عليكم	ʕ a l a j k u m
+علينا	ʕ a l a j n aː
+إليك	ʔ i l a j k a
+إليه	ʔ i l a j h i
+إليها	ʔ i l a j h aː
+إلينا	ʔ i l a j n aː
+كلا	k a l l aː
+كما	k a m aː
+أي	ʔ a j j
+أمن	ʔ a m n
+أمك	ʔ u m m u k a
+الذي	ʔ a l l a ð iː
+بذلك	b i ð aː l i k a
+ثم	θ u m m a
+كذلك	k a ð aː l i k a
+الأن	ʔ a l ʔ aː n
+لكي	l i k a j
+إلي	ʔ i l a j j a
+وانا	w a ʔ a n aː

@@ -1,0 +1,15 @@
+ar.txt: a table of Arabic spellings (without vowel marks) and their pronunciations, for the Arabic kana in Ruby Captions.
+
+Pronunciations from Wiktionary (https://www.wiktionary.org/), by Wiktionary contributors,
+as extracted by WikiPron (https://github.com/CUNY-CL/wikipron, data/scrape/tsv/ara_arab_broad.tsv;
+WikiPron's code is Apache-2.0, its data is from Wiktionary).
+Licensed under Creative Commons Attribution-ShareAlike (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: only the spellings that the 30,000 most frequent subtitle words are looked up by are kept (about
+5,000), chosen with the OpenSubtitles frequency list of FrequencyWords
+(https://github.com/hermitdave/FrequencyWords, content/2018/ar/ar_50k.txt, by Hermit Dave, CC BY-SA 4.0);
+one pronunciation per spelling (the first one WikiPron lists); about 790 lines of tools/ar-extra.tsv
+(frequent words WikiPron lacks, written by the authors of Ruby Captions, and a few readings that replace
+WikiPron's first one) are added (tools/ar-dict.py).
+This file is under CC BY-SA 4.0 too; the rest of Ruby Captions stays under its own license (MIT).

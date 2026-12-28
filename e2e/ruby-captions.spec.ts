@@ -42,6 +42,12 @@ const HI = `WEBVTT
 00:00:01.000 --> 00:00:03.000
 आप बहुत अच्छा हैं। [हँसी] Hello
 `;
+const AR = `WEBVTT
+
+1
+00:00:01.000 --> 00:00:03.000
+شكراً يا صديقي [ضحك] Hello
+`;
 const PT = `WEBVTT
 
 1
@@ -78,7 +84,7 @@ const JA = `WEBVTT
 `;
 const track = (lang: string, label: string, file: string) =>
   ({new_track_id: lang, language: lang, languageDescription: label, rawTrackType: 'subtitles', ttDownloadables: {'webvtt-lssdh-ios8': {urls: [{url: CDN + file}]}}});
-const MANIFEST = JSON.stringify({result: {movieId: 80000001, timedtexttracks: [track('en', 'English', 'en.vtt'), track('ja', '日本語', 'ja.vtt'), track('ko', '한국어', 'ko.vtt'), track('de', 'Deutsch', 'de.vtt'), track('es', 'Español', 'es.vtt'), track('it', 'Italiano', 'it.vtt'), track('hi', 'हिन्दी', 'hi.vtt'), track('fr', 'Français', 'fr.vtt'), track('pt', 'Português', 'pt.vtt'), track('zh', '中文', 'zh.vtt')]}});
+const MANIFEST = JSON.stringify({result: {movieId: 80000001, timedtexttracks: [track('en', 'English', 'en.vtt'), track('ja', '日本語', 'ja.vtt'), track('ko', '한국어', 'ko.vtt'), track('de', 'Deutsch', 'de.vtt'), track('es', 'Español', 'es.vtt'), track('it', 'Italiano', 'it.vtt'), track('hi', 'हिन्दी', 'hi.vtt'), track('ar', 'العربية', 'ar.vtt'), track('fr', 'Français', 'fr.vtt'), track('pt', 'Português', 'pt.vtt'), track('zh', '中文', 'zh.vtt')]}});
 // The player, a video whose currentTime the test sets, and a manifest parsed the way Netflix's player does.
 const PAGE = `<!doctype html><html><head><meta name="viewport" content="width=device-width"></head>
 <body style="margin:0;background:#000"><div data-uia="player" style="position:fixed;inset:0">
@@ -94,7 +100,7 @@ const test = base.extend<{context: BrowserContext; sw: Worker; page: Page}>({
     const context = await chromium.launchPersistentContext('', {channel: 'chromium', viewport: {width: 1280, height: 720},
       args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`]});
     await context.route('https://www.netflix.com/**', r => r.fulfill({contentType: 'text/html', body: PAGE}));
-    await context.route(CDN + '**', r => r.fulfill({contentType: 'text/vtt', body: r.request().url().endsWith('ja.vtt') ? JA : r.request().url().endsWith('ko.vtt') ? KO : r.request().url().endsWith('de.vtt') ? DE : r.request().url().endsWith('es.vtt') ? ES : r.request().url().endsWith('it.vtt') ? IT : r.request().url().endsWith('hi.vtt') ? HI : r.request().url().endsWith('fr.vtt') ? FR : r.request().url().endsWith('pt.vtt') ? PT : r.request().url().endsWith('zh.vtt') ? ZH : VTT}));
+    await context.route(CDN + '**', r => r.fulfill({contentType: 'text/vtt', body: r.request().url().endsWith('ja.vtt') ? JA : r.request().url().endsWith('ko.vtt') ? KO : r.request().url().endsWith('de.vtt') ? DE : r.request().url().endsWith('es.vtt') ? ES : r.request().url().endsWith('it.vtt') ? IT : r.request().url().endsWith('hi.vtt') ? HI : r.request().url().endsWith('ar.vtt') ? AR : r.request().url().endsWith('fr.vtt') ? FR : r.request().url().endsWith('pt.vtt') ? PT : r.request().url().endsWith('zh.vtt') ? ZH : VTT}));
     await use(context);
     await context.close();
   },
@@ -286,4 +292,34 @@ test('Hindi second subtitle: kana by spelling rules, [हँसी] and Latin Hi
   await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')].map(r => r.textContent).join(' ')),
     {timeout: 20_000}).toBe('アープ バフト アッチャー ヘーン');
   expect((await inShadow(page, '.sub'))!.text).toContain('[हँसी]');
+});
+
+test('Arabic second subtitle: kana from the spelling table, right to left, [ضحك] and Latin stay plain', async ({page, sw}) => {
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ar', cc: false}}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')].map(r => r.textContent).join(' ')),
+    {timeout: 20_000}).toBe('シュクラン ヤー サディーキー');
+  expect((await inShadow(page, '.sub'))!.text).toContain('[ضحك]');
+  // right to left: the first word is the rightmost, and each rt sits above its own word (its center inside the word's span, its middle higher than the word's)
+  const boxes = await page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub ruby')].map(r => {
+    const rt = r.querySelector('rt')!.getBoundingClientRect(), all = r.getBoundingClientRect();
+    const word = [...r.childNodes].find(n => n.nodeType === 3)!, range = document.createRange();
+    range.selectNodeContents(word);
+    const w = range.getBoundingClientRect();
+    return {wordLeft: w.left, wordRight: w.right, wordMid: (w.top + w.bottom) / 2, rtCenter: (rt.left + rt.right) / 2, rtMid: (rt.top + rt.bottom) / 2, all: all.right};
+  }));
+  expect(boxes).toHaveLength(3);
+  for (const b of boxes) {
+    expect(b.rtCenter).toBeGreaterThan(b.wordLeft - 1);
+    expect(b.rtCenter).toBeLessThan(b.wordRight + 1);
+    expect(b.rtMid).toBeLessThan(b.wordMid);
+  }
+  expect(boxes[0]!.wordLeft).toBeGreaterThan(boxes[1]!.wordLeft); // the first word is to the right of the second
+  expect(boxes[1]!.wordLeft).toBeGreaterThan(boxes[2]!.wordLeft);
+  // the lines under the video (portrait) are right to left too
+  await page.setViewportSize({width: 412, height: 915});
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.tr .cue.cur > div')].map(d => getComputedStyle(d).direction)),
+    {timeout: 20_000}).toEqual(['rtl']);
+  expect((await inShadow(page, '.tr .cue.cur'))!.text).toContain('シュクラン');
 });

@@ -5,6 +5,7 @@ import {deKana, type DeData} from './de';
 import {esKana} from './es';
 import {itKana} from './it';
 import {hiKana} from './hi';
+import {arKana, type ArData} from './ar';
 import {frKana, type FrData} from './fr';
 import {ptKana, type PtData} from './pt';
 import {markTone, toneOf, zhKana, zhPinyin, zhSandhi, zhSegment, type ZhData} from './zh';
@@ -98,6 +99,14 @@ const HI = '\\u0900-\\u0963\\u200C\\u200D';
 export const hiLines = (cue: Cue, s: Settings) =>
   wordLines(cue, new RegExp(`\\[[^\\]]*\\]|[${HI}]+|[^${HI}[]+|\\[`, 'g'), tok => new RegExp(`^[${HI}]`).test(tok),
     tok => hiKana(tok).map(x => { const cls = s.hiAsp ? x.cls : x.cls.replace('ka', '').trim(); return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }));
+
+// Arabic: kana from the spelling -> IPA table (ar.ts); words in Arabic script only (Latin, digits, ، ؟ and [ضحك] stay plain); function words l1, the rest l2;
+// emphatic consonants rs, throat consonants ka (only when s.arThroat). No kana for a word the table lacks.
+const AR = '\\u0621-\\u065F\\u0670';
+export const arLines = (cue: Cue, s: Settings, data: ArData) =>
+  wordLines(cue, new RegExp(`\\[[^\\]]*\\]|[${AR}]+|[^${AR}[]+|\\[`, 'g'), tok => new RegExp(`^[${AR}]`).test(tok),
+    tok => arKana(tok, data).map(x => { const cls = s.arThroat ? x.cls : x.cls.replace('ka', '').trim(); return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }))
+    .map(div => { div.dir = 'rtl'; return div; }); // a ruby is one box to the bidi algorithm: without dir the words of a line would run left to right
 
 // French: kana from the IPA model (fr.ts); the last syllable stressed (l2); a nasal vowel gets the na class only when s.frNasal
 export const frLines = (cue: Cue, s: Settings, data: FrData) =>

@@ -2,6 +2,7 @@
 // ensureEn / ensureKo / ensureDe (called from langs.ts) ready what a language needs.
 import {parseCmudict, type Dict} from 'en-kana';
 import {parseDeData, type DeData} from './de';
+import {parseArData, type ArData} from './ar';
 import {parseFrData, type FrData} from './fr';
 import {parsePtData, type PtData} from './pt';
 import {parseZhData, type ZhData} from './zh';
@@ -10,6 +11,7 @@ export let dict: Dict | null = null; // CMUdict (3.6 MB)
 export let ranks: Map<string, number> | null = null; // basic words (NGSL): word form -> rank of its lemma, 1 = most frequent
 export let de: DeData | null = null; // German: what the spelling rules say wrong, and compound parts (Wiktionary)
 export let fr: FrData | null = null; // French: the IPA model (Wiktionary)
+export let ar: ArData | null = null; // Arabic: spelling -> IPA table (Wiktionary)
 export let pt: PtData | null = null; // Portuguese: the IPA model (Wiktionary)
 export let zh: ZhData | null = null; // Chinese: words and pinyin (CC-CEDICT)
 const started = new Set<string>();
@@ -44,6 +46,14 @@ export function ensureFr(onLoad: () => void) {
   started.add('fr');
   fetch(chrome.runtime.getURL('fr.txt')).then(r => r.text())
     .then(t => { fr = parseFrData(t); onLoad(); }, e => console.debug('ruby-captions: fr.txt', e));
+}
+
+export function ensureAr(onLoad: () => void) {
+  addFont();
+  if (started.has('ar')) return;
+  started.add('ar');
+  fetch(chrome.runtime.getURL('ar.txt')).then(r => r.text())
+    .then(t => { ar = parseArData(t); onLoad(); }, e => console.debug('ruby-captions: ar.txt', e));
 }
 
 export function ensurePt(onLoad: () => void) {
