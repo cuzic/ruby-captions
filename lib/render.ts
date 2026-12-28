@@ -3,6 +3,7 @@ import {annotate, type Dict} from 'en-kana';
 import {isHangul, koKana} from './ko';
 import {deKana, type DeData} from './de';
 import {esKana} from './es';
+import {frKana, type FrData} from './fr';
 import type {Lang} from './langs';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
@@ -81,6 +82,11 @@ export const koLines = (cue: Cue, s: Settings) =>
 export const deLines = (cue: Cue, s: Settings, dict: DeData | null) =>
   wordLines(cue, /\[[^\]]*\]|[A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß[]+|\[/g, tok => /^[A-Za-zÄÖÜäöüß]/.test(tok),
     tok => deKana(tok, dict).map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa ?? x.kana : x.kana))); // IPA only for words in the dictionary
+
+// French: kana from the IPA model (fr.ts); the last syllable stressed (l2); a nasal vowel gets the na class only when s.frNasal
+export const frLines = (cue: Cue, s: Settings, data: FrData | null) =>
+  wordLines(cue, /\[[^\]]*\]|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[^A-Za-zÀ-ÖØ-öø-ÿŒœ[]+|\[/g, tok => /^[A-Za-zÀ-ÖØ-öø-ÿŒœ]/.test(tok),
+    tok => frKana(tok, data).map(x => { const cls = x.cls === 'na' && !s.frNasal ? '' : x.cls; return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }));
 
 // Spanish: kana by spelling rules (es.ts); the stressed syllable as a stressed one in English (l2), the rest dim (l1)
 export const esLines = (cue: Cue, s: Settings, spain: boolean) =>

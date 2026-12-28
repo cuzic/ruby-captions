@@ -16,6 +16,8 @@ rt{font-size:.5em}
 .k .um{border-bottom:.1em dotted currentColor}
 /* Spanish: a trilled r (rr, initial r) pink, away from Korean's orange */
 .k .rr{color:#ff9ad5}
+/* French: a nasal vowel (ン) light blue */
+.k .na{color:#7fd6ff}
 /* Spanish: the Spain-only θ (z, ce, ci), as for German's um but dashed */
 .k .th{border-bottom:.1em dashed currentColor}
 .k .sq{display:inline-block;transform-origin:center}

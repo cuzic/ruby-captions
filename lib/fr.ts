@@ -6,8 +6,8 @@
 // word is read by itself. WikiPron has no stress marks: the last syllable that is not a schwa gets level 2.
 import {entryIpa, makeToUnits, parseModel, R, type ModelData} from './ipa-model.ts';
 
-// level 2: the stressed syllable; um: y ø œ (kana has no letter for them); ipa: the syllable in IPA
-export type FrSyllable = {kana: string; level: 1 | 2; cls: '' | 'um'; ipa: string};
+// level 2: the stressed syllable; um: y ø œ (kana has no letter for them); na: a nasal vowel (ン; the same kana as an n); ipa: the syllable in IPA
+export type FrSyllable = {kana: string; level: 1 | 2; cls: '' | 'um' | 'na'; ipa: string};
 export type FrData = ModelData;
 export const parseFrData = parseModel;
 
@@ -124,6 +124,6 @@ export function frIpaKana(ipa: string): FrSyllable[] {
   const s = syllables(phones(ipa));
   let at = s.length - 1;
   while (at > 0 && s[at]!.v === 'ə') at--;
-  return s.map((x, i) => ({kana: sylKana(x, i === s.length - 1), level: i === at ? 2 : 1, cls: /^[yøœ]$/.test(x.v) ? 'um' : '',
+  return s.map((x, i) => ({kana: sylKana(x, i === s.length - 1), level: i === at ? 2 : 1, cls: x.v.endsWith('\u0303') ? 'na' : /^[yøœ]$/.test(x.v) ? 'um' : '',
     ipa: x.on.join('') + x.v + x.co.join('')}));
 }

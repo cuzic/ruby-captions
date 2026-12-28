@@ -2,6 +2,11 @@ import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {frKana, parseFrData} from '../lib/fr';
+import {parseHTML} from 'linkedom';
+import {frLines} from '../lib/render';
+import {LANGS} from '../lib/langs';
+import {parseVtt} from '../lib/vtt';
+import {DEFAULTS} from '../lib/settings';
 import {deKana, parseDeData} from '../lib/de';
 
 // the model (assets/fr-ipa/fr.txt, tools/fr-model.ts); the words below are among its list, said as Wiktionary says them
@@ -26,7 +31,7 @@ test('stress: the last syllable; weak words none; um for y ø œ', () => {
   assert.equal(stress('le'), -1);
   assert.equal(stress('de'), -1);
   assert.deepEqual(frKana('tu', dict).map(x => x.cls), ['um']);
-  assert.deepEqual(frKana('bon', dict).map(x => x.cls), ['']);
+  assert.deepEqual(frKana('rouge', dict).map(x => x.cls), ['']);
 });
 
 test('elision, hyphen, apostrophe forms', () => {
@@ -49,4 +54,19 @@ test('a word that is not in the list: the trie guesses; capitals; no model, no k
 test('German is not changed by the shared model code', () => {
   const de = parseDeData(readFileSync('assets/de-ipa/de.txt', 'utf8'));
   assert.equal(deKana('Vater', de).map(x => x.kana).join(''), 'ファーター');
+});
+
+test('nasal vowels get the na class; frLines drops it when frNasal is off; IPA; plain [Rires]; no model: null', () => {
+  assert.deepEqual(frKana('bon', dict).map(x => x.cls), ['na']);
+  assert.deepEqual(frKana('bonne', dict).map(x => x.cls), ['']);
+  Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
+  const cue = parseVtt("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nL'homme bon [Rires]\n")[0]!;
+  const html = (s: Partial<typeof DEFAULTS>) => frLines(cue, {...DEFAULTS, ...s}, dict).map(d => d.innerHTML).join('');
+  assert.equal(html({frNasal: true}).includes('na'), true);
+  assert.equal(html({frNasal: false}).includes('na'), false);
+  assert.equal(html({kana: 'ipa'}).includes('bɔ̃'), true);
+  assert.equal(html({}).includes('[Rires]'), true);
+  const fr = LANGS.find(l => l.code === 'fr')!;
+  assert.equal(fr.match('fr-CA'), true);
+  assert.equal(fr.lines(cue, DEFAULTS), null);
 });
