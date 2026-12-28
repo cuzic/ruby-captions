@@ -2,16 +2,16 @@
 import {annotate, type Dict} from 'en-kana';
 import {isHangul, koKana} from './ko';
 import {deKana, type DeData} from './de';
+import type {Lang} from './langs';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
 
-// null: no kana (off, not English / Korean / German, or the dictionary not loaded yet); 'ko': Korean; 'de': German
-export type KanaCtx = {dict: Dict; ranks: Map<string, number> | null} | 'ko' | {de: DeData | null} | null;
+// null: no kana (off, a language without any, or its data not loaded yet)
+export type KanaCtx = Lang | null;
 
 export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
-  if (k === 'ko') return koLines(c, s);
-  if (k && 'de' in k) return deLines(c, s, k.de);
-  if (k) return kanaLines(c, s, k);
+  const l = k?.lines(c, s);
+  if (l) return l;
   return c.lines.map(line => {
     const div = document.createElement('div');
     for (const seg of line) {
@@ -27,7 +27,7 @@ export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
 }
 
 // One cue: words get ruby with per-syllable stress levels; punctuation and unknown words stay plain.
-function kanaLines(cue: Cue, s: Settings, {dict, ranks}: Exclude<KanaCtx, 'ko' | {de: DeData | null} | null>): HTMLDivElement[] {
+export function kanaLines(cue: Cue, s: Settings, {dict, ranks}: {dict: Dict; ranks: Map<string, number> | null}): HTMLDivElement[] {
   const texts = cue.lines.map(line => line.map(seg => seg.text ?? seg.base).join('').replace(/\u2019/g, "'")); // I’m -> I'm, one word
   // CC sound descriptions like [laughs] are not speech: no kana, and not part of the sentence
   const SOUND = /\[[^\]]*\]/g;
@@ -55,40 +55,31 @@ function kanaLines(cue: Cue, s: Settings, {dict, ranks}: Exclude<KanaCtx, 'ko' |
   });
 }
 
-// Korean: each run of Hangul is a word; its kana is colored by the onset as said (aspirated / tense), the rhythm setting's colors.
-function koLines(cue: Cue, s: Settings): HTMLDivElement[] {
+// Split each line into tokens; a word token becomes <ruby>word<rt>spans</rt></ruby>, the rest (CC sounds like [laughs] too) stays plain.
+function wordLines(cue: Cue, re: RegExp, isWord: (tok: string) => boolean, rt: (tok: string) => HTMLElement[]): HTMLDivElement[] {
   return cue.lines.map(line => {
     const div = document.createElement('div');
     const text = line.map(seg => seg.text ?? seg.base).join('');
-    for (const tok of text.match(/\[[^\]]*\]|[가-힣]+|[^가-힣[]+|\[/g) || []) {
-      if (!isHangul(tok[0]!)) { div.append(tok); continue; } // CC sound descriptions [웃음] keep their place, no kana
+    for (const tok of text.match(re) || []) {
+      if (!isWord(tok)) { div.append(tok); continue; }
       const ruby = document.createElement('ruby');
-      const rt = document.createElement('rt');
-      for (const x of koKana(tok, s.koSmall)) rt.append(span(x.cls, x.kana));
-      ruby.append(tok, rt);
+      const r = document.createElement('rt');
+      r.append(...rt(tok));
+      ruby.append(tok, r);
       div.append(ruby);
     }
     return div;
   });
 }
 
+// Korean: each run of Hangul is a word; its kana is colored by the onset as said (aspirated / tense), the rhythm setting's colors.
+export const koLines = (cue: Cue, s: Settings) =>
+  wordLines(cue, /\[[^\]]*\]|[가-힣]+|[^가-힣[]+|\[/g, tok => isHangul(tok[0]!), tok => koKana(tok, s.koSmall).map(x => span(x.cls, x.kana)));
+
 // German: each word gets kana by spelling rules (de.ts); the stressed syllable as a stressed one in English (l2), the rest dim (l1)
-function deLines(cue: Cue, s: Settings, dict: DeData | null): HTMLDivElement[] {
-  return cue.lines.map(line => {
-    const div = document.createElement('div');
-    const text = line.map(seg => seg.text ?? seg.base).join('');
-    for (const tok of text.match(/\[[^\]]*\]|[A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß[]+|\[/g) || []) {
-      if (!/^[A-Za-zÄÖÜäöüß]/.test(tok)) { div.append(tok); continue; } // CC sound descriptions [Lachen] stay, no kana
-      const ruby = document.createElement('ruby');
-      const rt = document.createElement('rt');
-      const ipa = s.kana === 'ipa';
-      for (const x of deKana(tok, dict)) rt.append(span(`l${x.level}${x.cls && ' ' + x.cls}`, ipa ? x.ipa ?? x.kana : x.kana)); // IPA only for words in the dictionary
-      ruby.append(tok, rt);
-      div.append(ruby);
-    }
-    return div;
-  });
-}
+export const deLines = (cue: Cue, s: Settings, dict: DeData | null) =>
+  wordLines(cue, /\[[^\]]*\]|[A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß[]+|\[/g, tok => /^[A-Za-zÄÖÜäöüß]/.test(tok),
+    tok => deKana(tok, dict).map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa ?? x.kana : x.kana))); // IPA only for words in the dictionary
 
 // Easy words get no kana (the empty rt keeps the line height): weak words, and the most basic words.
 export function skipRuby(word: string, level: number, skip: number, ranks: Map<string, number> | null): boolean {

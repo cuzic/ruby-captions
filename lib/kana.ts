@@ -1,5 +1,5 @@
 // Kana needs the kana font, and for English en-kana's dictionary and the basic word list, for German the IPA dictionary:
-// ensure() readies what a language needs, once each.
+// ensureEn / ensureKo / ensureDe (called from langs.ts) ready what a language needs.
 import {parseCmudict, type Dict} from 'en-kana';
 import {parseDeData, type DeData} from './de';
 
@@ -8,21 +8,25 @@ export let ranks: Map<string, number> | null = null; // basic words (NGSL): word
 export let de: DeData | null = null; // German: what the spelling rules say wrong, and compound parts (Wiktionary)
 const started = new Set<string>();
 
-// onLoad: after each file arrives (things drawn without it need drawing again)
-export function ensure(lang: 'en' | 'ko' | 'de', onLoad: () => void) {
+// onLoad: after each file arrives (things drawn without it need drawing again). Each readies its data once.
+export function ensureEn(onLoad: () => void) {
   addFont();
-  if (started.has(lang)) return;
-  started.add(lang);
-  if (lang === 'de') {
-    fetch(chrome.runtime.getURL('de.txt')).then(r => r.text())
-      .then(t => { de = parseDeData(t); onLoad(); }, e => console.debug('ruby-captions: de.txt', e));
-    return;
-  }
-  if (lang !== 'en') return;
+  if (started.has('en')) return;
+  started.add('en');
   fetch(chrome.runtime.getURL('cmudict.dict')).then(r => r.text()).then(t => { dict = parseCmudict(t); onLoad(); }, e => console.debug('ruby-captions: dictionary', e));
   fetch(chrome.runtime.getURL('ngsl.txt')).then(r => r.text())
     .then(t => { ranks = new Map(t.trim().split('\n').flatMap((line, i) => line.split(' ').map(w => [w, i + 1] as const))); onLoad(); },
       e => console.debug('ruby-captions: ngsl', e));
+}
+
+export function ensureKo() { addFont(); } // no data file
+
+export function ensureDe(onLoad: () => void) {
+  addFont();
+  if (started.has('de')) return;
+  started.add('de');
+  fetch(chrome.runtime.getURL('de.txt')).then(r => r.text())
+    .then(t => { de = parseDeData(t); onLoad(); }, e => console.debug('ruby-captions: de.txt', e));
 }
 
 // @font-face is ignored inside a shadow root, so the font is declared on the page.

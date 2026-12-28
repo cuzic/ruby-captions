@@ -1,7 +1,7 @@
 // The settings button (MX Player style) and its panel on the player: speed, kana, legibility.
 import {keepTouches, type Ui} from './overlay';
 import {episode} from './player';
-import {CHOICES, rulesFor, type Choice, type Settings} from './settings';
+import {CHOICES, RULE_SELECTOR, rulesFor, type Choice, type Settings} from './settings';
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 let spdTimer = 0;
@@ -72,7 +72,7 @@ export function syncPanel({spd, panel}: Ui, s: Settings, r: number, visible: boo
   for (const b of all('button[data-t]')) b.setAttribute('aria-pressed', String(!!s[b.dataset.t as keyof Settings]));
   panel.querySelector('button[data-show]')!.setAttribute('aria-pressed', String(visible));
   const rules = rulesFor(s.second); // only the second subtitle's language's kana rules
-  for (const e of panel.querySelectorAll<HTMLElement>('.en, .ko')) e.hidden = !e.classList.contains(rules ?? '-');
+  for (const e of panel.querySelectorAll<HTMLElement>(RULE_SELECTOR)) e.hidden = !e.classList.contains(rules ?? '-');
 }
 
 // Shows the button for a few seconds after the player is touched (or the mouse moves over it); not while the panel is open.

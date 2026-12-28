@@ -87,7 +87,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   // only the chosen language's kana rules: English's (liaison, weak words ...) or Korean's (small finals)
   const rules = () => {
     const v = sel.value, r = S.rulesFor(sel.disabled || missing ? s.second : v ? {lang: v.replace(/:cc$/, ''), cc: false} : null);
-    for (const e of document.querySelectorAll<HTMLElement>('.en, .ko')) e.hidden = !e.classList.contains(r ?? '-');
+    for (const e of document.querySelectorAll<HTMLElement>(S.RULE_SELECTOR)) e.hidden = !e.classList.contains(r ?? '-');
   };
   rules();
   sel.addEventListener('change', () => { missing = false; $('note').textContent = ''; rules(); }, true);

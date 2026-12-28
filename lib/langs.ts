@@ -1,0 +1,25 @@
+// One entry per kana language. To add one: an entry here + test/<code>.test.ts + an E2E case + a README section (tools/lang-check.ts checks all four); settings items of its own: settings.ts RULE_LANGS.
+import * as Kana from './kana';
+import {deLines, kanaLines, koLines} from './render';
+import type {Cue} from './vtt';
+import type {Settings} from './settings';
+
+export interface Lang {
+  code: string;
+  match: (subtitleLang: string) => boolean;
+  ensure?: (onLoad: () => void) => void; // ready its data once (only when that language's subtitle is shown)
+  lines: (cue: Cue, s: Settings) => HTMLDivElement[] | null; // null: data not ready yet, plain lines
+}
+
+export const EN: Lang = {
+  code: 'en', match: l => /^en\b/.test(l), ensure: Kana.ensureEn,
+  lines: (c, s) => Kana.dict ? kanaLines(c, s, {dict: Kana.dict, ranks: Kana.ranks}) : null,
+};
+
+export const LANGS: Lang[] = [
+  EN,
+  {code: 'ko', match: l => /^ko\b/.test(l), ensure: Kana.ensureKo, lines: koLines},
+  {code: 'de', match: l => /^de\b/.test(l), ensure: Kana.ensureDe, lines: (c, s) => deLines(c, s, Kana.de)}, // spelling rules until the dictionary arrives
+];
+
+export const langFor = (subtitleLang: string | undefined): Lang | undefined => LANGS.find(l => l.match(subtitleLang ?? ''));

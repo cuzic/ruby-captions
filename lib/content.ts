@@ -1,11 +1,11 @@
 // Content script (ISOLATED world): playback speed keys and the second subtitle overlay. The state and what drives it.
-import * as Kana from './kana';
 import {FROM_MAIN, TRACKS, type TracksReply} from './messages';
 import {attach, showLines, showOsd, styleBox, type Ui} from './overlay';
 import {initPanel, showSpd, syncPanel} from './panel';
 import {mediaKeys, seek, setLineStep, setOsd} from './player';
 import * as Settings from './settings';
 import * as Source from './source';
+import {EN, langFor} from './langs';
 import type {KanaCtx} from './render';
 import {initTranscript, renderTranscript} from './transcript';
 import {activeCues, type Cue} from './vtt';
@@ -16,10 +16,8 @@ let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: settings.below 'pair', Netf
 let ui: Ui | null = null, visible = true;
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
 const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
-// English, Korean or German second subtitle with kana on; German shows spelling-rule kana until its dictionary arrives
-const lang = () => settings.second?.lang.slice(0, 2);
-const kanaOn = () => settings.kana !== 'off' && (demo || ['en', 'ko', 'de'].includes(lang() ?? ''));
-const kanaCtx = (): KanaCtx => !kanaOn() ? null : lang() === 'ko' ? 'ko' : lang() === 'de' ? {de: Kana.de} : Kana.dict ? {dict: Kana.dict, ranks: Kana.ranks} : null;
+// the second subtitle's language with kana on (see langs.ts); the demo uses English
+const kanaCtx = (): KanaCtx => settings.kana === 'off' ? null : langFor(settings.second?.lang) ?? (demo ? EN : null);
 
 // Something the overlay or the transcript shows has changed: both redraw on the next frame.
 function invalidate() { shown = null; trKey = null; }
@@ -133,7 +131,7 @@ function setRate(r: number) { if (video) video.playbackRate = Math.min(3, Math.m
 function syncSpeed() { if (ui) syncPanel(ui, settings, video ? video.playbackRate : 1, visible); }
 function spdOn() { if (ui) showSpd(ui.spd, ui.panel, settings, syncSpeed); }
 
-function ensureDict() { if (kanaOn()) Kana.ensure(lang() === 'ko' || lang() === 'de' ? lang() as 'ko' | 'de' : 'en', invalidate); }
+function ensureDict() { kanaCtx()?.ensure?.(invalidate); }
 
 function reset() { Source.reset(); cues = []; jaCues = []; invalidate(); }
 
