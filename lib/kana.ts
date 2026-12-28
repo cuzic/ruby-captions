@@ -1,6 +1,7 @@
-// Kana needs the kana font, and for English en-kana's dictionary and the basic word list, for German the IPA dictionary:
+// Kana needs the kana font, and for English the pronunciation dictionary (assets/en/en.bin) and the basic word list, for German the IPA dictionary:
 // ensureEn / ensureKo / ensureDe (called from langs.ts) ready what a language needs.
-import {parseCmudict, type Dict} from 'en-kana';
+import {OVERRIDES, type Dict} from 'en-kana';
+import {SEG, decodeDictSliced} from './en-dict';
 import {parseDeData, type DeData} from './de';
 import {parseArData, type ArData} from './ar';
 import {parseIdData, type IdData} from './id';
@@ -9,7 +10,7 @@ import {parseFrData, type FrData} from './fr';
 import {parsePtData, type PtData} from './pt';
 import {parseZhData, type ZhData} from './zh';
 
-export let dict: Dict | null = null; // CMUdict (3.6 MB)
+export let dict: Dict | null = null; // CMUdict (222 KB packed, lib/en-dict.ts); set once its most frequent words are read, the rest follows
 export let ranks: Map<string, number> | null = null; // basic words (NGSL): word form -> rank of its lemma, 1 = most frequent
 export let de: DeData | null = null; // German: what the spelling rules say wrong, and compound parts (Wiktionary)
 export let fr: FrData | null = null; // French: the IPA model (Wiktionary)
@@ -25,7 +26,13 @@ export function ensureEn(onLoad: () => void) {
   addFont();
   if (started.has('en')) return;
   started.add('en');
-  fetch(chrome.runtime.getURL('cmudict.dict')).then(r => r.text()).then(t => { dict = parseCmudict(t); onLoad(); }, e => console.debug('ruby-captions: dictionary', e));
+  // read in slices of 15 ms so the page keeps running; the first SEG words (the frequent ones) come first: they are drawn at once, a word not read yet has no ruby
+  fetch(chrome.runtime.getURL('en.bin')).then(r => r.arrayBuffer()).then(async b => {
+    const d: Dict = new Map(), apply = () => { for (const [w, a] of Object.entries(OVERRIDES)) d.set(w, a.split(' ')); };
+    let shown = false;
+    await decodeDictSliced(new Uint8Array(b), d, 15, () => { if (!shown && d.size >= SEG) { shown = true; apply(); dict = d; onLoad(); } });
+    apply(); dict = d; if (!shown) onLoad(); // once shown, no second redraw (it could land mid-swipe): the rare words show from the next line
+  }).catch(e => console.debug('ruby-captions: dictionary', e));
   fetch(chrome.runtime.getURL('ngsl.txt')).then(r => r.text())
     .then(t => { ranks = new Map(t.trim().split('\n').flatMap((line, i) => line.split(' ').map(w => [w, i + 1] as const))); onLoad(); },
       e => console.debug('ruby-captions: ngsl', e));

@@ -1,0 +1,8 @@
+en.bin is the English pronunciation dictionary of Ruby Captions (lib/en-dict.ts reads it; tools/en-pack.ts writes it).
+
+1. Pronunciations: CMUdict (cmudict.dict as shipped in en-kana), Copyright (C) 1993-2015 Carnegie Mellon University, BSD 2-Clause (licenses/cmudict.txt, the same text as en-kana's data/cmudict.LICENSE).
+   Changes: every [a-z']+ word is kept with the pronunciation en-kana's parseCmudict gives (the first one, with its OVERRIDES); words with other characters and the second pronunciations are left out. The text is stored as one arithmetic-coded stream, not as CMUdict's text.
+
+2. Order: the 10000 most frequent words are put first, taken from the subtitle word list of FrequencyWords (https://github.com/hermitdave/FrequencyWords, content/2018/en/en_full.txt at commit 525f9b560de45753a5ea01069454e72e9aa541c6), by Hermit Dave,
+   derived from OpenSubtitles. Licensed under Creative Commons Attribution-ShareAlike (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
+   Changes: only the order of the words follows that list; no word or count of it is shipped. en.bin is shared under CC BY-SA 4.0 too; the rest of Ruby Captions stays under its own license (MIT).

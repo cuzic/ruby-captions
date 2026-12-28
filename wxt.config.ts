@@ -15,14 +15,15 @@ export default defineConfig({
     minimum_chrome_version: '111',
     action: {default_title: 'Ruby Captions', default_icon: {16: 'icons/icon16.png', 32: 'icons/icon32.png'}},
     icons: {128: 'icons/icon128.png', 48: 'icons/icon48.png', 16: 'icons/icon16.png'},
-    web_accessible_resources: [{resources: ['cmudict.dict', 'ngsl.txt', 'ar.txt', 'id.txt', 'th-words.txt', 'th-exc.tsv', 'de.txt', 'fr.txt', 'pt.txt', 'zh.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
+    web_accessible_resources: [{resources: ['en.bin', 'ngsl.txt', 'ar.txt', 'id.txt', 'th-words.txt', 'th-exc.tsv', 'de.txt', 'fr.txt', 'pt.txt', 'zh.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
   },
   hooks: {
-    // bundled data kept outside public/: en-kana's dictionary, NGSL, the German, French and Portuguese IPA, the Arabic spelling table, the Indonesian e table, the Thai words and exceptions, CC-CEDICT, the kana font
+    // bundled data kept outside public/: the packed English dictionary, NGSL, the German, French and Portuguese IPA, the Arabic spelling table, the Indonesian e table, the Thai words and exceptions, CC-CEDICT, the kana font
     'build:publicAssets': (_, files) => {
       const add = (src: string, dest: string) => files.push({absoluteSrc: resolve(src), relativeDest: dest});
-      add(`${enKana}data/cmudict.dict`, 'cmudict.dict');
+      add('assets/en/en.bin', 'en.bin');
       add(`${enKana}data/cmudict.LICENSE`, 'licenses/cmudict.txt');
+      add('assets/en/LICENSE.txt', 'licenses/en.txt');
       add('assets/ngsl/ngsl.txt', 'ngsl.txt');
       add('assets/ngsl/LICENSE.txt', 'licenses/ngsl.txt');
       add('assets/de-ipa/de.txt', 'de.txt');

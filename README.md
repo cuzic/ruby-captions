@@ -15,6 +15,9 @@ Netflix（Web 版）を Chrome で見るときに、再生速度を変え、2 �
 
 2 本目が英語のときは、単語ごとにカタカナの発音フリガナを付ける（表記規則は kana-khmer の en-kana）。カナはどれも同じ大きさで、文の中で強く言う音節は太字の白、弱く言う音節と語は薄い色で出す。語頭の l・r の前には、発音しない「口の準備」のカナを点線の枠で出す。ポップアップで詳細表記・ライト表記・付けないを選べる。辞書にない語と、CC の [笑い声] のような説明にはカナを付けない。カナの代わりに IPA（アメリカ英語の簡略表記。弱い母音は ə・ɚ、t のはじきは ɾ）も選べる。強弱は IPA でも色で出す。
 
+英語の辞書（assets/en/en.bin、222 KB。以前の cmudict.dict は 3.6 MB）: CMUdict の [a-z']+ の全語と en-kana が読みを持つ語、合計 124,926 語を、1 本の算術符号の列に詰める（lib/en-dict.ts）。表は持たず、読んだ語から学ぶ文脈混合モデルで、つづり・字ごとの音・強勢を 1 ビットずつ予測して符号にする（整数演算だけで、どの環境でも同じビット列。WASM なし）。字幕の頻出 1 万語（FrequencyWords の順）を先頭に置くので、ブラウザは 15 ms ずつ分けて読み（lib/kana.ts）、先頭の 1 万語が読めた時点でルビを出し始め、残りは読み終えるまで辞書にない語（ルビなし）として扱って、読み終えたときにもう一度描く。読み終えたら en-kana の OVERRIDES で上書きする（parseCmudict と同じ）。読み込み時間は node（分けずに全部）で約 1 秒、Playwright の Chromium（15 ms ずつ分けて）で、先頭の 1 万語まで約 0.15 秒、全部で約 1.7 秒（1 回の分割は最長でも約 30 ms）。ライセンスは assets/en/LICENSE.txt（CMUdict は BSD 2-Clause、語の並びに FrequencyWords の CC BY-SA 4.0。拡張には licenses/en.txt と licenses/cmudict.txt として入る）。
+作り方: `node tools/en-pack.ts en_full.txt`（en_full.txt は FrequencyWords の英語全語。取得元はスクリプトの先頭。cmudict.dict は en-kana のものを使う）。全語を読み戻して parseCmudict の答えと比べ、1 語でも違えば書き出さずに終わる。test/en-dict.test.ts も同じ照合を、分割読み込みでもする。
+
 2 本目が韓国語のときは、語ごとに発音どおりのカタカナを付ける（lib/ko.ts。連音化・鼻音化・激音化・濃音化などの主な音の変化を反映）。書き方は日本語話者の聞き取り（小川 2012）に合わせ、語中の平音は濁音（ハングゴ）、母音のあとの濃音・激音は「ッ」付き（ハッキョ、アッパ）にする。カナでは区別できない激音（ㅋㅌㅍㅊ）はオレンジ、濃音（ㄲㄸㅃㅆㅉ）は太字の白で出す。終わりの子音はふつう「ク・プ・ル・ム」で書き、ポップアップで小さいカナ（ㇰ・ㇷ゚・ㇽ・ㇺ）に切り替えられる。漢字語の濃音化（문법）や ㄴ の挿入のような、辞書がないと決まらない変化は扱わない。
 
 2 本目がドイツ語のときも、語ごとにカタカナを付ける（lib/de.ts）。読みは、Wiktionary の読みから学習したモデルで IPA を出し、それをカナにする（assets/de-ipa/de.txt、331 KB。つづりを sch・ie・重子音などの単位に切り、前後の単位を見て音を決める表を、字幕によく出る 7 万語から作る。表で外れる語は直し方を持つので、7 万語はカナと強く読む位置が Wiktionary と同じになり、作るときに全語で確かめる。ほかの語は表で推測する。Wiktionary にない英語の語（Jack、okay、captain など字幕によく出る 2,500 語）は英語のカナで出す。CC BY-SA 4.0、出典は同じフォルダの LICENSE.txt、作り方は tools/de-dict.py・tools/de-extra.ts・tools/de-model.ts）。書き方は日本でよく使う形（ei アイ、eu オイ、sch シュ、ch はバッハ・イッヒ、-er アー、-ig イヒ、短い母音のあとはッ）。強く読む音節は明るく、ほかは薄く出す。ö・ü を含む音節には点線の下線を付ける。IPA を選ぶと、辞書にある語は IPA で出す。同じつづりで読みが 2 つある語は、大文字・小文字で分かれるもの（Weg・weg）は辞書がそのまま分け、分かれないもの（übersetzen など）は tools/de-dict.py の表で字幕によく出る方の読みを選ぶ。
@@ -128,7 +131,7 @@ Chrome 111 以上（`world: "MAIN"` のコンテンツスクリプトを使う�
 
 ## 開発
 
-- ビルドは [WXT](https://wxt.dev)。`entrypoints/`（content script・ページ側の script・background・popup）と `lib/` がソースで、`pnpm build`（`wxt build`）で `dist/extension/` に組み立てる。manifest は `wxt.config.ts` から作り、version は `package.json` のもの。`lib/kana.ts` が en-kana（`link:../kana-khmer/packages/en-kana`）を束ね、CMUdict（BSD 系ライセンス、`licenses/cmudict.txt`）、NGSL、フォント（`assets/fonts/`、OFL）も一緒に入る。
+- ビルドは [WXT](https://wxt.dev)。`entrypoints/`（content script・ページ側の script・background・popup）と `lib/` がソースで、`pnpm build`（`wxt build`）で `dist/extension/` に組み立てる。manifest は `wxt.config.ts` から作り、version は `package.json` のもの。`lib/kana.ts` が en-kana（`link:../kana-khmer/packages/en-kana`）を束ね、英語の辞書（`assets/en/en.bin`、CMUdict を詰めたもの。ライセンスは `licenses/cmudict.txt`）、NGSL、フォント（`assets/fonts/`、OFL）も一緒に入る。
 - `lib/` の分担: `content.ts`（状態と毎フレームの更新、`install()`）、`source.ts`（字幕の取得と選択）、`render.ts`（行とカナの組み立て）、`overlay.ts` + `overlay.css`（shadowRoot に出す表示）、`panel.ts`（画面内のパネル）、`transcript.ts`（字幕の一覧）、`kana.ts`（辞書・NGSL・フォントの読み込み）、`settings.ts`（設定の形と選択肢 `CHOICES`）、`vtt.ts`、`player.ts`（シークと OSD）、`gestures.ts`（タッチ操作）、`messages.ts`（content・ページ側・background・popup の間のメッセージ）、`main.ts`（ページ側で字幕の一覧を受け取る）。
 - `pnpm zip`（`wxt zip`）で `dist/ruby-captions-<version>-chrome.zip` を作る。`web_accessible_resources` は `use_dynamic_url: true`（ページから拡張の ID が見えない）。
 - テスト: `pnpm test`（vitest）、`pnpm typecheck`（tsc、strict）、`pnpm e2e`（Playwright で拡張を偽の Netflix ページに読み込む）。カナ表記そのもののテストは kana-khmer 側。
@@ -138,4 +141,4 @@ Chrome 111 以上（`world: "MAIN"` のコンテンツスクリプトを使う�
 
 ## ライセンス
 
-MIT（`LICENSE`）。同梱するデータはそれぞれのライセンスに従う: CMUdict（BSD 2-Clause、`licenses/cmudict.txt`）、NGSL 1.2 から作った語の順位（CC BY-SA 4.0、`assets/ngsl/LICENSE.txt`）、フォント（SIL OFL 1.1、`assets/fonts/OFL.txt`）。
+MIT（`LICENSE`）。同梱するデータはそれぞれのライセンスに従う: CMUdict（BSD 2-Clause、`licenses/cmudict.txt`）、英語の辞書 en.bin の語の並び（FrequencyWords、CC BY-SA 4.0、`assets/en/LICENSE.txt`）、NGSL 1.2 から作った語の順位（CC BY-SA 4.0、`assets/ngsl/LICENSE.txt`）、フォント（SIL OFL 1.1、`assets/fonts/OFL.txt`）。
