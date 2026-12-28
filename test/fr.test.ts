@@ -24,6 +24,16 @@ test('French words in the usual Japanese spelling', () => {
   assert.deepEqual(cases.filter(([w, want]) => k(w) !== want).map(([w, want]) => `${w}: ${k(w)} (want ${want})`), []);
 });
 
+test('the reading picked among WikiPron\'s several; ー only after a lone r; affricates as one sound; frequent words', () => {
+  const cases: [string, string][] = [
+    ['votre', 'ヴォトル'], ['notre', 'ノトル'], ['beau', 'ボ'], ['hier', 'イェール'], ['content', 'コンタン'], ['président', 'プレズィダン'], ['œufs', 'ウ'],
+    ['porte', 'ポルト'], ['carte', 'カルト'], ['merde', 'メルド'], ['Sartre', 'サルトル'], ['mère', 'メール'],
+    ['match', 'マッチ'], ['jazz', 'ジャズ'], ['tchèque', 'チェック'], ['pizza', 'ピッツァ'], ['bd', 'ベデ'], ['ko', 'カオ'], ['a-t-il', 'アティル'], ['a-t-on', 'アトン'],
+  ];
+  assert.deepEqual(cases.filter(([w, want]) => k(w) !== want).map(([w, want]) => `${w}: ${k(w)} (want ${want})`), []);
+  assert.deepEqual(frKana('a-t-il', dict).map(x => x.kana), ['ア', 'ティル']);
+});
+
 test('stress: the last syllable; weak words none; um for y ø œ', () => {
   assert.equal(stress('bonjour'), 1);
   assert.equal(stress('petit'), 1);
@@ -61,9 +71,10 @@ test('nasal vowels get the na class; frLines drops it when frNasal is off; IPA; 
   assert.deepEqual(frKana('bonne', dict).map(x => x.cls), ['']);
   Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
   const cue = parseVtt("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nL'homme bon [Rires]\n")[0]!;
-  const html = (s: Partial<typeof DEFAULTS>) => frLines(cue, {...DEFAULTS, ...s}, dict).map(d => d.innerHTML).join('');
-  assert.equal(html({frNasal: true}).includes('na'), true);
-  assert.equal(html({frNasal: false}).includes('na'), false);
+  const lines = (s: Partial<typeof DEFAULTS>) => frLines(cue, {...DEFAULTS, ...s}, dict);
+  const html = (s: Partial<typeof DEFAULTS>) => lines(s).map(d => d.innerHTML).join('');
+  assert.equal(lines({frNasal: true}).some(d => d.querySelector('.na')), true);
+  assert.equal(lines({frNasal: false}).some(d => d.querySelector('.na')), false);
   assert.equal(html({kana: 'ipa'}).includes('bɔ̃'), true);
   assert.equal(html({}).includes('[Rires]'), true);
   const fr = LANGS.find(l => l.code === 'fr')!;

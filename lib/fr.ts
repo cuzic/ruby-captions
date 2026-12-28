@@ -36,7 +36,8 @@ const ELISION: Record<string, string> = {l: 'l', j: 'ʒ', c: 's', d: 'd', qu: 'k
 export function frKana(word: string, data?: FrData | null): FrSyllable[] {
   if (!data || !word) return []; // no kana until the model is loaded
   const w = word.replace(/’/g, "'");
-  if (w.includes('-') && !data.ex.has(w.toLowerCase())) return w.split('-').filter(Boolean).flatMap(p => frKana(p, data));
+  // a-t-il: the t joins the next part like an elided consonant (a-t'il)
+  if (w.includes('-')) return w.replace(/-t-/gi, "-t'").split('-').filter(Boolean).flatMap(p => frKana(p, data));
   const lower = w.toLowerCase(), at = lower.indexOf("'");
   let ipa: string, rest = lower;
   if (at > 0 && at < lower.length - 1 && !lookup(w, data) && ELISION[lower.slice(0, at)]) { rest = lower.slice(at + 1); ipa = ELISION[lower.slice(0, at)] + frIpa(rest, data); }
@@ -50,10 +51,15 @@ export function frKana(word: string, data?: FrData | null): FrSyllable[] {
 
 const VOWELS = 'aɑeɛəioɔuyøœ';
 const GLIDE = 'jwɥ';
+const AFFRICATE = new Set(['tʃ', 'dʒ', 'dz']);
 const isV = (p: string) => VOWELS.includes(p[0]!);
 function phones(ipa: string): string[] {
   const out: string[] = [];
-  for (const ch of ipa) { if (ch === '\u0303' || ch === 'ː') { if (ch === '\u0303' && out.length) out[out.length - 1] += ch; } else out.push(ch); }
+  for (const ch of ipa) {
+    if (ch === '\u0303' || ch === 'ː') { if (ch === '\u0303' && out.length) out[out.length - 1] += ch; }
+    else if (AFFRICATE.has(out[out.length - 1] + ch)) out[out.length - 1] += ch; // match tʃ, jazz dʒ, pizza dz: one sound
+    else out.push(ch);
+  }
   return out;
 }
 type Syl = {on: string[]; v: string; co: string[]};
@@ -84,13 +90,13 @@ const ROWS: Record<string, string[]> = {
   p: R('パ ピ プ ペ ポ ピュ'), b: R('バ ビ ブ ベ ボ ビュ'), f: R('ファ フィ フ フェ フォ フュ'), v: R('ヴァ ヴィ ヴ ヴェ ヴォ ヴュ'),
   z: R('ザ ズィ ズ ゼ ゾ ズュ'), s: R('サ スィ ス セ ソ スュ'), ʃ: R('シャ シ シュ シェ ショ シュ'), ʒ: R('ジャ ジ ジュ ジェ ジョ ジュ'),
   j: R('ヤ イ ユ イェ ヨ ユ'), l: R('ラ リ ル レ ロ リュ'), ʁ: R('ラ リ ル レ ロ リュ'), m: R('マ ミ ム メ モ ミュ'), n: R('ナ ニ ヌ ネ ノ ニュ'),
-  ɲ: R('ニャ ニ ニュ ニェ ニョ ニュ'),
+  ɲ: R('ニャ ニ ニュ ニェ ニョ ニュ'), tʃ: R('チャ チ チュ チェ チョ チュ'), dʒ: R('ジャ ジ ジュ ジェ ジョ ジュ'), dz: R('ッツァ ッツィ ッツ ッツェ ッツォ ッツュ'),
 };
 const LONE: Record<string, string> = {p: 'プ', b: 'ブ', t: 'ト', d: 'ド', k: 'ク', ɡ: 'グ', f: 'フ', v: 'ヴ', s: 'ス', z: 'ズ', ʃ: 'シュ', ʒ: 'ジュ',
-  m: 'ム', n: 'ヌ', ɲ: 'ニュ', l: 'ル', ʁ: 'ル', ŋ: 'ング', j: 'イユ', w: 'ウ', ɥ: 'ユ'};
+  m: 'ム', n: 'ヌ', ɲ: 'ニュ', tʃ: 'チ', dʒ: 'ジュ', dz: 'ズ', l: 'ル', ʁ: 'ル', ŋ: 'ング', j: 'イユ', w: 'ウ', ɥ: 'ユ'};
 const IDX: Record<string, number> = {a: 0, ɑ: 0, i: 1, u: 2, ə: 2, ø: 2, œ: 2, e: 3, ɛ: 3, o: 4, ɔ: 4, y: 5};
 const PLAIN = ['ア', 'イ', 'ウ', 'エ', 'オ', 'ユ']; // a vowel after a glide, by its row index
-const HOLD = 'ptk'; // take ッ after a short vowel at the end of a word (sec セック)
+const HOLD = ['p', 't', 'k', 'tʃ']; // take ッ after a short vowel at the end of a word (sec セック)
 const LONGER = 'ʁvzʒɲ'; // after the last vowel they make it ー (mère メール, montagne モンターニュ)
 
 function sylKana(x: Syl, last: boolean): string {
@@ -111,7 +117,8 @@ function sylKana(x: Syl, last: boolean): string {
   k = lead + k + tail;
   if (!last) return k + x.co.map(c => LONE[c] ?? '').join('');
   const co = x.co;
-  if (!nasal && co.length && LONGER.includes(co[0]!)) k += 'ー';
+  // ー after a vowel and a lone r (mère メール) or v z ʒ ɲ; not before more consonants (porte ポルト) or in loans with dʒ (jazz ジャズ)
+  if (!nasal && co.length && LONGER.includes(co[0]!) && (co[0] !== 'ʁ' || co.length === 1) && base !== 'dʒ') k += 'ー';
   else if (!nasal && co.length === 1 && HOLD.includes(co[0]!)) k += 'ッ';
   return k + co.map((c, j) => {
     if (c === 'n' && co.length === 1 && 'aɑɛɔo'.includes(b) && !nasal) return 'ンヌ'; // bonne ボンヌ, Cannes カンヌ

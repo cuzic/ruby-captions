@@ -84,7 +84,7 @@ export const deLines = (cue: Cue, s: Settings, dict: DeData | null) =>
     tok => deKana(tok, dict).map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa ?? x.kana : x.kana))); // IPA only for words in the dictionary
 
 // French: kana from the IPA model (fr.ts); the last syllable stressed (l2); a nasal vowel gets the na class only when s.frNasal
-export const frLines = (cue: Cue, s: Settings, data: FrData | null) =>
+export const frLines = (cue: Cue, s: Settings, data: FrData) =>
   wordLines(cue, /\[[^\]]*\]|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*|[^A-Za-zÀ-ÖØ-öø-ÿŒœ[]+|\[/g, tok => /^[A-Za-zÀ-ÖØ-öø-ÿŒœ]/.test(tok),
     tok => frKana(tok, data).map(x => { const cls = x.cls === 'na' && !s.frNasal ? '' : x.cls; return span(`l${x.level}${cls && ' ' + cls}`, s.kana === 'ipa' ? x.ipa : x.kana); }));
 
