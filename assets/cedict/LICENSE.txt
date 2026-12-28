@@ -1,0 +1,20 @@
+zh.txt: the words, pinyin and ranks Ruby Captions uses to cut Chinese subtitles into words and read them.
+
+Words and pinyin from CC-CEDICT (version date 2026-12-28T09:15:13Z, 125,680 entries), a Chinese-English dictionary
+distributed by MDBG (https://www.mdbg.net/chinese/dictionary?page=cc-cedict). CC-CEDICT is licensed under
+Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
+It refers to the works CEDICT by Paul Andrew Denisowski and the contributions of the CC-CEDICT community.
+
+Ranks from the word counts of FrequencyWords (https://github.com/hermitdave/FrequencyWords, OpenSubtitles 2018,
+content/2018/zh_cn/zh_cn_50k.txt and content/2018/zh_tw/zh_tw_50k.txt at commit
+525f9b560de45753a5ea01069454e72e9aa541c6, by Hermit Dave, CC BY-SA 4.0).
+
+Changes (tools/zh-dict.ts): English glosses are not kept; only the headwords (simplified and traditional) and the pinyin.
+Entries whose headword is not all Han characters or whose pinyin does not match the characters (811) are left out.
+Proper nouns (pinyin with a capital) are left out where the same headword has a lower case reading (1,194) or when neither
+subtitle list has the word (16,842). Pinyin is written in lower case with ü as v and a tone digit; where a headword has several
+readings, one is kept: for a word of 2 or more characters the reading with more glosses that is not marked as a variant, surname
+or archaic; for one character the reading subtitles say most, from a list written by hand (PICK in tools/zh-dict.ts). A word's
+pinyin and traditional spelling are left out where they are the usual ones of its characters. The words are ordered by their
+counts in the two subtitle lists (the first `ranked` lines), the rest after.
+This file is under CC BY-SA 4.0 too; the rest of Ruby Captions stays under its own license (MIT).

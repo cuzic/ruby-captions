@@ -1,0 +1,51 @@
+import {test} from 'vitest';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {markTone, parseZhData, toneOf, zhPinyin, zhSandhi, zhSegment} from '../lib/zh';
+
+// assets/cedict/zh.txt, built by tools/zh-dict.ts
+const data = parseZhData(readFileSync('assets/cedict/zh.txt', 'utf8'));
+const seg = (t: string) => zhSegment(t, data);
+const py = (w: string) => zhPinyin(w, data).join('');
+// a sentence as said: cut, read, tone-changed
+const say = (t: string) => { const ws = seg(t); return zhSandhi(ws, ws.map(w => zhPinyin(w, data)), data).map(p => p.join('')).join(' '); };
+
+test('words cut by the dictionary, simplified and traditional', () => {
+  assert.deepEqual(seg('我们今天去北京'), ['我们', '今天', '去', '北京']);
+  assert.deepEqual(seg('我們今天去北京'), ['我們', '今天', '去', '北京']);
+  assert.deepEqual(seg('我喜欢你'), ['我', '喜欢', '你']);
+  assert.ok(seg('他们在银行工作').includes('银行'));
+  assert.ok(seg('他們在銀行工作').includes('銀行'));
+});
+
+test('text that is not Chinese passes as it is', () => {
+  assert.deepEqual(seg('OK，我知道了').slice(0, 2), ['OK，', '我']);
+  assert.equal(seg('OK，我知道了').join(''), 'OK，我知道了');
+  assert.deepEqual(seg(''), []);
+  assert.deepEqual(seg('123 abc'), ['123 abc']);
+});
+
+test('a char with several readings: the word decides, alone the usual one', () => {
+  const cases: [string, string][] = [
+    ['银行', 'yin2hang2'], ['行', 'xing2'], ['了', 'le5'], ['了解', 'liao3jie3'], ['长大', 'zhang3da4'], ['觉得', 'jue2de5'],
+    ['睡觉', 'shui4jiao4'], ['重要', 'zhong4yao4'], ['重新', 'chong2xin1'], ['你好', 'ni3hao3'], ['女儿', 'nv3er2'], ['一下儿', 'yi1xia4r5'],
+    ['頭髮', 'tou2fa5'], ['髮', 'fa4'], ['來', 'lai2'],
+  ];
+  assert.deepEqual(cases.filter(([w, want]) => py(w) !== want).map(([w, want]) => `${w}: ${py(w)} (want ${want})`), []);
+  assert.deepEqual(zhPinyin('X好', data), ['', 'hao3']);
+});
+
+test('tone marks', () => {
+  const cases: [string, string][] = [['lv4', 'lǜ'], ['xue3', 'xuě'], ['gou3', 'gǒu'], ['liu2', 'liú'], ['gui4', 'guì'], ['hao3', 'hǎo'], ['ma5', 'ma'], ['nv3', 'nǚ'],
+    ['lve4', 'lüè'], ['er2', 'ér'], ['r5', 'r'], ['ni3', 'nǐ']];
+  assert.deepEqual(cases.filter(([s, want]) => markTone(s) !== want).map(([s]) => `${s}: ${markTone(s)}`), []);
+  assert.deepEqual(['ni3', 'ma5', 'r5', 'x'].map(toneOf), [3, 5, 5, 0]);
+});
+
+test('不 and 一 change by the next tone', () => {
+  const cases: [string, string][] = [['不是', 'bu2shi4'], ['不好', 'bu4hao3'], ['一样', 'yi2yang4'], ['一天', 'yi4tian1'], ['第一', 'di4yi1'], ['一', 'yi1'],
+    ['十一', 'shi2yi1'], ['一百', 'yi1bai3'], ['统一', 'tong3yi1'], ['不对', 'bu2dui4'], ['你好', 'ni3hao3']];
+  assert.deepEqual(cases.filter(([t, want]) => say(t).replace(/ /g, '') !== want).map(([t, want]) => `${t}: ${say(t)} (want ${want})`), []);
+  assert.deepEqual(zhSandhi(['一', '次'], [['yi1'], ['ci4']]), [['yi2'], ['ci4']]); // 一 alone before the next word
+  assert.deepEqual(zhSandhi(['一', '个'], [['yi1'], ['ge5']], data), [['yi2'], ['ge5']]); // a neutral 个 counts as its own ge4
+});
