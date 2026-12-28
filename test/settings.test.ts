@@ -1,6 +1,6 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {clean, DEFAULTS} from '../lib/settings';
+import {clean, DEFAULTS, rulesFor} from '../lib/settings';
 
 test('missing or broken storage gives defaults', () => {
   assert.deepEqual(clean(undefined), DEFAULTS);
@@ -67,4 +67,11 @@ test('sideWidth is a whole percent from 20 to 60', () => {
   assert.equal(clean({sideWidth: '55'}).sideWidth, 55);
   assert.equal(clean({sideWidth: 90}).sideWidth, 60);
   assert.equal(clean({sideWidth: 'x'}).sideWidth, 40);
+});
+
+test('rulesFor: the second subtitle language picks whose kana rules the UIs show', () => {
+  assert.equal(rulesFor({lang: 'en', cc: true}), 'en');
+  assert.equal(rulesFor({lang: 'ko', cc: false}), 'ko');
+  assert.equal(rulesFor({lang: 'fr', cc: false}), null);
+  assert.equal(rulesFor(null), 'en'); // none yet, or the demo
 });

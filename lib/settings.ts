@@ -16,6 +16,9 @@ type Of<K extends Choice> = (typeof CHOICES)[K][number][0];
 const values = <K extends Choice>(k: K) => CHOICES[k].map(c => c[0]) as Of<K>[];
 
 export interface Second { lang: string; cc: boolean }
+// Whose kana rules the settings UIs show: the second subtitle's language; none chosen yet (or the demo) shows English's
+export const rulesFor = (second: Second | null): 'en' | 'ko' | null =>
+  !second || /^en\b/.test(second.lang) ? 'en' : /^ko\b/.test(second.lang) ? 'ko' : null;
 export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;

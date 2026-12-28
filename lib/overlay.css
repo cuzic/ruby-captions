@@ -44,6 +44,7 @@ rt{font-size:.5em}
   padding:.6em .9em .8em;border-radius:.7em;background:rgba(18,18,18,.95);color:#fff;pointer-events:auto;
   font:calc(max(var(--vh), 55cqh) * .032) system-ui,sans-serif;display:none;overscroll-behavior:contain}
 .panel.on{display:block}
+.panel [hidden]{display:none!important}
 .tr{display:none;position:absolute;left:4%;right:4%;top:calc(var(--vtop) + var(--vh) + 2cqh);bottom:17cqh;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y;
   color:#fff;font-size:calc(var(--vh) * .08 * var(--scale, 1));line-height:1.45;
   -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}

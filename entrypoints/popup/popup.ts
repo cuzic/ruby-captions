@@ -78,7 +78,13 @@ import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
     $('sideWidthOut').textContent = `${s.sideWidth}%`;
     await S.save(s);
   };
-  sel.addEventListener('change', () => { missing = false; $('note').textContent = ''; }, true);
+  // only the chosen language's kana rules: English's (liaison, weak words ...) or Korean's (small finals)
+  const rules = () => {
+    const v = sel.value, r = S.rulesFor(sel.disabled || missing ? s.second : v ? {lang: v.replace(/:cc$/, ''), cc: false} : null);
+    for (const e of document.querySelectorAll<HTMLElement>('.en, .ko')) e.hidden = !e.classList.contains(r ?? '-');
+  };
+  rules();
+  sel.addEventListener('change', () => { missing = false; $('note').textContent = ''; rules(); }, true);
   document.body.addEventListener('input', save);
   document.body.addEventListener('change', save);
 })();

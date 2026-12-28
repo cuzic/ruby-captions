@@ -12,13 +12,13 @@
 
 <label for="kana">英語・韓国語の字幕のカナ</label>
 <select id="kana"></select>
-<label for="skip">カナを付けない語</label>
-<select id="skip"></select>
+<div class="en"><label for="skip">カナを付けない語</label>
+<select id="skip"></select></div>
 <label for="kanaScale">カナの大きさ <output id="kanaScaleOut"></output></label>
 <input id="kanaScale" type="range" min="50" max="250" step="10">
-<label class="check"><input id="link" type="checkbox"> 語と語のつながり（リエゾン）をカナに出す</label>
-<label class="check"><input id="koSmall" type="checkbox"> 韓国語の終わりの子音を小さいカナで書く（マㇽ、ハングㇰ）</label>
-<label class="check"><input id="prep" type="checkbox"> 語頭の l・r の前に口の準備（ナ行・ウ）を出す</label>
+<label class="check en"><input id="link" type="checkbox"> 語と語のつながり（リエゾン）をカナに出す</label>
+<label class="check ko"><input id="koSmall" type="checkbox"> 韓国語の終わりの子音を小さいカナで書く（マㇽ、ハングㇰ）</label>
+<label class="check en"><input id="prep" type="checkbox"> 語頭の l・r の前に口の準備（ナ行・ウ）を出す</label>
 <label class="check"><input id="rhythm" type="checkbox"> 文のリズムで濃さを変える（強い音は太く白く、弱い音は薄く。オフ: すべて同じ）</label>
 <label class="check"><input id="gestures" type="checkbox"> 画面のジェスチャ（明るさ・音量・移動・長押しで 2 倍速・2 本指で拡大と移動）</label>
 <label for="edge">縁取り</label>

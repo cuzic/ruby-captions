@@ -1,6 +1,6 @@
 // The settings button (MX Player style) and its panel on the player: speed, kana, legibility.
 import {keepTouches, type Ui} from './overlay';
-import {CHOICES, type Choice, type Settings} from './settings';
+import {CHOICES, rulesFor, type Choice, type Settings} from './settings';
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 let spdTimer = 0;
@@ -11,11 +11,11 @@ export interface PanelHooks {
 
 export function initPanel({spd, panel}: Ui, h: PanelHooks) {
   const choice = (key: Choice) => CHOICES[key].map(([v, l]) => `<button data-c="${key}" data-v="${v}">${l}</button>`).join('');
-  const toggle = (key: string, label: string) => `<button data-t="${key}" aria-pressed="false">${label}</button>`;
+  const toggle = (key: string, label: string, cls = '') => `<button data-t="${key}" aria-pressed="false" class="${cls}">${label}</button>`;
   panel.innerHTML = `<div class="head"><b>ruby-captions</b><button data-close>閉じる</button></div>
     <h3>カナ</h3><div class="row">${choice('kana')}</div>
-    <h3>カナを付けない語</h3><div class="row">${choice('skip')}</div>
-    <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
+    <h3 class="en">カナを付けない語</h3><div class="row en">${choice('skip')}</div>
+    <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン', 'en')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）', 'en')}${toggle('koSmall', '終わりの子音を小さく（ㇰ）', 'ko')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
     <h3>下の欄</h3><div class="row">${choice('below')}</div>
     <h3>横長の画面で前後の字幕</h3><div class="row">${choice('side')}</div>
     <h3 class="sw"></h3><input class="sw" type="range" min="20" max="60" step="5" aria-label="横の欄の幅">
@@ -64,6 +64,8 @@ export function syncPanel({spd, panel}: Ui, s: Settings, r: number, visible: boo
   for (const b of all('button[data-c]')) b.classList.toggle('cur', String(s[b.dataset.c as Choice]) === b.dataset.v);
   for (const b of all('button[data-t]')) b.setAttribute('aria-pressed', String(!!s[b.dataset.t as keyof Settings]));
   panel.querySelector('button[data-show]')!.setAttribute('aria-pressed', String(visible));
+  const rules = rulesFor(s.second); // only the second subtitle's language's kana rules
+  for (const e of panel.querySelectorAll<HTMLElement>('.en, .ko')) e.hidden = !e.classList.contains(rules ?? '-');
 }
 
 // Shows the button for a few seconds after the player is touched (or the mouse moves over it); not while the panel is open.
