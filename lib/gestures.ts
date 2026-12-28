@@ -42,12 +42,14 @@ const can = (cap: string) => !!saya && Array.isArray(saya.caps) && saya.caps.inc
 
 let screenOn = false;
 function keepOn() { // the screen stays on while any video plays, and may dim again once it stops
-  const want = !!video() && !video()!.paused && !video()!.ended && document.visibilityState === 'visible';
+  // any <video> in the page, not only the player's: on a /browse → /watch move Netflix may start it before the player box is up
+  const want = document.visibilityState === 'visible' && [...document.querySelectorAll('video')].some(v => !v.paused && !v.ended);
   if (want === screenOn || !can('display.keepOn')) return;
   screenOn = want;
-  bridge('display.keepOn', {value: want}).catch(e => console.debug('ruby-captions: bridge display.keepOn', e));
+  bridge('display.keepOn', {value: want}).catch(e => { screenOn = !want; console.debug('ruby-captions: bridge display.keepOn', e); }); // retried on the next event
 }
-for (const t of ['playing', 'pause', 'ended', 'emptied']) document.addEventListener(t, keepOn, true); // media events do not bubble: capture
+// timeupdate too: a few times a second while playing, so a missed or early 'playing' is made up within a moment (cheap: no change, no call)
+for (const t of ['playing', 'timeupdate', 'pause', 'ended', 'emptied']) document.addEventListener(t, keepOn, true); // media events do not bubble: capture
 document.addEventListener('visibilitychange', keepOn);
 window.addEventListener('pagehide', () => { if (screenOn) { screenOn = false; bridge('display.keepOn', {value: false}).catch(() => {}); } });
 

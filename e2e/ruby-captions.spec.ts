@@ -116,3 +116,28 @@ test('pair: Netflix Japanese under each line', async ({page, sw}) => {
   await at(page, 1.5);
   await expect.poll(() => inShadow(page, '.tr .cue.cur .ja').then(e => e?.text), {timeout: 20_000}).toBe('駅に行くところだ');
 });
+
+// Inside Saya (a stand-in bridge here): the screen is kept on even when the video plays before the player box exists
+test('keepOn after a /browse → /watch move', async ({page, sw}) => {
+  await sw.evaluate(() => {
+    const g = globalThis as unknown as {ops: unknown[]}; g.ops = [];
+    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
+    (chrome.runtime as unknown as {sendMessage: unknown}).sendMessage = (id: unknown, m: {op: string; args: {value?: unknown}}) => {
+      if (typeof id !== 'string') return orig(id as never);
+      g.ops.push([m.op, m.args.value]);
+      return Promise.resolve(m.op === 'saya.hello' ? {ok: true, result: {saya: true, caps: ['display.brightness', 'audio.volume', 'display.keepOn']}} : {ok: true, result: m.args.value});
+    };
+  });
+  await page.goto('https://www.netflix.com/browse');
+  await page.evaluate(() => document.querySelector('[data-uia="player"]')!.remove()); // browse: no player
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { // SPA move: video starts playing, the player box comes a moment later
+    const v = document.createElement('video'); v.muted = true;
+    const c = document.createElement('canvas'); c.getContext('2d')!.fillRect(0, 0, 10, 10);
+    v.srcObject = c.captureStream(10); document.body.append(v); v.play();
+    setTimeout(() => { const p = document.createElement('div'); p.dataset.uia = 'player'; document.body.append(p); p.append(v); }, 300);
+  });
+  await expect.poll(() => sw.evaluate(() => JSON.stringify((globalThis as unknown as {ops: unknown[]}).ops)), {timeout: 5000}).toContain('["display.keepOn",true]');
+  await page.evaluate(() => document.querySelector('video')!.pause());
+  await expect.poll(() => sw.evaluate(() => JSON.stringify((globalThis as unknown as {ops: unknown[]}).ops)), {timeout: 5000}).toContain('["display.keepOn",false]');
+});
