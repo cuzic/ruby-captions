@@ -7,6 +7,7 @@ import {itKana} from './it';
 import {hiKana} from './hi';
 import {idKana, type IdData} from './id';
 import {viKana} from './vi';
+import {thRuby, type ThData, type ThSyllable} from './th';
 import {arKana, type ArData} from './ar';
 import {frKana, type FrData} from './fr';
 import {ptKana, type PtData} from './pt';
@@ -115,6 +116,26 @@ const VI_W = `[${VI_L}]+(?:-[${VI_L}]+)*`; // a hyphenated word is one token (e-
 export const viLines = (cue: Cue, s: Settings) =>
   wordLines(cue, new RegExp(`\\[[^\\]]*\\]|${VI_W}|[^${VI_L}[]+|\\[`, 'g'), tok => viKana(tok).length > 0,
     tok => viKana(tok, s.viTone).map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa : x.kana)));
+
+// Thai: the run of Thai letters is cut into words by the dictionary (th.ts), one ruby per word with a span per syllable (the word it cannot read stays plain); English, digits, ฯ and [หัวเราะ] stay plain;
+// the tone line only when s.thTone; ɯ ɤ syllables underlined (rs); a syllable with an unwritten a l1, the rest l2
+const TH_L = '\\u0E01-\\u0E2E\\u0E30-\\u0E3A\\u0E40-\\u0E4E';
+export const thLines = (cue: Cue, s: Settings, data: ThData) => cue.lines.map(line => {
+  const div = document.createElement('div');
+  let prev: ThSyllable[] = []; // the last word's syllables, for a ๆ after a space (ดี ๆ)
+  for (const tok of line.map(seg => seg.text ?? seg.base).join('').match(new RegExp(`\\[[^\\]]*\\]|[${TH_L}]+|[^${TH_L}[]+|\\[`, 'g')) || []) {
+    if (!new RegExp(`^[${TH_L}]`).test(tok)) { div.append(tok); if (tok.trim()) prev = []; continue; }
+    for (const w of thRuby(tok, data, s.thTone, prev)) {
+      prev = w.syl;
+      if (!w.syl.length) { div.append(w.text); continue; }
+      const ruby = document.createElement('ruby'), rt = document.createElement('rt');
+      rt.append(...w.syl.map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa : x.kana)));
+      ruby.append(w.text, rt);
+      div.append(ruby);
+    }
+  }
+  return div;
+});
 
 // Arabic: kana from the spelling -> IPA table (ar.ts); words in Arabic script only (Latin, digits, ، ؟ and [ضحك] stay plain); function words l1, the rest l2;
 // emphatic consonants rs, throat consonants ka (only when s.arThroat). No kana for a word the table lacks.

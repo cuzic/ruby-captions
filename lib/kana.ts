@@ -4,6 +4,7 @@ import {parseCmudict, type Dict} from 'en-kana';
 import {parseDeData, type DeData} from './de';
 import {parseArData, type ArData} from './ar';
 import {parseIdData, type IdData} from './id';
+import {parseThData, type ThData} from './th';
 import {parseFrData, type FrData} from './fr';
 import {parsePtData, type PtData} from './pt';
 import {parseZhData, type ZhData} from './zh';
@@ -14,6 +15,7 @@ export let de: DeData | null = null; // German: what the spelling rules say wron
 export let fr: FrData | null = null; // French: the IPA model (Wiktionary)
 export let ar: ArData | null = null; // Arabic: spelling -> IPA table (Wiktionary)
 export let idE: IdData | null = null; // Indonesian: the words whose e is read e/ɛ, not ə (WikiPron)
+export let th: ThData | null = null; // Thai: the words to cut at and the exception table (ICU, WikiPron)
 export let pt: PtData | null = null; // Portuguese: the IPA model (Wiktionary)
 export let zh: ZhData | null = null; // Chinese: words and pinyin (CC-CEDICT)
 const started = new Set<string>();
@@ -65,6 +67,14 @@ export function ensureId(onLoad: () => void) {
   started.add('id');
   fetch(chrome.runtime.getURL('id.txt')).then(r => r.text())
     .then(t => { idE = parseIdData(t); onLoad(); }, e => console.debug('ruby-captions: id.txt', e));
+}
+
+export function ensureTh(onLoad: () => void) {
+  addFont();
+  if (started.has('th')) return;
+  started.add('th');
+  Promise.all(['th-words.txt', 'th-exc.tsv'].map(f => fetch(chrome.runtime.getURL(f)).then(r => r.text())))
+    .then(([w, e]) => { th = parseThData(w!, e!); onLoad(); }, e => console.debug('ruby-captions: th data', e));
 }
 
 export function ensurePt(onLoad: () => void) {
