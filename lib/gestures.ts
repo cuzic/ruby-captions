@@ -102,7 +102,7 @@ function setZoom(z: Zoom) {
   if (!zoomCss.isConnected) document.head.append(zoomCss);
   const c = canvas();
   c?.style.setProperty('--rc-zoom', z === NONE ? 'none' : `translate(${z.x}px,${z.y}px) scale(${z.s})`);
-  c?.toggleAttribute('data-rc-zoomed', z !== NONE); // beside the side column, the zoomed video gets all the room and no more
+  c?.toggleAttribute('data-rc-zoomed', z !== NONE); // with the side column, the zoomed video gets the whole screen, under the column too
 }
 
 window.addEventListener('pointerdown', e => {

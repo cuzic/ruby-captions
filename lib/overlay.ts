@@ -57,7 +57,7 @@ export function styleBox({box, shade, tr}: Ui, s: Settings) {
   wrap.style.setProperty('--sidew', `${s.sideWidth}cqw`);
   pinTop.textContent = (top ? '@media (orientation:portrait){[data-uia="video-canvas"]{bottom:auto!important;height:56.25vw!important}}' : '') +
     (side ? `@media (min-aspect-ratio:21/10){[data-uia="video-canvas"]{${side === 'right' ? '' : 'left:auto!important;right:0!important;'}width:calc(100vh * 16 / 9)!important}
-      [data-uia="video-canvas"][data-rc-zoomed]{width:${100 - s.sideWidth}vw!important;overflow:hidden!important}}` : ''); // zoomed: all the room beside the lines, none under them
+      [data-uia="video-canvas"][data-rc-zoomed]{width:100vw!important;overflow:hidden!important}}` : ''); // zoomed: the whole screen, the lines over it
   if (!pinTop.isConnected) document.head.append(pinTop);
   look(box, s, true);
   look(tr, s, false);
