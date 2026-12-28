@@ -15,31 +15,30 @@ export default defineConfig({
     minimum_chrome_version: '111',
     action: {default_title: 'Ruby Captions', default_icon: {16: 'icons/icon16.png', 32: 'icons/icon32.png'}},
     icons: {128: 'icons/icon128.png', 48: 'icons/icon48.png', 16: 'icons/icon16.png'},
-    web_accessible_resources: [{resources: ['en.bin', 'ngsl.txt', 'ar.txt', 'id.txt', 'th-words.txt', 'th-exc.tsv', 'de.txt', 'fr.txt', 'pt.txt', 'zh.txt', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
+    web_accessible_resources: [{resources: ['en.bin', 'ngsl.bin', 'ar.bin', 'id.txt', 'th.bin', 'de.bin', 'fr.bin', 'pt.bin', 'zh.bin', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
   },
   hooks: {
-    // bundled data kept outside public/: the packed English dictionary, NGSL, the German, French and Portuguese IPA, the Arabic spelling table, the Indonesian e table, the Thai words and exceptions, CC-CEDICT, the kana font
+    // bundled data kept outside public/: the packed dictionaries (tools/dict-pack.ts, tools/en-pack.ts: English, NGSL, German, French and Portuguese IPA, the Arabic spelling table, the Thai words and exceptions, CC-CEDICT; the texts they are made from stay out), the Indonesian e table, the kana font
     'build:publicAssets': (_, files) => {
       const add = (src: string, dest: string) => files.push({absoluteSrc: resolve(src), relativeDest: dest});
       add('assets/en/en.bin', 'en.bin');
       add(`${enKana}data/cmudict.LICENSE`, 'licenses/cmudict.txt');
       add('assets/en/LICENSE.txt', 'licenses/en.txt');
-      add('assets/ngsl/ngsl.txt', 'ngsl.txt');
+      add('assets/ngsl/ngsl.bin', 'ngsl.bin');
       add('assets/ngsl/LICENSE.txt', 'licenses/ngsl.txt');
-      add('assets/de-ipa/de.txt', 'de.txt');
+      add('assets/de-ipa/de.bin', 'de.bin');
       add('assets/de-ipa/LICENSE.txt', 'licenses/de-ipa.txt');
-      add('assets/fr-ipa/fr.txt', 'fr.txt');
+      add('assets/fr-ipa/fr.bin', 'fr.bin');
       add('assets/fr-ipa/LICENSE.txt', 'licenses/fr-ipa.txt');
-      add('assets/ar/ar.txt', 'ar.txt');
+      add('assets/ar/ar.bin', 'ar.bin');
       add('assets/ar/LICENSE.txt', 'licenses/ar.txt');
       add('assets/id/e.txt', 'id.txt');
       add('assets/id/LICENSE.txt', 'licenses/id.txt');
-      add('assets/th/words.txt', 'th-words.txt');
-      add('assets/th/exc.tsv', 'th-exc.tsv');
+      add('assets/th/th.bin', 'th.bin');
       add('assets/th/LICENSE.txt', 'licenses/th.txt');
-      add('assets/pt-ipa/pt.txt', 'pt.txt');
+      add('assets/pt-ipa/pt.bin', 'pt.bin');
       add('assets/pt-ipa/LICENSE.txt', 'licenses/pt-ipa.txt');
-      add('assets/cedict/zh.txt', 'zh.txt');
+      add('assets/cedict/zh.bin', 'zh.bin');
       add('assets/cedict/LICENSE.txt', 'licenses/cedict.txt');
       add('assets/fonts/kana-multi.woff2', 'fonts/kana-multi.woff2');
       add('assets/fonts/OFL.txt', 'fonts/OFL.txt');

@@ -15,8 +15,9 @@ export const WEAK = new Set(('der die das den dem des ein eine einen einem einer
   + 'ist bin bist sind war hat hab habe in an auf aus mit von zu bei nach für um im am zum zur vom ins ans so wie als auch noch doch mal ja '
   + 'nur schon dass wenn ob man kein keine nicht sein seine seinen seinem seiner ihre ihren ihrem ihrer mein meine meinen meinem meiner dein deine deinen deinem deiner unser unsere euer eure').split(' '));
 
-export const toUnits = makeToUnits(['tsch', 'sch', 'chs', 'aa', 'ee', 'oo', 'ie', 'ei', 'ai', 'ey', 'ay', 'eu', 'äu', 'au', 'ch', 'ck', 'ph', 'pf', 'qu', 'th', 'tz', 'ng', 'dt', 'ss',
-  'bb', 'dd', 'ff', 'gg', 'kk', 'll', 'mm', 'nn', 'pp', 'rr', 'tt']);
+export const UNITS = ['tsch', 'sch', 'chs', 'aa', 'ee', 'oo', 'ie', 'ei', 'ai', 'ey', 'ay', 'eu', 'äu', 'au', 'ch', 'ck', 'ph', 'pf', 'qu', 'th', 'tz', 'ng', 'dt', 'ss',
+  'bb', 'dd', 'ff', 'gg', 'kk', 'll', 'mm', 'nn', 'pp', 'rr', 'tt'];
+export const toUnits = makeToUnits(UNITS);
 export type DeData = ModelData;
 export const parseDeData = parseModel;
 // one main stress a word: the first stays, later ones become secondary; none: the first syllable

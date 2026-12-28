@@ -14,7 +14,8 @@ export const parsePtData = parseModel;
 export const WEAK = new Set(('o a os as um uma uns umas de do da dos das em no na nos nas e que se me te lhe lhes ao aos à às com por pelo pela pelos pelas '
   + 'para pra pro mas ou lo la los las vos pros pras num numa dum duma porque').split(' '));
 
-export const toUnits = makeToUnits(['ão', 'ãe', 'õe', 'ch', 'lh', 'nh', 'rr', 'ss', 'qu', 'gu', 'sc', 'sç', 'xc']);
+export const UNITS = ['ão', 'ãe', 'õe', 'ch', 'lh', 'nh', 'rr', 'ss', 'qu', 'gu', 'sc', 'sç', 'xc'];
+export const toUnits = makeToUnits(UNITS);
 
 // The entry: the exact form, then lower case, then capitalized (ALL CAPS is a shout: lower case)
 function lookup(word: string, data: PtData): string | undefined {

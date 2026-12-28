@@ -1,14 +1,19 @@
-// Kana needs the kana font, and for English the pronunciation dictionary (assets/en/en.bin) and the basic word list, for German the IPA dictionary:
+// Kana needs the kana font and, per language, its dictionary (a packed assets/**/*.bin read in slices of 15 ms, lib/dict/):
 // ensureEn / ensureKo / ensureDe (called from langs.ts) ready what a language needs.
 import {OVERRIDES, type Dict} from 'en-kana';
 import {SEG, decodeDictSliced} from './en-dict';
-import {parseDeData, type DeData} from './de';
-import {parseArData, type ArData} from './ar';
+import type {DeData} from './de';
+import type {ArData} from './ar';
 import {parseIdData, type IdData} from './id';
-import {parseThData, type ThData} from './th';
-import {parseFrData, type FrData} from './fr';
-import {parsePtData, type PtData} from './pt';
-import {parseZhData, type ZhData} from './zh';
+import type {ThData} from './th';
+import type {FrData} from './fr';
+import type {PtData} from './pt';
+import type {ZhData} from './zh';
+import {decodeArSliced} from './dict/ar-codec';
+import {decodeNgslSliced} from './dict/ngsl-codec';
+import {decodeModelSliced} from './dict/model-codec';
+import {decodeThSliced} from './dict/th-codec';
+import {decodeZhSliced} from './dict/zh-codec';
 
 export let dict: Dict | null = null; // CMUdict (222 KB packed, lib/en-dict.ts); set once its most frequent words are read, the rest follows
 export let ranks: Map<string, number> | null = null; // basic words (NGSL): word form -> rank of its lemma, 1 = most frequent
@@ -20,6 +25,7 @@ export let th: ThData | null = null; // Thai: the words to cut at and the except
 export let pt: PtData | null = null; // Portuguese: the IPA model (Wiktionary)
 export let zh: ZhData | null = null; // Chinese: words and pinyin (CC-CEDICT)
 const started = new Set<string>();
+const bin = (file: string) => fetch(chrome.runtime.getURL(file)).then(r => r.arrayBuffer()).then(b => new Uint8Array(b));
 
 // onLoad: after each file arrives (things drawn without it need drawing again). Each readies its data once.
 export function ensureEn(onLoad: () => void) {
@@ -33,9 +39,7 @@ export function ensureEn(onLoad: () => void) {
     await decodeDictSliced(new Uint8Array(b), d, 15, () => { if (!shown && d.size >= SEG) { shown = true; apply(); dict = d; onLoad(); } });
     apply(); dict = d; if (!shown) onLoad(); // once shown, no second redraw (it could land mid-swipe): the rare words show from the next line
   }).catch(e => console.debug('ruby-captions: dictionary', e));
-  fetch(chrome.runtime.getURL('ngsl.txt')).then(r => r.text())
-    .then(t => { ranks = new Map(t.trim().split('\n').flatMap((line, i) => line.split(' ').map(w => [w, i + 1] as const))); onLoad(); },
-      e => console.debug('ruby-captions: ngsl', e));
+  bin('ngsl.bin').then(b => decodeNgslSliced(b, 15)).then(m => { ranks = m; onLoad(); }, e => console.debug('ruby-captions: ngsl', e));
 }
 
 export function ensureKo() { addFont(); } // no data file
@@ -48,24 +52,21 @@ export function ensureDe(onLoad: () => void) {
   addFont();
   if (started.has('de')) return;
   started.add('de');
-  fetch(chrome.runtime.getURL('de.txt')).then(r => r.text())
-    .then(t => { de = parseDeData(t); onLoad(); }, e => console.debug('ruby-captions: de.txt', e));
+  bin('de.bin').then(b => decodeModelSliced(b, 15)).then(d => { de = d; onLoad(); }, e => console.debug('ruby-captions: de.bin', e));
 }
 
 export function ensureFr(onLoad: () => void) {
   addFont();
   if (started.has('fr')) return;
   started.add('fr');
-  fetch(chrome.runtime.getURL('fr.txt')).then(r => r.text())
-    .then(t => { fr = parseFrData(t); onLoad(); }, e => console.debug('ruby-captions: fr.txt', e));
+  bin('fr.bin').then(b => decodeModelSliced(b, 15)).then(d => { fr = d; onLoad(); }, e => console.debug('ruby-captions: fr.bin', e));
 }
 
 export function ensureAr(onLoad: () => void) {
   addFont();
   if (started.has('ar')) return;
   started.add('ar');
-  fetch(chrome.runtime.getURL('ar.txt')).then(r => r.text())
-    .then(t => { ar = parseArData(t); onLoad(); }, e => console.debug('ruby-captions: ar.txt', e));
+  bin('ar.bin').then(b => decodeArSliced(b, 15)).then(d => { ar = d; onLoad(); }, e => console.debug('ruby-captions: ar.bin', e));
 }
 
 export function ensureId(onLoad: () => void) {
@@ -80,24 +81,22 @@ export function ensureTh(onLoad: () => void) {
   addFont();
   if (started.has('th')) return;
   started.add('th');
-  Promise.all(['th-words.txt', 'th-exc.tsv'].map(f => fetch(chrome.runtime.getURL(f)).then(r => r.text())))
-    .then(([w, e]) => { th = parseThData(w!, e!); onLoad(); }, e => console.debug('ruby-captions: th data', e));
+  bin('th.bin').then(b => decodeThSliced(b, 15)).then(d => { th = d; onLoad(); }, e => console.debug('ruby-captions: th.bin', e)); // (the cut needs every word: nothing is usable before the end)
 }
 
 export function ensurePt(onLoad: () => void) {
   addFont();
   if (started.has('pt')) return;
   started.add('pt');
-  fetch(chrome.runtime.getURL('pt.txt')).then(r => r.text())
-    .then(t => { pt = parsePtData(t); onLoad(); }, e => console.debug('ruby-captions: pt.txt', e));
+  bin('pt.bin').then(b => decodeModelSliced(b, 15)).then(d => { pt = d; onLoad(); }, e => console.debug('ruby-captions: pt.bin', e));
 }
 
 export function ensureZh(onLoad: () => void) { // the kana font is for the kana ruby (zhRuby); pinyin does not need it
   addFont();
   if (started.has('zh')) return;
   started.add('zh');
-  fetch(chrome.runtime.getURL('zh.txt')).then(r => r.text())
-    .then(t => { zh = parseZhData(t); onLoad(); }, e => console.debug('ruby-captions: zh.txt', e));
+  const d: ZhData = {words: new Map(), ranked: 0, max: 1}; // filled as it is read; used (zh = d) only when it is all there
+  bin('zh.bin').then(b => decodeZhSliced(b, d, 15)).then(() => { zh = d; onLoad(); }, e => console.debug('ruby-captions: zh.bin', e));
 }
 
 // @font-face is ignored inside a shadow root, so the font is declared on the page.

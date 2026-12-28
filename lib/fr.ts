@@ -15,8 +15,9 @@ export const parseFrData = parseModel;
 export const WEAK = new Set(('le la les de du des un une et à a je tu il elle on ce que qui ne pas en y se me te ma mon mes ta ton tes sa son ses '
   + "ces cet au aux ou où nous vous ils elles lui leur est es ai as c'est n'est qu'il qu'elle qu'on").split(' '));
 
-export const toUnits = makeToUnits(['eau', 'ou', 'ai', 'ei', 'au', 'eu', 'œu', 'oi', 'ch', 'ph', 'gn', 'qu', 'gu', 'th', 'll', 'ss', 'tt', 'nn', 'mm', 'rr',
-  'ff', 'pp', 'cc', 'dd', 'bb', 'gg', 'zz']);
+export const UNITS = ['eau', 'ou', 'ai', 'ei', 'au', 'eu', 'œu', 'oi', 'ch', 'ph', 'gn', 'qu', 'gu', 'th', 'll', 'ss', 'tt', 'nn', 'mm', 'rr',
+  'ff', 'pp', 'cc', 'dd', 'bb', 'gg', 'zz'];
+export const toUnits = makeToUnits(UNITS);
 
 // The entry: the exact form, then lower case, then capitalized (ALL CAPS is a shout: lower case)
 function lookup(word: string, data: FrData): string | undefined {
