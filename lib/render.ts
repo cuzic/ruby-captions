@@ -3,6 +3,7 @@ import {annotate, type Dict} from 'en-kana';
 import {isHangul, koKana} from './ko';
 import {deKana, type DeData} from './de';
 import {esKana} from './es';
+import {itKana} from './it';
 import {frKana, type FrData} from './fr';
 import {markTone, toneOf, zhKana, zhPinyin, zhSandhi, zhSegment, type ZhData} from './zh';
 import type {Lang} from './langs';
@@ -83,6 +84,12 @@ export const koLines = (cue: Cue, s: Settings) =>
 export const deLines = (cue: Cue, s: Settings, dict: DeData | null) =>
   wordLines(cue, /\[[^\]]*\]|[A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß[]+|\[/g, tok => /^[A-Za-zÄÖÜäöüß]/.test(tok),
     tok => deKana(tok, dict).map(x => span(`l${x.level}${x.cls && ' ' + x.cls}`, s.kana === 'ipa' ? x.ipa ?? x.kana : x.kana))); // IPA only for words in the dictionary
+
+// Italian: kana by spelling rules (it.ts); l'amico joined; the stressed syllable l2, the rest l1
+const IT = "A-Za-zÀÈÉÌÍÒÓÙÚàèéìíòóùú";
+export const itLines = (cue: Cue, s: Settings) =>
+  wordLines(cue, new RegExp(`\\[[^\\]]*\\]|[${IT}]+(?:['’][${IT}]+)*|[^${IT}[]+|\\[`, 'g'), tok => new RegExp(`^[${IT}]`).test(tok),
+    tok => itKana(tok, {voiced: s.itVoiced}).map(x => span(`l${x.level}`, s.kana === 'ipa' ? x.ipa : x.kana)));
 
 // French: kana from the IPA model (fr.ts); the last syllable stressed (l2); a nasal vowel gets the na class only when s.frNasal
 export const frLines = (cue: Cue, s: Settings, data: FrData) =>

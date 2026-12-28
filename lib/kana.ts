@@ -24,6 +24,7 @@ export function ensureEn(onLoad: () => void) {
 }
 
 export function ensureKo() { addFont(); } // no data file
+export const ensureIt = ensureKo; // Italian by rules, no data either
 export const ensureEs = ensureKo; // Spanish by rules, no data either
 
 export function ensureDe(onLoad: () => void) {

@@ -57,3 +57,14 @@ test('Spanish: es-ES marks θ (th), other Spanish does not', () => {
   assert.equal(th('es-ES'), 2);
   assert.equal(th('es'), 0);
 });
+
+test('Italian: l\'amico is one word; itVoiced switches s between vowels; IPA', () => {
+  const it = LANGS.find(l => l.code === 'it')!;
+  const rt = (text: string, o: Partial<Settings> = {}) => [...it.lines(cue(text), s(o))![0]!.querySelectorAll('rt')].map(r => r.textContent);
+  assert.deepEqual(rt("l'amico [Risate]"), ['ラミコ']);
+  assert.deepEqual(rt('casa'), ['カザ']);
+  assert.deepEqual(rt('casa', {itVoiced: false}), ['カサ']);
+  assert.deepEqual(rt('ciao', {kana: 'ipa'}), ['tʃao']);
+  assert.deepEqual(rt('l’amico'), ['ラミコ']); // right single quotation mark
+  assert.deepEqual(rt('È tardi'), ['エ', 'タルディ']); // capital with an accent
+});
