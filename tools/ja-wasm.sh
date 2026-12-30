@@ -9,8 +9,8 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 P=${PRONPACK:-$HOME/src/pronpack}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-# opt-level s: 10% smaller than 3, a sentence 0.3 ms instead of 0.26
-(cd "$P" && CARGO_PROFILE_RELEASE_OPT_LEVEL=s cargo build --release --target wasm32-unknown-unknown -p pronpack-wasm --features ja-only --target-dir "$tmp/target")
+# pronpack's release profile (opt-level 3): 423,033 B at 883ff9a; z is 12% smaller but half again as slow
+(cd "$P" && cargo build --release --target wasm32-unknown-unknown -p pronpack-wasm --features ja-only --target-dir "$tmp/target")
 wasm-bindgen --target web --remove-name-section --remove-producers-section --out-dir "$tmp/out" "$tmp/target/wasm32-unknown-unknown/release/pronpack_wasm.wasm"
 cp "$tmp/out/pronpack_wasm_bg.wasm" "$here/assets/ja/pronpack_ja.wasm"
 # the glue's fallback looks for the .wasm next to it (import.meta.url, which a content script has not): lib/ja.ts always passes it
