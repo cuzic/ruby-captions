@@ -150,14 +150,17 @@ export function decodeAr(buf: Uint8Array): ArData {
   return {ex, norm, art};
 }
 /** The same without holding the page up: reads for `ms` at a time, lets the page run, goes on. */
-export async function decodeArSliced(buf: Uint8Array, ms = 15, onPart?: () => void): Promise<ArData> {
+export async function decodeArSliced(buf: Uint8Array, ms = 15, onPart?: () => void, keep?: (w: string) => boolean): Promise<ArData> {
   const ex = new Map<string, string>(), norm = new Map<string, string>(), art = new Map<string, string>();
   let i = 0, until = performance.now() + ms;
   for (const o of codec(new CM(buf, TB, KINDS, SELS), null)) {
     const w = keyOf(o);
-    ex.set(w, ipaOf(o, o.seq));
-    if (o.alt) art.set(w, ipaOf(o, o.alt));
-    if (i++ < o.main) { const n = normSp(w); if (!norm.has(n)) norm.set(n, w); }
+    if (!keep || keep(w)) {
+      ex.set(w, ipaOf(o, o.seq));
+      if (o.alt) art.set(w, ipaOf(o, o.alt));
+      if (i < o.main) { const n = normSp(w); if (!norm.has(n)) norm.set(n, w); }
+    }
+    i++;
     if ((i & 15) === 0 && performance.now() > until) { onPart?.(); await new Promise(r => setTimeout(r)); until = performance.now() + ms; }
   }
   return {ex, norm, art};

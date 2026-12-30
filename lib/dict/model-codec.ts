@@ -25,7 +25,7 @@ const OFFS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8];
 export type Given = {m: ModelData; units: string[]};
 type Step = {part: number; m: ModelData};
 
-export function* codec(cm: CM, g: Given | null): Generator<Step, ModelData> {
+export function* codec(cm: CM, g: Given | null, keep?: (w: string) => boolean): Generator<Step, ModelData> {
   const h = cm.h;
   const num = (ctx: number, v: number): number => { cm.kind = K_HEAD; cm.sel = 0; cm.n = 1; return numBits(cm, ctx, v); };
   const alphabet = (ctx: number, given: number[] | null): string[] => {
@@ -379,7 +379,7 @@ export function* codec(cm: CM, g: Given | null): Generator<Step, ModelData> {
       pText = v;
     }
     if (gex && v !== val) throw new Error('an entry the codec cannot write: ' + key + ' ' + val);
-    m.ex.set(word, v);
+    if (!keep || keep(word)) m.ex.set(word, v);
     const x = prev; prev = cur; cur = x;
     pl = n; pType = type; pCase = cs;
     if ((wi & 63) === 0) yield step;
@@ -393,8 +393,8 @@ export function decodeModel(buf: Uint8Array): ModelData {
   for (;;) { const r = it.next(); if (r.done) return r.value; }
 }
 /** The same without holding the page up: reads for `ms` at a time, lets the page run, goes on. */
-export async function decodeModelSliced(buf: Uint8Array, ms = 15, onPart?: () => void): Promise<ModelData> {
-  const it = codec(new CM(buf, TB, KINDS, SELS), null);
+export async function decodeModelSliced(buf: Uint8Array, ms = 15, onPart?: () => void, keep?: (w: string) => boolean): Promise<ModelData> {
+  const it = codec(new CM(buf, TB, KINDS, SELS), null, keep);
   let until = performance.now() + ms;
   for (;;) {
     const r = it.next();

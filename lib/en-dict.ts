@@ -166,11 +166,12 @@ export function decodeDict(buf: Uint8Array): Map<string, string[]> {
   return d;
 }
 /** The same without holding the page up: reads for `ms` at a time into `d`, lets the page run, goes on (the file's first words are usable first). */
-export async function decodeDictSliced(buf: Uint8Array, d: Map<string, string[]>, ms = 15, onPart?: () => void): Promise<void> {
-  let until = performance.now() + ms;
+export async function decodeDictSliced(buf: Uint8Array, d: Map<string, string[]>, ms = 15, onPart?: (read: number) => void, keep?: (w: string) => boolean): Promise<void> {
+  let until = performance.now() + ms, read = 0;
   for (const e of codec(new CM(buf.subarray(3), TB, KINDS, SELS), count(buf), null)) {
-    d.set(e.w, arpa(e));
-    if (performance.now() > until) { onPart?.(); await new Promise(r => setTimeout(r)); until = performance.now() + ms; }
+    read++;
+    if (!keep || keep(e.w)) d.set(e.w, arpa(e)); // keep: only the words a subtitle has (lib/wanted.ts); every word is still read, the model learns from all of them
+    if (performance.now() > until) { onPart?.(read); await new Promise(r => setTimeout(r)); until = performance.now() + ms; }
   }
-  onPart?.();
+  onPart?.(read);
 }

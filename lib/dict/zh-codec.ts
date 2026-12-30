@@ -249,7 +249,7 @@ export function* codec(cm: CM, g: Given | null): Generator<Out> {
 }
 
 const A: string[] = [];
-function put(d: ZhData, o: Out, rank: number) {
+function put(d: ZhData, o: Out, rank: number, keep?: (w: string) => boolean) {
   const n = o.n, {k, t, py, chars} = o;
   let two = false, key: string, pin: string;
   // join: one flat string (+= would keep a tree for the long ones)
@@ -262,9 +262,10 @@ function put(d: ZhData, o: Out, rank: number) {
     key = A.join('');
   }
   const e = {rank, py: pin};
-  d.words.set(key, e);
-  if (two) { A.length = n; for (let i = 0; i < n; i++) A[i] = chars[t[i]!]!; d.words.set(A.join(''), e); }
-  if (n > d.max) d.max = n;
+  let kept = !keep || keep(key);
+  if (kept) d.words.set(key, e);
+  if (two) { A.length = n; for (let i = 0; i < n; i++) A[i] = chars[t[i]!]!; const tk = A.join(''); if (!keep || keep(tk)) { d.words.set(tk, e); kept = true; } }
+  if (kept && n > d.max) d.max = n;
 }
 /** The ZhData of a file written by tools/dict-pack.ts: the same as parseZhData gives for zh.txt. */
 export function decodeZh(buf: Uint8Array): ZhData {
@@ -274,10 +275,10 @@ export function decodeZh(buf: Uint8Array): ZhData {
   return d;
 }
 /** The same without holding the page up: reads for `ms` at a time into `d`, lets the page run, goes on (the most frequent words come first). */
-export async function decodeZhSliced(buf: Uint8Array, d: ZhData, ms = 15, onPart?: () => void): Promise<void> {
+export async function decodeZhSliced(buf: Uint8Array, d: ZhData, ms = 15, onPart?: () => void, keep?: (w: string) => boolean): Promise<void> {
   let until = performance.now() + ms, rank = 0;
   for (const o of codec(new CM(buf, TB, KINDS, SELS, DIRECT), null)) {
-    d.ranked = o.ranked; put(d, o, rank++);
+    d.ranked = o.ranked; put(d, o, rank++, keep);
     if ((rank & 15) === 0 && performance.now() > until) { onPart?.(); await new Promise(r => setTimeout(r)); until = performance.now() + ms; }
   }
   onPart?.();

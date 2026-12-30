@@ -188,13 +188,15 @@ export function decodeTh(buf: Uint8Array): ThData {
   return {words, exc, max};
 }
 /** The same without holding the page up: reads for `ms` at a time, lets the page run, goes on. (The cut needs every word, so nothing is usable before the end.) */
-export async function decodeThSliced(buf: Uint8Array, ms = 15, onPart?: () => void): Promise<ThData> {
+export async function decodeThSliced(buf: Uint8Array, ms = 15, onPart?: () => void, keep?: (w: string) => boolean): Promise<ThData> {
   const plain: string[] = [], ex: string[] = [];
   let max = 0, until = performance.now() + ms, i = 0;
   for (const o of codec(new CM(buf, TB, KINDS, SELS), null)) {
     const k = keyOf(o);
-    if (o.exc) ex.push(k, ipaOf(o)); else plain.push(k);
-    if (o.n > max) max = o.n;
+    if (!keep || keep(k)) {
+      if (o.exc) ex.push(k, ipaOf(o)); else plain.push(k);
+      if (o.n > max) max = o.n;
+    }
     if ((++i & 15) === 0 && performance.now() > until) { onPart?.(); await new Promise(r => setTimeout(r)); until = performance.now() + ms; }
   }
   onPart?.();

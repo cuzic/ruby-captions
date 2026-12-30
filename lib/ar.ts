@@ -54,6 +54,14 @@ export function arParses(w: string): Parse[] {
   return out;
 }
 
+/** Every dictionary key arLookup can try for a word (lib/wanted.ts): the word, each stem, the stem with ت as ة; with its normSp. */
+export function arKeys(word: string): {key: string; norm: string}[] {
+  const w = word.normalize('NFC').replace(MARKS, '');
+  const keys = new Set<string>([w]);
+  for (const {suf, stem} of arParses(w)) { keys.add(stem); if (suf && stem.endsWith('ت')) keys.add(stem.slice(0, -1) + 'ة'); }
+  return [...keys].map(key => ({key, norm: normSp(key)}));
+}
+
 export type ArLookup = {ph: string[]; how: 'direct' | 'norm' | 'strip'; pre: string; suf: string; key: string; stem: string}; // key: the spelling of the table that was read
 const LAST_MARK = /[\u064B-\u0652]+$/;
 export function arLookup(word: string, d: ArData): ArLookup | null {

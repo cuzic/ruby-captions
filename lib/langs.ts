@@ -7,7 +7,7 @@ import type {Settings} from './settings';
 export interface Lang {
   code: string;
   match: (subtitleLang: string) => boolean;
-  ensure?: (onLoad: () => void) => void; // ready its data once (only when that language's subtitle is shown)
+  ensure?: (onLoad: () => void, texts: string[]) => void; // read its data for these subtitle lines (only when that language's subtitle is shown); again when they change
   lines: (cue: Cue, s: Settings) => HTMLDivElement[] | null; // null: data not ready yet, plain lines
 }
 

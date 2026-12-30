@@ -2,6 +2,7 @@
 // ensureEn / ensureKo / ensureDe (called from langs.ts) ready what a language needs.
 import {pua} from './pua';
 import {touching} from './touching';
+import {arWanted, enWanted, lettersWanted, thWanted, zhWanted} from './wanted';
 import {OVERRIDES, type Dict} from 'en-kana';
 import {SEG, decodeDictSliced} from './en-dict';
 import type {DeData} from './de';
@@ -26,25 +27,49 @@ export let idE: IdData | null = null; // Indonesian: the words whose e is read e
 export let th: ThData | null = null; // Thai: the words to cut at and the exception table (ICU, WikiPron)
 export let pt: PtData | null = null; // Portuguese: the IPA model (Wiktionary)
 export let zh: ZhData | null = null; // Chinese: words and pinyin (CC-CEDICT)
-const started = new Set<string>();
 const bin = (file: string) => fetch(chrome.runtime.getURL(file)).then(r => r.arrayBuffer()).then(b => new Uint8Array(b));
 
-// onLoad: after each file arrives (things drawn without it need drawing again). Each readies its data once.
-export function ensureEn(onLoad: () => void) {
+// A dictionary is read again for each subtitle and keeps only the entries that subtitle can look up (lib/wanted.ts): the compressed bytes are not kept,
+// the Map is the subtitle's. A new subtitle (next episode, another title or language) throws the old Map away and reads it from the start; a reading
+// that is overtaken by a newer one stops at its next slice. `texts` are the lines of the whole subtitle.
+const readFor = new Map<string, string>(); // language -> what its data was read for
+const gen = new Map<string, number>();
+const STALE = new Error('stale');
+const sig = (texts: string[]) => { let h = 5381; for (const t of texts) { for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0; h = (Math.imul(h, 33) ^ 10) >>> 0; } return `${texts.length}:${h}`; };
+const FORGET: Record<string, () => void> = {
+  en() { dict = null; ranks = null; }, de() { de = null; }, fr() { fr = null; }, pt() { pt = null; }, zh() { zh = null; }, ar() { ar = null; }, th() { th = null; },
+};
+/** Starts reading `code` for `texts`: false when it is read for these already (or there is nothing to read for); else the data of the other languages and of the
+ *  old subtitle is dropped and `fresh()` tells whether this reading is still the newest. */
+function begin(code: string, texts: string[]): (() => boolean) | false {
+  const k = sig(texts);
+  if (!texts.length || readFor.get(code) === k) return false;
+  for (const [c, f] of Object.entries(FORGET)) if (c === code || readFor.has(c)) { f(); readFor.delete(c); }
+  readFor.set(code, k);
+  const n = (gen.get(code) ?? 0) + 1;
+  gen.set(code, n);
+  return () => gen.get(code) === n;
+}
+const guard = (fresh: () => boolean) => () => { if (!fresh()) throw STALE; };
+const fail = (what: string) => (e: unknown) => { if (e !== STALE) console.debug('ruby-captions: ' + what, e); };
+
+// onLoad: after each read (things drawn without it need drawing again).
+export function ensureEn(onLoad: () => void, texts: string[]) {
   addFont();
-  if (started.has('en')) return;
-  started.add('en');
+  const fresh = begin('en', texts);
+  if (!fresh) return;
+  const alive = guard(fresh), want = enWanted(texts);
   // read in slices of 15 ms so the page keeps running; the first SEG words (the frequent ones) come first: they are drawn at once, a word not read yet has no ruby
   fetch(chrome.runtime.getURL('en.bin')).then(r => r.arrayBuffer()).then(async b => {
     const d: Dict = new Map(), apply = () => { for (const [w, a] of Object.entries(OVERRIDES)) d.set(w, a.split(' ')); };
     let shown = false;
-    await decodeDictSliced(new Uint8Array(b), d, 15, () => { if (!shown && d.size >= SEG) { shown = true; apply(); dict = d; onLoad(); } });
-    apply(); dict = d;
+    await decodeDictSliced(new Uint8Array(b), d, 15, read => { alive(); if (!shown && read >= SEG) { shown = true; apply(); dict = d; onLoad(); } }, want);
+    alive(); apply(); dict = d;
     // the lines drawn when the first SEG words were in have no ruby on the rarer words (hanger): draw them once more now, but not in the middle of
     // a swipe (a redraw replaces the element under the finger and the swipe is lost): after the finger is up
     if (!shown) onLoad(); else touching.whenIdle(onLoad);
-  }).catch(e => console.debug('ruby-captions: dictionary', e));
-  bin('ngsl.bin').then(b => decodeNgslSliced(b, 15)).then(m => { ranks = m; onLoad(); }, e => console.debug('ruby-captions: ngsl', e));
+  }).catch(fail('dictionary'));
+  bin('ngsl.bin').then(b => decodeNgslSliced(b, 15, alive, want)).then(m => { alive(); ranks = m; onLoad(); }, fail('ngsl'));
 }
 
 export function ensureKo() { addFont(); } // no data file
@@ -53,55 +78,62 @@ export const ensureHi = ensureKo; // Hindi by rules, no data either
 export const ensureEs = ensureKo; // Spanish by rules, no data either
 export const ensureVi = ensureKo; // Vietnamese by rules, no data either (the font draws the tone lines)
 
-export function ensureDe(onLoad: () => void) {
+export function ensureDe(onLoad: () => void, texts: string[]) {
   addFont();
-  if (started.has('de')) return;
-  started.add('de');
-  bin('de.bin').then(b => decodeModelSliced(b, 15)).then(d => { de = d; onLoad(); }, e => console.debug('ruby-captions: de.bin', e));
+  const fresh = begin('de', texts);
+  if (!fresh) return;
+  const alive = guard(fresh);
+  bin('de.bin').then(b => decodeModelSliced(b, 15, alive, lettersWanted(texts))).then(d => { alive(); de = d; onLoad(); }, fail('de'));
 }
 
-export function ensureFr(onLoad: () => void) {
+export function ensureFr(onLoad: () => void, texts: string[]) {
   addFont();
-  if (started.has('fr')) return;
-  started.add('fr');
-  bin('fr.bin').then(b => decodeModelSliced(b, 15)).then(d => { fr = d; onLoad(); }, e => console.debug('ruby-captions: fr.bin', e));
+  const fresh = begin('fr', texts);
+  if (!fresh) return;
+  const alive = guard(fresh);
+  bin('fr.bin').then(b => decodeModelSliced(b, 15, alive, lettersWanted(texts))).then(d => { alive(); fr = d; onLoad(); }, fail('fr'));
 }
 
-export function ensureAr(onLoad: () => void) {
+export function ensureAr(onLoad: () => void, texts: string[]) {
   addFont();
-  if (started.has('ar')) return;
-  started.add('ar');
-  bin('ar.bin').then(b => decodeArSliced(b, 15)).then(d => { ar = d; onLoad(); }, e => console.debug('ruby-captions: ar.bin', e));
+  const fresh = begin('ar', texts);
+  if (!fresh) return;
+  const alive = guard(fresh);
+  bin('ar.bin').then(b => decodeArSliced(b, 15, alive, arWanted(texts))).then(d => { alive(); ar = d; onLoad(); }, fail('ar'));
 }
 
+let idStarted = false; // a 3 KB table, read once whatever the subtitle
 export function ensureId(onLoad: () => void) {
   addFont();
-  if (started.has('id')) return;
-  started.add('id');
+  if (idStarted) return;
+  idStarted = true;
   fetch(chrome.runtime.getURL('id.txt')).then(r => r.text())
     .then(t => { idE = parseIdData(t); onLoad(); }, e => console.debug('ruby-captions: id.txt', e));
 }
 
-export function ensureTh(onLoad: () => void) {
+export function ensureTh(onLoad: () => void, texts: string[]) {
   addFont();
-  if (started.has('th')) return;
-  started.add('th');
-  bin('th.bin').then(b => decodeThSliced(b, 15)).then(d => { th = d; onLoad(); }, e => console.debug('ruby-captions: th.bin', e)); // (the cut needs every word: nothing is usable before the end)
+  const fresh = begin('th', texts);
+  if (!fresh) return;
+  const alive = guard(fresh);
+  bin('th.bin').then(b => decodeThSliced(b, 15, alive, thWanted(texts))).then(d => { alive(); th = d; onLoad(); }, fail('th'));
 }
 
-export function ensurePt(onLoad: () => void) {
+export function ensurePt(onLoad: () => void, texts: string[]) {
   addFont();
-  if (started.has('pt')) return;
-  started.add('pt');
-  bin('pt.bin').then(b => decodeModelSliced(b, 15)).then(d => { pt = d; onLoad(); }, e => console.debug('ruby-captions: pt.bin', e));
+  const fresh = begin('pt', texts);
+  if (!fresh) return;
+  const alive = guard(fresh);
+  bin('pt.bin').then(b => decodeModelSliced(b, 15, alive, lettersWanted(texts))).then(d => { alive(); pt = d; onLoad(); }, fail('pt'));
 }
 
-export function ensureZh(onLoad: () => void) { // the kana font is for the kana ruby (zhRuby); pinyin does not need it
+export function ensureZh(onLoad: () => void, texts: string[]) { // the kana font is for the kana ruby (zhRuby); pinyin does not need it
   addFont();
-  if (started.has('zh')) return;
-  started.add('zh');
+  const fresh = begin('zh', texts);
+  if (!fresh) return;
+  const alive = guard(fresh);
   const d: ZhData = {words: new Map(), ranked: 0, max: 1}; // filled as it is read; used (zh = d) only when it is all there
-  bin('zh.bin').then(b => decodeZhSliced(b, d, 15)).then(() => { zh = d; onLoad(); }, e => console.debug('ruby-captions: zh.bin', e));
+  bin('zh.bin').then(b => decodeZhSliced(b, d, 15, alive, zhWanted(texts))).then(() => { alive(); zh = d; onLoad(); }, fail('zh'));
 }
 
 // @font-face is ignored inside a shadow root, so the font is declared on the page.

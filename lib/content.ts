@@ -9,6 +9,7 @@ import {EN, langFor} from './langs';
 import type {KanaCtx} from './render';
 import {initTranscript, renderTranscript} from './transcript';
 import {activeCues, type Cue} from './vtt';
+import {textsOf} from './wanted';
 
 let settings = Settings.DEFAULTS;
 let movieId: string | null = null, video: HTMLVideoElement | null = null, rateVideo: HTMLVideoElement | null = null; // rateVideo: element the default rate was set on
@@ -131,7 +132,7 @@ function setRate(r: number) { if (video) video.playbackRate = Math.min(3, Math.m
 function syncSpeed() { if (ui) syncPanel(ui, settings, video ? video.playbackRate : 1, visible); }
 function spdOn() { if (ui) showSpd(ui.spd, ui.panel, settings, syncSpeed); }
 
-function ensureDict() { kanaCtx()?.ensure?.(invalidate); }
+function ensureDict() { kanaCtx()?.ensure?.(invalidate, textsOf(cues)); }
 
 function reset() { Source.reset(); cues = []; jaCues = []; invalidate(); }
 

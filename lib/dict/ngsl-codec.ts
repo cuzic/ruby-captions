@@ -76,11 +76,11 @@ export function decodeNgsl(buf: Uint8Array): Map<string, number> {
   return ranks;
 }
 /** The same without holding the page up: reads for `ms` at a time, lets the page run, goes on. */
-export async function decodeNgslSliced(buf: Uint8Array, ms = 15, onPart?: () => void): Promise<Map<string, number>> {
+export async function decodeNgslSliced(buf: Uint8Array, ms = 15, onPart?: () => void, keep?: (w: string) => boolean): Promise<Map<string, number>> {
   const ranks = new Map<string, number>();
   let i = 0, until = performance.now() + ms;
   for (const forms of codec(new CM(buf, TB, KINDS, SELS), null)) {
-    i++; for (const w of forms) ranks.set(w, i);
+    i++; for (const w of forms) if (!keep || keep(w)) ranks.set(w, i);
     if ((i & 15) === 0 && performance.now() > until) { onPart?.(); await new Promise(r => setTimeout(r)); until = performance.now() + ms; }
   }
   onPart?.();
