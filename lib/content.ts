@@ -21,7 +21,10 @@ let hanjaPack = false; // the language pack ko-hanja can be read (lib/packs/)
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
 const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
 // the second subtitle's language with kana on (see langs.ts); the demo uses English
-const kanaCtx = (): KanaCtx => settings.kana === 'off' ? null : langFor(settings.second?.lang) ?? (demo ? EN : null);
+const kanaCtx = (): KanaCtx => {
+  const l = settings.kana === 'off' ? null : langFor(settings.second?.lang) ?? (demo ? EN : null);
+  return l && (l.on?.(settings) ?? true) ? l : null;
+};
 
 // Something the overlay or the transcript shows has changed: both redraw on the next frame.
 function invalidate() { shown = null; trKey = null; }

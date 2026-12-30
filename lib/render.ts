@@ -13,6 +13,7 @@ import {arKana, type ArData} from './ar';
 import {frKana, type FrData} from './fr';
 import {ptKana, type PtData} from './pt';
 import {markTone, toneOf, zhKana, zhPinyin, zhSandhi, zhSegment, type ZhData} from './zh';
+import {jaPieces, type JaAnalysis} from './ja';
 import type {Lang} from './langs';
 import type {KoHanjaData} from './ko-hanja/data';
 import type {HanjaCue} from './ko-hanja/convert';
@@ -210,6 +211,21 @@ export function zhLines(cue: Cue, s: Settings, data: ZhData): HTMLDivElement[] {
     return div;
   });
 }
+
+// Japanese: the reading over each word with the pitch line over its kana (ja.ts), mora by mora as pronpack's web-ja: a line over each high
+// mora (m h), a hook down after the downstep (f); a word whose accent type is not settled (u) dashed, without a hook. Punctuation stays plain.
+export const jaLines = (cue: Cue, _s: Settings, analyze: (text: string) => JaAnalysis) => cue.lines.map(line => {
+  const div = document.createElement('div'), text = line.map(seg => seg.text ?? seg.base).join('');
+  for (const p of jaPieces(text, analyze(text))) {
+    if (typeof p === 'string') { div.append(p); continue; }
+    const ruby = document.createElement('ruby'), rt = document.createElement('rt');
+    rt.append(...p.moras.map(m => span(`m${m.high ? ' h' : ''}${m.fall ? ' f' : ''}`, m.kana)));
+    if (p.undecided) ruby.className = 'u';
+    ruby.append(span('b', p.text), rt);
+    div.append(ruby);
+  }
+  return div;
+});
 
 // Spanish: kana by spelling rules (es.ts); the stressed syllable as a stressed one in English (l2), the rest dim (l1)
 export const esLines = (cue: Cue, s: Settings, spain: boolean) =>

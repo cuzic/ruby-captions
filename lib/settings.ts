@@ -27,7 +27,7 @@ const values = <K extends Choice>(k: K) => CHOICES[k].map(c => c[0]) as Of<K>[];
 export interface Second { lang: string; cc: boolean }
 // Whose kana rules the settings UIs show: the second subtitle's language; none chosen yet (or the demo) shows English's
 // Languages with settings items of their own (elements with that class in the panel and popup); kept here, not in langs.ts, so the popup doesn't bundle the renderers
-export const RULE_LANGS = ['en', 'ko', 'es', 'fr', 'zh', 'it', 'pt', 'hi', 'ar', 'id', 'vi', 'th'];
+export const RULE_LANGS = ['en', 'ko', 'es', 'fr', 'zh', 'it', 'pt', 'hi', 'ar', 'id', 'vi', 'th', 'ja'];
 export const RULE_SELECTOR = RULE_LANGS.map(c => '.' + c).join(', ');
 export const rulesFor = (second: Second | null): string | null =>
   !second ? 'en' : RULE_LANGS.find(c => new RegExp(`^${c}\\b`).test(second.lang)) ?? null; // German has none of its own
@@ -35,12 +35,12 @@ export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
   below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
-  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; enCasualT: boolean; enAccent: Of<'enAccent'>; koSmall: boolean; koHanja: boolean; hanjaGlyph: Of<'hanjaGlyph'>; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; lineHeight: number;
+  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; enCasualT: boolean; enAccent: Of<'enAccent'>; koSmall: boolean; koHanja: boolean; hanjaGlyph: Of<'hanjaGlyph'>; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; jaAccent: boolean; lineHeight: number;
   tapL: Of<'tapL'>; tapC: Of<'tapC'>; tapR: Of<'tapR'>; dblL: Of<'dblL'>; dblC: Of<'dblC'>; dblR: Of<'dblR'>;
 }
 
 export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'kana', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, enCasualT: true, enAccent: 'us', below: 'lines', side: 'right', sideWidth: 40, koSmall: false, koHanja: false, hanjaGlyph: 'jp', esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', lineHeight: 80,
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, enCasualT: true, enAccent: 'us', below: 'lines', side: 'right', sideWidth: 40, koSmall: false, koHanja: false, hanjaGlyph: 'jp', esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', jaAccent: false, lineHeight: 80,
   tapL: 'controls', tapC: 'toggle', tapR: 'controls', dblL: 'back', dblC: 'none', dblR: 'fwd'};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
@@ -83,6 +83,7 @@ export function clean(raw: unknown): Settings {
     ...Object.fromEntries((['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const).map(k => [k, pick(s[k], values(k), DEFAULTS[k])])) as Pick<Settings, 'tapL' | 'tapC' | 'tapR' | 'dblL' | 'dblC' | 'dblR'>,
     zhRuby: pick(s.zhRuby, values('zhRuby'), DEFAULTS.zhRuby), // Chinese ruby: pinyin, or kana with tone lines
     zhTone: s.zhTone !== false, // Chinese pinyin colored by tone
+    jaAccent: s.jaAccent === true, // Japanese: the reading and the pitch line (ja.ts); off by default, its dictionary is a download (PACK_OF)
     itVoiced: s.itVoiced !== false, // Italian s between vowels as ザ行 (dictionary style); off: サ行
     frNasal: s.frNasal !== false, // French nasal vowels (ン) in their own color
     hiAsp: s.hiAsp !== false, // Hindi aspirated consonants (ख घ ...) in their own color
@@ -99,7 +100,7 @@ export function clean(raw: unknown): Settings {
 }
 
 // a setting whose feature needs a language pack (lib/packs/): turning it on asks for the pack, and the settings UIs show the pack's line
-export const PACK_OF: Partial<Record<keyof Settings, string>> = {koHanja: 'ko-hanja'};
+export const PACK_OF: Partial<Record<keyof Settings, string>> = {koHanja: 'ko-hanja', jaAccent: 'ja-accent'};
 
 export const load = async () => clean((await chrome.storage.local.get('settings')).settings);
 export const save = (s: unknown) => chrome.storage.local.set({settings: clean(s)});

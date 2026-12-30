@@ -23,6 +23,12 @@ ruby>.b{display:inline-block} /* Chrome spreads a base under a wider rt and pull
 .k .z1{color:#ff7a7a}.k .z2{color:#7ddf7d}.k .z3{color:#6fb1ff}.k .z4{color:#c58cff}
 /* Chinese kana: a retroflex initial (zh ch sh r) underlined, as German's um but solid; apart from the tone colors */
 .k .rs{border-bottom:.1em solid currentColor}
+/* Japanese: the pitch line over the kana (render.ts jaLines), in the kana's color as the tone lines of Chinese, Vietnamese and Thai: over each high mora,
+   a hook down after the downstep; dashed and without a hook for a word whose accent type is not settled */
+.k .m{display:inline-block;position:relative;border-top:.09em solid transparent;padding-top:.08em;line-height:1.1}
+.k .m.h{border-top-color:currentColor}
+.k .m.f::after{content:'';position:absolute;right:0;top:-.09em;height:.5em;border-right:.09em solid currentColor}
+.k ruby.u .m.h{border-top-style:dashed}
 /* Spanish: the Spain-only θ (z, ce, ci), as for German's um but dashed */
 .k .th{border-bottom:.1em dashed currentColor}
 .k .sq{display:inline-block;transform-origin:center}

@@ -1,12 +1,14 @@
 // One entry per kana language. To add one: an entry here + test/<code>.test.ts + an E2E case + a README section (tools/lang-check.ts checks all four); settings items of its own: settings.ts RULE_LANGS.
 import * as Kana from './kana';
-import {arLines, deLines, esLines, frLines, hiLines, idLines, itLines, kanaLines, koLines, ptLines, thLines, viLines, zhLines} from './render';
+import {arLines, deLines, esLines, frLines, hiLines, idLines, itLines, jaLines, kanaLines, koLines, ptLines, thLines, viLines, zhLines} from './render';
+import {ensureJa, jaAnalyze} from './ja';
 import type {Cue} from './vtt';
 import type {Settings} from './settings';
 
 export interface Lang {
   code: string;
   match: (subtitleLang: string) => boolean;
+  on?: (s: Settings) => boolean; // a language whose kana is a feature of its own, off unless this says so
   ensure?: (onLoad: () => void, texts: string[]) => void; // read its data for these subtitle lines (only when that language's subtitle is shown); again when they change
   lines: (cue: Cue, s: Settings) => HTMLDivElement[] | null; // null: data not ready yet, plain lines
 }
@@ -30,6 +32,7 @@ export const LANGS: Lang[] = [
   {code: 'hi', match: l => /^hi\b/.test(l), ensure: Kana.ensureHi, lines: hiLines},
   {code: 'it', match: l => /^it\b/.test(l), ensure: Kana.ensureIt, lines: itLines},
   {code: 'de', match: l => /^de\b/.test(l), ensure: Kana.ensureDe, lines: (c, s) => deLines(c, s, Kana.de)}, // spelling rules until the dictionary arrives
+  {code: 'ja', match: l => /^ja\b/.test(l), on: s => s.jaAccent, ensure: ensureJa, lines: (c, s) => jaAnalyze ? jaLines(c, s, jaAnalyze) : null}, // plain until the pack and the engine are in
 ];
 
 export const langFor = (subtitleLang: string | undefined): Lang | undefined => LANGS.find(l => l.match(subtitleLang ?? ''));

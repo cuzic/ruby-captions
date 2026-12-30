@@ -8,6 +8,7 @@ import {bases, install, refresh, remove, type Area} from '../lib/packs/install';
 import {fileKey, read, stateOf, STALL_MS} from '../lib/packs/store';
 import {packLine} from '../lib/packs/ui';
 import {gunzipText, loadKoHanjaTexts} from '../lib/ko-hanja/data';
+import {initJaSync, jaAnalyzer} from '../lib/ja';
 
 const P = PACKS['ko-hanja']!;
 const [CDN, RAW] = bases(P) as [string, string];
@@ -157,4 +158,38 @@ test('built in (RC_BUNDLE_PACKS): read fetches the file in the extension; instal
   expect(await install('ko-hanja', {area, fetch: n.fetch})).toEqual({status: 'ready', rev: P.rev});
   expect(n.urls).toHaveLength(1);
   expect(packKeys(m)).toEqual([]);
+});
+
+describe('ja-accent: the Japanese dictionary (the engine reading it is in the extension, not in the pack)', () => {
+  const J = PACKS['ja-accent']!, bin = new Uint8Array(readFileSync('assets/ja/ja.bin'));
+  test('one file, a pronpack ja file of codec version 2 under assets/ja/; its licence is in the extension', () => {
+    expect(J.files.map(f => f.name)).toEqual(['ja.bin']);
+    expect(J.files[0]!.bytes).toBe(bin.length);
+    expect(String.fromCharCode(...bin.subarray(0, 4))).toBe('PRPK');
+    expect([bin[5], bin[6]]).toEqual([7, 2]); // kind ja, codec version 2
+    expect(bases(J)).toEqual([`https://cdn.jsdelivr.net/gh/cuzic/ruby-captions@pack-ja-accent-${J.rev}/assets/ja/`,
+      `https://raw.githubusercontent.com/cuzic/ruby-captions/pack-ja-accent-${J.rev}/assets/ja/`]);
+    expect(J.license).toBe('licenses/ja.txt');
+    expect(readFileSync('wxt.config.ts', 'utf8')).toContain("add('assets/ja/LICENSE.txt', 'licenses/ja.txt')");
+    for (const who of ['Nara Institute of Science and Technology', 'The UniDic Consortium', 'Nagoya Institute of Technology', 'JPreprocess Team', 'MIT License'])
+      expect(readFileSync('assets/ja/LICENSE.txt', 'utf8')).toContain(who);
+  });
+  test('installed from jsDelivr; what read gives opens in the engine', async () => {
+    const urls: string[] = [];
+    const fetch = (async (u: string) => { urls.push(u); return new Response(bin as BodyInit); }) as typeof globalThis.fetch;
+    expect(await install('ja-accent', {area, fetch})).toEqual({status: 'ready', rev: J.rev});
+    expect(urls).toEqual([bases(J)[0] + 'ja.bin']);
+    const got = await read('ja-accent', 'ja.bin');
+    expect(got).toEqual(bin);
+    initJaSync(readFileSync('assets/ja/pronpack_ja.wasm'));
+    expect(jaAnalyzer(got)('橋が').phrases[0]!.high).toBe('LHL');
+  });
+  test('the state the panel and the popup show, with a retry when it failed or was cut off', () => {
+    const line = (st: unknown, on = true) => packLine('ja-accent', st === undefined ? undefined : {'ja-accent': st} as never, on, true);
+    expect(line(undefined)).toEqual({text: '辞書（1.0 MB）は入っていません', get: 'ダウンロード', del: false});
+    expect(line({status: 'downloading', done: Math.ceil(J.files[0]!.bytes / 2), total: J.files[0]!.bytes, at: Date.now()}).text).toBe('辞書をダウンロード中 50%');
+    expect(line({status: 'downloading', done: 0, total: 1, at: 0}).get).toBe('再試行'); // cut off
+    expect(line({status: 'error', reason: 'network'})).toEqual({text: 'ダウンロードできませんでした', get: '再試行', del: false});
+    expect(line({status: 'ready', rev: J.rev}, false)).toEqual({text: '辞書は準備できています', get: null, del: true});
+  });
 });

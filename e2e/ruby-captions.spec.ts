@@ -501,3 +501,43 @@ test('language pack line on the panel: the toggle downloads the pack', async ({c
   await expect.poll(status, {timeout: 20_000}).toBe(built ? '辞書は拡張に入っています' : '辞書は準備できています');
   expect((await stored(sw)).koHanja).toBe(true);
 });
+
+// The Japanese pitch accent: the engine is the extension's ja.wasm, run in the content script; the dictionary is the pack ja-accent, from
+// jsDelivr (stood in for) when the content script asks for it, or built in (RC_BUNDLE_PACKS=ja-accent pnpm build). The page sends a CSP without
+// wasm-unsafe-eval, as a real site may: the content script's world keeps the extension's own.
+test('Japanese second subtitle with jaAccent: the reading and the pitch line over it; the panel shows the pack', async ({context, page, sw}) => {
+  const built = existsSync(path.join(EXT, 'packs/ja-accent')), J = PACKS['ja-accent']!, urls: string[] = [];
+  await context.route('https://cdn.jsdelivr.net/**', r => {
+    urls.push(r.request().url());
+    return r.fulfill({body: readFileSync(path.resolve(__dirname, '..', J.dir, 'ja.bin')), headers: {'access-control-allow-origin': '*'}});
+  });
+  await context.route('https://www.netflix.com/**', r => r.fulfill({contentType: 'text/html', body: PAGE,
+    headers: {'content-security-policy': "script-src 'self' 'unsafe-inline'; object-src 'none'"}}));
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ja', cc: false}, jaAccent: true}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  // 駅に行くところだ: エꜜキニ イꜛク トꜛコロダ (h: a line over the mora, f: the downstep after it; 駅's kana is narrowed into a .sq)
+  const moras = () => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')]
+    .map(rt => [...rt.querySelectorAll('.m')].map(m => m.textContent + (m.classList.contains('h') ? '^' : '') + (m.classList.contains('f') ? 'v' : '')).join('')).join(' '));
+  await expect.poll(moras, {timeout: 30_000}).toBe('エ^vキ ニ イク^ トコ^ロ^ ダ^');
+  expect(await page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub ruby .b')].map(b => b.textContent).join('|'))).toBe('駅|に|行く|ところ|だ');
+  // the line is drawn: a border over a high mora, none over a low one
+  expect(await page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt .m')].slice(0, 2)
+    .map(m => getComputedStyle(m).borderTopColor !== 'rgba(0, 0, 0, 0)'))).toEqual([true, false]);
+  expect(urls).toEqual(built ? [] : [`https://cdn.jsdelivr.net/gh/cuzic/ruby-captions@pack-ja-accent-${J.rev}/assets/ja/ja.bin`]);
+  await pointer(page, '.spd');
+  expect((await inShadow(page, 'button[data-t=jaAccent]'))!.display).not.toBe('none');
+  expect((await inShadow(page, '.pack[data-pack=ja-accent] [role=status]'))!.text).toBe(built ? '辞書は拡張に入っています' : '辞書は準備できています');
+});
+
+test('Japanese second subtitle, jaAccent off (the default): plain, nothing downloaded', async ({context, page, sw}) => {
+  const urls: string[] = [];
+  await context.route('https://cdn.jsdelivr.net/**', r => { urls.push(r.request().url()); return r.abort(); });
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ja', cc: false}}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  await expect.poll(() => inShadow(page, '.sub').then(e => e?.text), {timeout: 20_000}).toBe('駅に行くところだ');
+  expect(await page.evaluate(() => document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt').length)).toBe(0);
+  expect(urls).toEqual([]);
+  expect(await sw.evaluate(async () => (await chrome.storage.local.get('packs')).packs ?? null)).toBeNull();
+});

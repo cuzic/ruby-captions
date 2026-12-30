@@ -50,7 +50,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   $('enAccent').value = s.enAccent;
   $('skip').value = String(s.skip);
   for (const k of ['zhRuby', 'hanjaGlyph', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const) $(k).value = s[k];
-  for (const k of ['link', 'enCasualT', 'koSmall', 'koHanja', 'esTrill', 'frNasal', 'ptNasal', 'hiAsp', 'idSchwa', 'viTone', 'thTone', 'arThroat', 'itVoiced', 'zhTone', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
+  for (const k of ['link', 'enCasualT', 'koSmall', 'koHanja', 'esTrill', 'frNasal', 'ptNasal', 'hiAsp', 'idSchwa', 'viTone', 'thTone', 'arThroat', 'itVoiced', 'zhTone', 'jaAccent', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
   $('kanaScale').value = String(s.kanaScale);
   $('lineHeight').value = String(s.lineHeight);
   $('lineHeightOut').textContent = `${s.lineHeight}%`;
@@ -69,7 +69,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
       kana: $('kana').value,
       enAccent: $('enAccent').value,
       skip: Number($('skip').value),
-      link: $('link').checked, enCasualT: $('enCasualT').checked, koSmall: $('koSmall').checked, koHanja: $('koHanja').checked, hanjaGlyph: $('hanjaGlyph').value, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, ptNasal: $('ptNasal').checked, hiAsp: $('hiAsp').checked, idSchwa: $('idSchwa').checked, viTone: $('viTone').checked, thTone: $('thTone').checked, arThroat: $('arThroat').checked, itVoiced: $('itVoiced').checked, zhTone: $('zhTone').checked, zhRuby: $('zhRuby').value,
+      link: $('link').checked, enCasualT: $('enCasualT').checked, koSmall: $('koSmall').checked, koHanja: $('koHanja').checked, hanjaGlyph: $('hanjaGlyph').value, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, ptNasal: $('ptNasal').checked, hiAsp: $('hiAsp').checked, idSchwa: $('idSchwa').checked, viTone: $('viTone').checked, thTone: $('thTone').checked, arThroat: $('arThroat').checked, itVoiced: $('itVoiced').checked, zhTone: $('zhTone').checked, zhRuby: $('zhRuby').value, jaAccent: $('jaAccent').checked,
       prep: $('prep').checked,
       rhythm: $('rhythm').checked,
       gestures: $('gestures').checked,
