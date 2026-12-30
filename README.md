@@ -26,6 +26,9 @@ Netflix（Web 版）を Chrome で見るときに、再生速度を変え、2 �
 
 2 本目が韓国語のときは、語ごとに発音どおりのカタカナを付ける（lib/ko.ts。連音化・鼻音化・激音化・濃音化などの主な音の変化を反映）。書き方は日本語話者の聞き取り（小川 2012）に合わせ、語中の平音は濁音（ハングゴ）、母音のあとの濃音・激音は「ッ」付き（ハッキョ、アッパ）にする。カナでは区別できない激音（ㅋㅌㅍㅊ）はオレンジ、濃音（ㄲㄸㅃㅆㅉ）は太字の白で出す。終わりの子音はふつう「ク・プ・ル・ム」で書き、ポップアップで小さいカナ（ㇰ・ㇷ゚・ㇽ・ㇺ）に切り替えられる。漢字語の濃音化（문법）や ㄴ の挿入のような、辞書がないと決まらない変化は扱わない。
 
+韓国語の漢字語を漢字にする仕組み（학교에서 → 學校에서。lib/ko-hanja/）を準備中（まだ画面には出ない）。作品に日本語字幕があるときだけ、その日本語字幕で確かめられた漢字語と、辞書で読みが 1 つに決まる漢字語を漢字にし、同綴りで字幕から決まらない語・固有語・人名・カタカナで書かれた語はハングルのまま残す（研究段階の手法（ko-hanja-spike の combo.ts） と同じ出力になることを test/ko-hanja.test.ts で確かめる）。漢字は韓国の正字で出し、表示は日本の新字体・簡体字・繁体字（台湾）から選べる形にする（lib/ko-hanja/glyph.ts）。生成文 664 文の正解表（tools/ko-hanja-gold.tsv）で、dev は誤変換 0.0%・取り違え 0.0%・変換 87.0%、test は 0.4%・0.0%・86.5%（`node tools/ko-hanja-check.ts`）。
+データ: 한국어기초사전（krdict、CC BY-SA 2.0 KR）、libhangul の hanja.txt（3 条項 BSD）の 2 音節の語、FrequencyWords（CC BY-SA 4.0）、字体の対応は OpenCC（Apache-2.0）と Unihan（Unicode License v3）。gzip したテキストのまま入れ（assets/ko/、合わせて約 1.3 MB）、字幕が引ける行だけを読み込む。ライセンスは assets/ko/LICENSE.txt（拡張には licenses/ko.txt として入る）。作り方: `node tools/ko-hanja-dict.ts <spike の data> <OpenCC の辞書> <Unihan>`（取得元は先頭のコメント）。
+
 2 本目がドイツ語のときも、語ごとにカタカナを付ける（lib/de.ts）。読みは、Wiktionary の読みから学習したモデルで IPA を出し、それをカナにする（assets/de-ipa/de.txt、331 KB。拡張には詰めた de.bin、69 KB が入る。つづりを sch・ie・重子音などの単位に切り、前後の単位を見て音を決める表を、字幕によく出る 7 万語から作る。表で外れる語は直し方を持つので、7 万語はカナと強く読む位置が Wiktionary と同じになり、作るときに全語で確かめる。ほかの語は表で推測する。Wiktionary にない英語の語（Jack、okay、captain など字幕によく出る 2,500 語）は英語のカナで出す。CC BY-SA 4.0、出典は同じフォルダの LICENSE.txt、作り方は tools/de-dict.py・tools/de-extra.ts・tools/de-model.ts）。書き方は日本でよく使う形（ei アイ、eu オイ、sch シュ、ch はバッハ・イッヒ、-er アー、-ig イヒ、短い母音のあとはッ）。強く読む音節は明るく、ほかは薄く出す。ö・ü を含む音節には点線の下線を付ける。IPA を選ぶと、辞書にある語は IPA で出す。同じつづりで読みが 2 つある語は、大文字・小文字で分かれるもの（Weg・weg）は辞書がそのまま分け、分かれないもの（übersetzen など）は tools/de-dict.py の表で字幕によく出る方の読みを選ぶ。
 
 縦向きの画面では動画を上に寄せ、下に前後の字幕を出す。横長の画面（21:10 より横長、多くのスマートフォンの横向き）では動画を左右どちらかに寄せ、空いた側に前後の字幕を出す（ポップアップで右・左・出さないを選ぶ）。タッチ操作では、2 本指で広げると映像を拡大し（5 倍まで）、拡大中は 2 本指で動かせる。縮めると元に戻る。
@@ -147,4 +150,4 @@ Chrome 111 以上（`world: "MAIN"` のコンテンツスクリプトを使う�
 
 ## ライセンス
 
-MIT（`LICENSE`）。同梱するデータはそれぞれのライセンスに従う: CMUdict（BSD 2-Clause、`licenses/cmudict.txt`）、英語の辞書 en.bin の語の並び（FrequencyWords、CC BY-SA 4.0、`assets/en/LICENSE.txt`）、NGSL 1.2 から作った語の順位（CC BY-SA 4.0、`assets/ngsl/LICENSE.txt`）、フォント（SIL OFL 1.1、`assets/fonts/OFL.txt`）。
+MIT（`LICENSE`）。同梱するデータはそれぞれのライセンスに従う: CMUdict（BSD 2-Clause、`licenses/cmudict.txt`）、英語の辞書 en.bin の語の並び（FrequencyWords、CC BY-SA 4.0、`assets/en/LICENSE.txt`）、NGSL 1.2 から作った語の順位（CC BY-SA 4.0、`assets/ngsl/LICENSE.txt`）、韓国語の漢字化の表（krdict 由来は CC BY-SA 2.0 KR、hanja.txt 由来は BSD、頻度は CC BY-SA 4.0、字体は Apache-2.0 と Unicode License v3。`assets/ko/LICENSE.txt`）、フォント（SIL OFL 1.1、`assets/fonts/OFL.txt`）。

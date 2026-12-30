@@ -15,10 +15,10 @@ export default defineConfig({
     minimum_chrome_version: '111',
     action: {default_title: 'Ruby Captions', default_icon: {16: 'icons/icon16.png', 32: 'icons/icon32.png'}},
     icons: {128: 'icons/icon128.png', 48: 'icons/icon48.png', 16: 'icons/icon16.png'},
-    web_accessible_resources: [{resources: ['en.bin', 'ngsl.bin', 'ar.bin', 'id.txt', 'th.bin', 'de.bin', 'fr.bin', 'pt.bin', 'zh.bin', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
+    web_accessible_resources: [{resources: ['en.bin', 'ngsl.bin', 'ar.bin', 'id.txt', 'th.bin', 'de.bin', 'fr.bin', 'pt.bin', 'zh.bin', 'ko/*', 'demo.vtt', 'fonts/*'], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
   },
   hooks: {
-    // bundled data kept outside public/: the packed dictionaries (tools/dict-pack.ts, tools/en-pack.ts: English, NGSL, German, French and Portuguese IPA, the Arabic spelling table, the Thai words and exceptions, CC-CEDICT; the texts they are made from stay out), the Indonesian e table, the kana font
+    // bundled data kept outside public/: the packed dictionaries (tools/dict-pack.ts, tools/en-pack.ts: English, NGSL, German, French and Portuguese IPA, the Arabic spelling table, the Thai words and exceptions, CC-CEDICT; the texts they are made from stay out), the Korean hanja tables, the Indonesian e table, the kana font
     'build:publicAssets': (_, files) => {
       const add = (src: string, dest: string) => files.push({absoluteSrc: resolve(src), relativeDest: dest});
       add('assets/en/en.bin', 'en.bin');
@@ -41,6 +41,8 @@ export default defineConfig({
       add('assets/pt-ipa/LICENSE.txt', 'licenses/pt-ipa.txt');
       add('assets/cedict/zh.bin', 'zh.bin');
       add('assets/cedict/LICENSE.txt', 'licenses/cedict.txt');
+      for (const f of ['ko', 'hj', 'freq', 'chars']) add(`assets/ko/${f}.tsv.gz`, `ko/${f}.tsv.gz`); // Korean hanja (tools/ko-hanja-dict.ts), gzip text read whole
+      add('assets/ko/LICENSE.txt', 'licenses/ko.txt');
       add('assets/fonts/kana-multi.woff2', 'fonts/kana-multi.woff2');
       add('assets/fonts/OFL.txt', 'fonts/OFL.txt');
     },

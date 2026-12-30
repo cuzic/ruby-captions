@@ -46,6 +46,12 @@ export function substringsWanted(texts: string[], runRe: RegExp, cap: number): (
 }
 export const thWanted = (texts: string[]) => substringsWanted(texts, /[\u0E00-\u0E7F]+/g, 16);
 
+/** Korean hanja (lib/ko-hanja/): a stretch of a run of Hangul, and that stretch less its last syllable + 하다 (위해 asks for 위하다). */
+export function koWanted(texts: string[]): (w: string) => boolean {
+  const sub = substringsWanted(texts, /[가-힣]+/g, 8);
+  return w => /^[가-힣]+$/.test(w) && (sub(w) || w.endsWith('하다') && sub(w.slice(0, -2))); // krdict's phrases (with spaces) are never looked up
+}
+
 /** Arabic: the word (marks off), each stem arLookup tries, and every spelling that normalizes (hamza and alif maqsura) to one of them. */
 export function arWanted(texts: string[]): (w: string) => boolean {
   const exact = new Set<string>(), norm = new Set<string>();
