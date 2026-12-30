@@ -3,16 +3,18 @@
 // Reads the text under assets/ (the sources stay; the tools that make them are tools/zh-dict.ts, th-dict.ts, de-model.ts ...), writes
 // assets/<dir>/<lang>.bin, reads it back and compares every entry (key, value, order) with what parseXxData gives for the text.
 // One difference and nothing is written (exit 1). Run it again whenever a text changes: test/dict.test.ts fails on a stale .bin.
-//   zh   assets/cedict/zh.txt                    -> zh.bin     (CC-CEDICT: words, pinyin, traditional forms)
+//   zh   assets/cedict/zh.txt                    -> zh.bin     (CC-CEDICT: words, pinyin, traditional forms; written by pronpack, see encode)
 //   th   assets/th/words.txt + exc.tsv           -> th.bin
 //   de   assets/de-ipa/de.txt, fr, pt alike      -> de.bin, fr.bin, pt.bin  (the learned spelling -> IPA model)
 //   ar   assets/ar/ar.txt                        -> ar.bin
 //   ngsl assets/ngsl/ngsl.txt                    -> ngsl.bin
 // The writer runs the very codec() the reader runs, with the answers given. What a codec cannot know it is told here: which letter makes
 // which phones (hard EM, as tools/en-pack.ts does for English), the order of the lists.
-import {readFileSync, writeFileSync} from 'node:fs';
+import {readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
 import {CM} from '../lib/dict/cm.ts';
-import * as zh from '../lib/dict/zh-codec.ts';
+import {openZh2} from '../lib/dict/zh2.ts';
 import * as th from '../lib/dict/th-codec.ts';
 import * as ar from '../lib/dict/ar-codec.ts';
 import * as ngsl from '../lib/dict/ngsl-codec.ts';
@@ -28,6 +30,7 @@ import {UNITS as PT_UNITS} from '../lib/pt.ts';
 export const LANGS = ['zh', 'th', 'de', 'fr', 'pt', 'ar', 'ngsl'] as const;
 export type Lang = typeof LANGS[number];
 const ROOT = new URL('..', import.meta.url).pathname;
+export const PRONPACK = process.env.PRONPACK || 'pronpack';
 const DIR: Record<Lang, string> = {zh: 'cedict', th: 'th', de: 'de-ipa', fr: 'fr-ipa', pt: 'pt-ipa', ar: 'ar', ngsl: 'ngsl'};
 const UNITS: Record<string, string[]> = {de: DE_UNITS, fr: FR_UNITS, pt: PT_UNITS};
 const read = (lang: Lang, file: string) => readFileSync(`${ROOT}assets/${DIR[lang]}/${file}`, 'utf8');
@@ -62,38 +65,13 @@ function align(items: {w: string; ph: number[]}[], k2: number): number[][][] {
   return items.map((x, wi) => { let j = 0; return al[wi]!.map(k => x.ph.slice(j, j += k)); });
 }
 
-// ---- Chinese: the rows of zh.txt as parseZhData reads them
-function zhRows(text: string) {
-  const lines = text.split('\n');
-  const [nChars, ranked] = /chars=(\d+) ranked=(\d+)/.exec(lines[0]!)!.slice(1).map(Number) as [number, number];
-  const usual = new Map<string, string>(), usualTrad = new Map<string, string>();
-  for (const l of lines.slice(1, nChars + 1)) { const [c, py, trad] = l.split('\t') as [string, string, string?]; usual.set(c, py); if (trad) usualTrad.set(c, trad); }
-  const rows: {simp: string; trad: string; py: string}[] = [];
-  for (let i = nChars + 1; i < lines.length; i++) {
-    if (!lines[i]) { if (i !== lines.length - 1) throw new Error('an empty line inside: it takes a rank'); continue; }
-    const [head, explicit] = lines[i]!.split('\t') as [string, string?];
-    const bar = head.indexOf('|');
-    const simp = bar < 0 ? head : head.slice(0, bar);
-    rows.push({simp, trad: bar < 0 ? [...simp].map(c => usualTrad.get(c) ?? c).join('') : head.slice(bar + 1), py: explicit ?? [...simp].map(c => usual.get(c) ?? '').join('')});
-  }
-  return {ranked, rows};
-}
-
 /** The packed bytes of a language, from the text under assets/. */
 export function encode(lang: Lang): Uint8Array {
+  // zh: pronpack (Rust) writes it, codec version 2: sorted blocks lib/dict/zh2.ts looks up without unpacking. PRONPACK= the command, else pronpack on the PATH
   if (lang === 'zh') {
-    const {ranked, rows} = zhRows(read('zh', 'zh.txt'));
-    const abc = [...new Set(rows.flatMap(r => [...r.simp, ...r.trad]))].sort(), no = new Map(abc.map((c, i) => [c, i]));
-    const given: zh.Given = {alpha: abc.map(zh.sortValue), ranked, rows: rows.map(r => {
-      const key = r.simp || r.trad, k = [...key].map(c => no.get(c)!), py = r.py.match(/[a-z]+\d/g) ?? [];
-      const t = r.simp && r.trad ? [...r.trad].map(c => no.get(c)!) : k;
-      if (py.join('') !== r.py || py.length !== k.length || t.length !== k.length) throw new Error('not a syllable and a traditional char for each char: ' + key);
-      return {k, t, py};
-    })};
-    if (new Set(given.rows.flatMap(r => r.py.map(s => s.slice(0, -1)))).size > 1000 || abc.length >= 1 << 14 || given.rows.some(r => r.k.length > 32 || r.py.some(s => s.length > 9))) throw new Error('more syllables, chars or a longer word than the codec was made for');
-    const cm = new CM(undefined, zh.TB, zh.KINDS, zh.SELS, zh.DIRECT);
-    for (const _ of zh.codec(cm, given)) ;
-    return cm.finish();
+    const out = `${tmpdir()}/zh-${process.pid}.bin`;
+    execFileSync(PRONPACK, ['pack', 'zh', '--codec-version', '2', '--format', '0', '-o', out, `${ROOT}assets/cedict/zh.txt`], {stdio: ['ignore', 'ignore', 'inherit']});
+    try { return new Uint8Array(readFileSync(out)); } finally { rmSync(out); }
   }
   if (lang === 'th') {
     const ref = parseThData(read('th', 'words.txt'), read('th', 'exc.tsv'));
@@ -146,10 +124,10 @@ export function encode(lang: Lang): Uint8Array {
 // ---- reading back, whole or in slices, and the data the text itself gives
 export type Data = ZhData | ThData | ArData | ModelData | Map<string, number>;
 export function decode(lang: Lang, bin: Uint8Array): Data {
-  return lang === 'zh' ? zh.decodeZh(bin) : lang === 'th' ? th.decodeTh(bin) : lang === 'ar' ? ar.decodeAr(bin) : lang === 'ngsl' ? ngsl.decodeNgsl(bin) : model.decodeModel(bin);
+  return lang === 'zh' ? openZh2(bin) : lang === 'th' ? th.decodeTh(bin) : lang === 'ar' ? ar.decodeAr(bin) : lang === 'ngsl' ? ngsl.decodeNgsl(bin) : model.decodeModel(bin);
 }
 export async function decodeSliced(lang: Lang, bin: Uint8Array, ms: number, onPart?: () => void): Promise<Data> {
-  if (lang === 'zh') { const d: ZhData = {words: new Map(), ranked: 0, max: 1}; await zh.decodeZhSliced(bin, d, ms, onPart); return d; }
+  if (lang === 'zh') return openZh2(bin); // nothing to read in slices: it opens in some 50 ms
   return lang === 'th' ? th.decodeThSliced(bin, ms, onPart) : lang === 'ar' ? ar.decodeArSliced(bin, ms, onPart) : lang === 'ngsl' ? ngsl.decodeNgslSliced(bin, ms, onPart) : model.decodeModelSliced(bin, ms, onPart);
 }
 /** What the text files give (parseXxData; for ngsl, the one-line map ensureEn built). */
@@ -178,20 +156,17 @@ export function compare(lang: Lang, got: Data, want: Data): {wrong: number; comp
     if (a.length !== b.length) bad('words', a.length, b.length);
     for (let i = 0; i < Math.max(a.length, b.length); i++, compared++) if (a[i] !== b[i]) bad('word', i, a[i], b[i]);
     maps('exc', g.exc, w.exc, (x, y) => x === y);
-  } else if (lang === 'zh') {
-    const g = got as ZhData, w = want as ZhData;
+  } else if (lang === 'zh') { // every word of zh.txt and every beginning of one that is no word: what lib/zh.ts asks (min(rank, ranked): an unranked word comes back at ranked)
+    const g = got as ZhData, w = want as ReturnType<typeof parseZhData>;
     if (g.ranked !== w.ranked || g.max !== w.max) bad('ranked/max', g.ranked, w.ranked, g.max, w.max);
-    const ida = new Map<object, number>(), idb = new Map<object, number>(); // an entry -> the place of its first key (keys sharing one entry stay sharing it)
-    const a = [...g.words], b = [...w.words];
-    if (a.length !== b.length) bad('size', a.length, b.length);
-    for (let i = 0; i < Math.max(a.length, b.length); i++, compared++) {
-      const x = a[i], y = b[i];
-      if (!x || !y) { bad('missing', i); continue; }
-      if (!ida.has(x[1])) ida.set(x[1], i);
-      if (!idb.has(y[1])) idb.set(y[1], i);
-      if (x[0] !== y[0] || x[1].rank !== y[1].rank || x[1].py !== y[1].py || ida.get(x[1]) !== idb.get(y[1]) || Object.keys(x[1]).join() !== 'rank,py') bad(i, x, y);
+    const r = (e: {rank: number}) => Math.min(e.rank, w.ranked);
+    for (const [k, e] of w.words) {
+      compared++;
+      const x = g.words.get(k);
+      if (!x || r(x) !== r(e) || x.py !== e.py) bad('get', k, x && {rank: x.rank, py: x.py}, e);
+      const cs = [...k];
+      for (let n = 1; n < cs.length; n++) { const pre = cs.slice(0, n).join(''); if (!w.words.has(pre) && g.words.get(pre)) bad('no word', pre); }
     }
-    for (const [k, e] of w.words) { const x = g.words.get(k); if (!x || x.rank !== e.rank || x.py !== e.py) bad('get', k); }
   } else {
     const g = got as ModelData, w = want as ModelData;
     if (g.table.length !== w.table.length) bad('table length');

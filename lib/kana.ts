@@ -2,7 +2,7 @@
 // ensureEn / ensureKo / ensureDe (called from langs.ts) ready what a language needs.
 import {pua} from './pua';
 import {touching} from './touching';
-import {arWanted, enWanted, lettersWanted, thWanted, zhWanted} from './wanted';
+import {arWanted, enWanted, lettersWanted, thWanted} from './wanted';
 import {OVERRIDES, type Dict} from 'en-kana';
 import {SEG, decodeDictSliced} from './en-dict';
 import type {DeData} from './de';
@@ -16,7 +16,7 @@ import {decodeArSliced} from './dict/ar-codec';
 import {decodeNgslSliced} from './dict/ngsl-codec';
 import {decodeModelSliced} from './dict/model-codec';
 import {decodeThSliced} from './dict/th-codec';
-import {decodeZhSliced} from './dict/zh-codec';
+import {openZh2} from './dict/zh2';
 
 export let dict: Dict | null = null; // CMUdict (222 KB packed, lib/en-dict.ts); set once its most frequent words are read, the rest follows
 export let ranks: Map<string, number> | null = null; // basic words (NGSL): word form -> rank of its lemma, 1 = most frequent
@@ -132,8 +132,8 @@ export function ensureZh(onLoad: () => void, texts: string[]) { // the kana font
   const fresh = begin('zh', texts);
   if (!fresh) return;
   const alive = guard(fresh);
-  const d: ZhData = {words: new Map(), ranked: 0, max: 1}; // filled as it is read; used (zh = d) only when it is all there
-  bin('zh.bin').then(b => decodeZhSliced(b, d, 15, alive, zhWanted(texts))).then(() => { alive(); zh = d; onLoad(); }, fail('zh'));
+  // zh.bin is looked up without unpacking (a block is decoded when a word first touches it): opened in some 50 ms, nothing filtered
+  bin('zh.bin').then(openZh2).then(d => { alive(); zh = d; onLoad(); }, fail('zh'));
 }
 
 // @font-face is ignored inside a shadow root, so the font is declared on the page.

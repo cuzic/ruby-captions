@@ -44,7 +44,6 @@ export function substringsWanted(texts: string[], runRe: RegExp, cap: number): (
   const joined = [...runs].join('\n');
   return w => w.length <= cap ? set.has(w) : joined.includes(w);
 }
-export const zhWanted = (texts: string[]) => substringsWanted(texts, /\p{Script=Han}+/gu, 14); // CC-CEDICT's longest word is 14 characters (test/wanted.test.ts checks)
 export const thWanted = (texts: string[]) => substringsWanted(texts, /[\u0E00-\u0E7F]+/g, 16);
 
 /** Arabic: the word (marks off), each stem arLookup tries, and every spelling that normalizes (hamza and alif maqsura) to one of them. */

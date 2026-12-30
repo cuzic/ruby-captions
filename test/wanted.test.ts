@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseHTML} from 'linkedom';
 import {decodeDict, decodeDictSliced} from '../lib/en-dict';
-import {decodeZh, decodeZhSliced} from '../lib/dict/zh-codec';
+import {openZh2} from '../lib/dict/zh2';
 import {decodeTh, decodeThSliced} from '../lib/dict/th-codec';
 import {decodeAr, decodeArSliced} from '../lib/dict/ar-codec';
 import {decodeModel, decodeModelSliced} from '../lib/dict/model-codec';
@@ -14,8 +14,8 @@ import {decodeNgsl, decodeNgslSliced} from '../lib/dict/ngsl-codec';
 import {arLines, deLines, frLines, kanaLines, ptLines, thLines, zhLines} from '../lib/render';
 import {DEFAULTS, type Settings} from '../lib/settings';
 import {parseVtt} from '../lib/vtt';
-import {arWanted, enWanted, lettersWanted, thWanted, zhWanted} from '../lib/wanted';
-import type {ZhData} from '../lib/zh';
+import {arWanted, enWanted, lettersWanted, thWanted} from '../lib/wanted';
+import {parseZhData} from '../lib/zh';
 import {OVERRIDES} from 'en-kana';
 
 Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
@@ -54,16 +54,11 @@ test('German', model('de', ['Ich verstehe das Mädchen nicht. [Lachen]', 'Straß
 test('French', model('fr', ["L'homme, c'est bon. [Rires]", 'Qu’est-ce que tu fais? Aujourd’hui peut-être'], frLines as never, false), T);
 test('Portuguese', model('pt', ['Não, mãe! Obrigado. [Risos]', "d'água sua-vez coração"], ptLines as never, false), T);
 
-test('Chinese', async () => {
-  const bin = file('assets/cedict/zh.bin'), full = decodeZh(bin);
+test('Chinese: zh.bin looked up as it is draws what zh.txt draws', () => { // nothing is filtered: zh.bin is not unpacked (lib/dict/zh2.ts)
+  const full = parseZhData(readFileSync('assets/cedict/zh.txt', 'utf8')), bin = openZh2(file('assets/cedict/zh.bin'));
   const words = [...full.words.keys()].filter(w => /^\p{Script=Han}+$/u.test(w));
-  const lines = ['[笑声]我们不是朋友', '我不知道你要去哪里，一起来吧', ...chunk(sample(words, 1500), 3, '')];
-  const kept: ZhData = {words: new Map(), ranked: 0, max: 1};
-  await decodeZhSliced(bin, kept, 1000, undefined, zhWanted(lines));
-  assert.ok(kept.words.size < full.words.size / 4, `kept ${kept.words.size} of ${full.words.size}`);
-  assert.equal(kept.ranked, full.ranked);
-  assert.ok(full.max <= 14, 'zhWanted keeps substrings up to 14');
-  for (const l of lines) for (const zhRuby of ['pinyin', 'kana'] as const) assert.equal(html(zhLines(cue([l]), {...s, zhRuby}, kept)), html(zhLines(cue([l]), {...s, zhRuby}, full)), l);
+  const lines = ['[笑声]我们不是朋友', '我不知道你要去哪里，一起来吧', '這是我們的電腦遊戲', ...chunk(sample(words, 1500), 3, '')];
+  for (const l of lines) for (const zhRuby of ['pinyin', 'kana'] as const) assert.equal(html(zhLines(cue([l]), {...s, zhRuby}, bin)), html(zhLines(cue([l]), {...s, zhRuby}, full)), l);
 }, T);
 
 test('Thai', async () => {

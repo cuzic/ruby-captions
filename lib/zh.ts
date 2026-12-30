@@ -1,9 +1,9 @@
 // Chinese: cut the text into words and give each char its pinyin, from CC-CEDICT (assets/cedict/zh.txt, built by tools/zh-dict.ts).
 // The words are cut by the cheapest path (a word costs more the lower it ranks in subtitles), simplified and traditional alike.
 // Pinyin is as the dictionary writes it, tone digits (5 neutral), ü as v; zhSandhi gives the 一 and 不 that change tone.
-export type ZhData = {words: Map<string, {rank: number; py: string}>; ranked: number; max: number};
+export type ZhData = {words: {get(word: string): {rank: number; py: string} | undefined}; ranked: number; max: number}; // a Map (parseZhData) or zh.bin looked up as it is (lib/dict/zh2.ts)
 
-export function parseZhData(text: string): ZhData {
+export function parseZhData(text: string) { // words is a Map here (dict-pack compares every key)
   const lines = text.split('\n');
   const [nChars, ranked] = /chars=(\d+) ranked=(\d+)/.exec(lines[0]!)!.slice(1).map(Number) as [number, number];
   const usual = new Map<string, string>(), usualTrad = new Map<string, string>();
