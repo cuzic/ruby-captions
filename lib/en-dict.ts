@@ -1,11 +1,15 @@
 // The English dictionary (CMUdict) as one arithmetic-coded stream, read with an adaptive context-mixing model (assets/en/en.bin,
 // written by tools/en-pack.ts). The writer runs the very same codec() with the answers given, so the two cannot drift apart.
-// 32-bit integer arithmetic only: the same bits on any engine.
+// The model and the arithmetic coder are the ones every dictionary codec shares (lib/dict/cm.ts, parts.ts); 32-bit integer arithmetic only:
+// the same bits on any engine.
 //
 // The file holds no table at all: the model starts empty and learns from the words it has read so far.
 // A word is stored as: where it branches off the word before (the list is sorted), the new letters, how many letters
 // keep the phones they had in the word before, the phones of every other letter (none, one or more), the stress of every vowel.
 // The SEG most frequent words come first (sorted), then the rest (sorted), so the reader can use the first part while it reads on.
+
+import {CM, mix} from './dict/cm.ts';
+import {makeRanked} from './dict/parts.ts';
 
 /** How many of the most frequent subtitle words the file starts with. */
 export const SEG = 10000;
@@ -15,100 +19,8 @@ export const PH = ['', 'AA', 'AE', 'AH', 'AO', 'AW', 'AY', 'EH', 'ER', 'EY', 'IH
 const NV = 15; // ids 1..15 are vowels
 const ABC = "abcdefghijklmnopqrstuvwxyz'";
 
-// probability (12 bits) <-> its logit (8 fraction bits), by table (as lpaq does it)
-const SQ = [1, 2, 3, 6, 10, 16, 27, 45, 73, 120, 194, 310, 488, 747, 1101, 1546, 2047, 2549, 2994, 3348, 3607, 3785, 3901, 3975, 4022, 4050, 4068, 4079, 4085, 4089, 4092, 4093, 4094];
-function squash(d: number): number {
-  if (d > 2047) return 4095;
-  if (d < -2047) return 0;
-  const w = d & 127, i = (d >> 7) + 16;
-  return (SQ[i]! * (128 - w) + SQ[i + 1]! * w + 64) >> 7;
-}
-const STRETCH = new Int16Array(4096);
-for (let x = -2047, pi = 0; x <= 2047; x++) { const v = squash(x); for (let i = pi; i <= v; i++) STRETCH[i] = x; pi = v + 1; }
-
-// what a context saw so far: (how many no, how many yes) in a byte, each up to 15
-const NEXT = new Uint8Array(512);
-for (let s = 0; s < 256; s++) for (let y = 0; y < 2; y++) {
-  let n0 = s >> 4, n1 = s & 15;
-  if (y) { if (n1 < 15) n1++; else if (n0) { n1 = 8; n0 = (n0 + 1) >> 1; } }
-  else { if (n0 < 15) n0++; else if (n1) { n0 = 8; n1 = (n1 + 1) >> 1; } }
-  NEXT[y << 8 | s] = n0 << 4 | n1;
-}
-
 const TB = 22; // log2 of the table of contexts (bytes): 4 MB while reading
-const SKIP = 64;
-const SHIFT = 32 - TB, MAXC = 8, KINDS = 5, LIMIT = 1023;
-const REC = new Int32Array(LIMIT + 1); for (let c = 0; c <= LIMIT; c++) REC[c] = Math.floor(65536 / (2 * c + 3));
-const mix = (h: number, x: number) => { h = Math.imul((h ^ x) + 0x9E3779B9, 0x85EBCA6B); return h ^ (h >>> 15); };
-
-export class CM {
-  h = new Int32Array(MAXC); n = 0; kind = 0; sel = 0; // set by the caller: the contexts (hashed), how many, what is asked, which weights
-  t = new Uint8Array(1 << TB); // context (hashed with the question) -> what it saw
-  sm = new Uint16Array(KINDS * MAXC * 256); sc = new Uint16Array(KINDS * MAXC * 256); // (kind, context number, what it saw) -> probability of yes (16 bits), and how often used
-  w = new Int32Array(128 * MAXC); // weights of the contexts, 65536 = 1
-  idx = new Int32Array(MAXC); st = new Int32Array(MAXC);
-  cand = new Uint8Array(200 * 40); cnt = new Int32Array(200 * 40); // ranked(): for a key, the values by how often they came
-  ac = new Int32Array([0, 0x7fffffff, 0, 0]); pos = 0; // arithmetic coder: low, high, the code being read (31 bits each) and the bit read ahead (bytes are 8)
-  inp?: Uint8Array; out: number[] = [];
-  constructor(inp?: Uint8Array) {
-    this.inp = inp;
-    for (let k = 0; k < 200; k++) for (let r = 0; r < 40; r++) this.cand[k * 40 + r] = r;
-    for (let s = 0; s < 256; s++) {
-      const p = Math.floor(((s & 15) + 0.4) * 65535 / ((s >> 4) + (s & 15) + 0.8));
-      for (let i = 0; i < KINDS * MAXC; i++) this.sm[i * 256 + s] = p;
-    }
-    this.w.fill(0.3 * 65536);
-    if (inp) { const b = (i: number) => inp[i] ?? 0; this.ac[2] = b(0) << 23 | b(1) << 15 | b(2) << 7 | b(3) >> 1; this.ac[3] = b(3) & 1; this.pos = 4; }
-  }
-  /** Codes one yes/no at tree node `node` under the contexts h[0..n). y < 0: read it. */
-  bit(node: number, y: number): number {
-    const n = this.n, t = this.t, sm = this.sm, sc = this.sc, w = this.w, idx = this.idx, st = this.st, h = this.h, ac = this.ac;
-    const smBase = this.kind * (MAXC * 256), wb = this.sel * MAXC, nk = Math.imul(node, 0x2545F491);
-    let dot = 0;
-    for (let i = 0; i < n; i++) {
-      const j = Math.imul(h[i]! ^ nk, 0x9E3779B1) >>> SHIFT, v = STRETCH[sm[smBase + (i << 8) + t[j]!]! >> 4]!;
-      idx[i] = j; st[i] = v; dot += Math.imul(w[wb + i]!, v) >> 4;
-    }
-    let p = squash(dot >> 12);
-    if (p < 1) p = 1; else if (p > 4095) p = 4095;
-    // the coder keeps 31-bit numbers: everything stays a small integer for the engine
-    const x1 = ac[0]!, xmid = x1 + ((ac[1]! - x1) >>> 12) * p;
-    if (y < 0) y = ac[2]! <= xmid ? 1 : 0;
-    if (y) ac[1] = xmid; else ac[0] = xmid + 1;
-    while (((ac[0]! ^ ac[1]!) & 0x7f800000) === 0) {
-      if (this.inp) { const b = this.inp[this.pos++] ?? 0; ac[2] = (ac[2]! << 8) & 0x7fffffff | ac[3]! << 7 | b >> 1; ac[3] = b & 1; } else this.out.push(ac[1]! >>> 23);
-      ac[0] = (ac[0]! << 8) & 0x7fffffff; ac[1] = (ac[1]! << 8) & 0x7fffffff | 255;
-    }
-    // learn (not from what was all but certain and came true: half the time for a few bytes)
-    if ((y ? 4096 - p : p) < SKIP) return y;
-    const err = ((y << 12) - p) * 6, yb = y << 8, target = y ? 65535 : 0;
-    for (let i = 0; i < n; i++) {
-      const j = idx[i]!, s = t[j]!, k = smBase + (i << 8) + s, c = sc[k]!, p16 = sm[k]!;
-      sm[k] = p16 + (Math.imul(target - p16, REC[c]!) >> 15);
-      if (c < LIMIT) sc[k] = c + 1;
-      t[j] = NEXT[yb | s]!;
-      w[wb + i] = w[wb + i]! + ((st[i]! * err + 0x2000) >> 14);
-    }
-    return y;
-  }
-  /** A number of `bits` bits, high bit first. */
-  sym(bits: number, v: number): number {
-    let node = 1;
-    for (let b = bits - 1; b >= 0; b--) node = node << 1 | this.bit(node, v < 0 ? -1 : (v >> b) & 1);
-    return node - (1 << bits);
-  }
-  /** One of `nsym` values (up to 40), asked in the order of how often each came under `key`: "is it this one?" until yes. */
-  ranked(key: number, v: number, nsym: number): number {
-    const {cand, cnt} = this, b = key * 40;
-    let r = 0;
-    for (; r < nsym - 1; r++) { const s = cand[b + r]!; if (this.bit(64 + s, v < 0 ? -1 : v === s ? 1 : 0)) break; }
-    v = cand[b + r]!;
-    const c = cnt[b + v]! + 1; cnt[b + v] = c;
-    for (; r > 0 && cnt[b + cand[b + r - 1]!]! < c; r--) { cand[b + r] = cand[b + r - 1]!; cand[b + r - 1] = v; }
-    return v;
-  }
-  finish(): Uint8Array { const x = this.ac[0]!; this.out.push(x >>> 23, (x >>> 15) & 255, (x >>> 7) & 255, (x & 127) << 1); return Uint8Array.from(this.out); }
-}
+const KINDS = 5, SELS = 128;
 
 /** One word: letters, the phones of each letter (ids), the stress of each vowel in order. */
 export type Entry = {w: string; ch: number[][]; st: number[]};
@@ -116,6 +28,8 @@ export type Entry = {w: string; ch: number[][]; st: number[]};
 /** Writes (given) or reads (null) `count` entries one after another (the caller may pause between them). Sorted words cost least. */
 export function* codec(cm: CM, count: number, given: Entry[] | null): Generator<Entry> {
   const h = cm.h;
+  const rankPh = makeRanked(cm, 100, 40); // per (letter, which of its phones): the phones by how often they came (0 is "no more")
+  const rankSt = makeRanked(cm, 16, 3); // per vowel: its stress by how often it came
   let prev = '', prevCh: number[][] = [], prevSt: number[] = [], prevVowAt: number[] = [];
   const L = new Int32Array(64).fill(31); // letters of the word, 0..26, at +4; 31 outside
   // for each beginning of the word (by its length): the letters that followed it so far (hashed), how many, and whether it is a word itself
@@ -199,7 +113,7 @@ export function* codec(cm: CM, count: number, given: Entry[] | null): Generator<
         h[3] = mix(mix(mix(mix(25, e), first), l0), j ? p1 : 0); // what this letter made in the word before
         h[4] = mix(mix(mix(hsufW, 26), jj), p1);
         h[5] = mix(mix(mix(mix(28, l0), a1), p1), p2 * 4 + jj);
-        const v = cm.ranked(l0 * 3 + jj, g ? (j < g.ch[i]!.length ? g.ch[i]![j]! : 0) : -1, 40);
+        const v = rankPh(l0 * 3 + jj, g ? (j < g.ch[i]!.length ? g.ch[i]![j]! : 0) : -1);
         if (!v) break;
         cur.push(v); seq.push(v); at.push(i); p2 = p1; p1 = v;
       }
@@ -221,7 +135,7 @@ export function* codec(cm: CM, count: number, given: Entry[] | null): Generator<
       h[2] = mix(mix(mix(44, sh), nv), k);
       h[3] = mix(mix(mix(mix(46, e), sameS), v), s1);
       h[4] = mix(mix(mix(suf4, nv - k), nv), sh); // the word's last four letters
-      const s = cm.ranked(128 + v, g ? g.st[k]! : -1, 3);
+      const s = rankSt(v, g ? g.st[k]! : -1);
       if (s !== e) sameS = 0;
       st.push(s); vowAt.push(at[q]!); sh = sh * 3 + s; if (sh > 1e6) sh = 1e6 + s;
     }
@@ -239,7 +153,7 @@ function arpa(e: Entry): string[] {
 const count = (buf: Uint8Array) => buf[0]! | buf[1]! << 8 | buf[2]! << 16;
 /** The file: the number of entries (3 bytes, little endian), then the coded stream. Writer only (tools/en-pack.ts). */
 export function encodeDict(entries: Entry[]): Uint8Array {
-  const cm = new CM();
+  const cm = new CM(undefined, TB, KINDS, SELS);
   for (const _ of codec(cm, entries.length, entries)) ;
   const body = cm.finish(), buf = new Uint8Array(body.length + 3);
   buf[0] = entries.length & 255; buf[1] = entries.length >> 8 & 255; buf[2] = entries.length >> 16; buf.set(body, 3);
@@ -248,13 +162,13 @@ export function encodeDict(entries: Entry[]): Uint8Array {
 /** The dictionary of a file written by tools/en-pack.ts: word -> ARPAbet, the same as parseCmudict gives for these words. */
 export function decodeDict(buf: Uint8Array): Map<string, string[]> {
   const d = new Map<string, string[]>();
-  for (const e of codec(new CM(buf.subarray(3)), count(buf), null)) d.set(e.w, arpa(e));
+  for (const e of codec(new CM(buf.subarray(3), TB, KINDS, SELS), count(buf), null)) d.set(e.w, arpa(e));
   return d;
 }
 /** The same without holding the page up: reads for `ms` at a time into `d`, lets the page run, goes on (the file's first words are usable first). */
 export async function decodeDictSliced(buf: Uint8Array, d: Map<string, string[]>, ms = 15, onPart?: () => void): Promise<void> {
   let until = performance.now() + ms;
-  for (const e of codec(new CM(buf.subarray(3)), count(buf), null)) {
+  for (const e of codec(new CM(buf.subarray(3), TB, KINDS, SELS), count(buf), null)) {
     d.set(e.w, arpa(e));
     if (performance.now() > until) { onPart?.(); await new Promise(r => setTimeout(r)); until = performance.now() + ms; }
   }
