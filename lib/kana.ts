@@ -1,5 +1,6 @@
 // Kana needs the kana font and, per language, its dictionary (a packed assets/**/*.bin read in slices of 15 ms, lib/dict/):
 // ensureEn / ensureKo / ensureDe (called from langs.ts) ready what a language needs.
+import {pua} from './pua';
 import {OVERRIDES, type Dict} from 'en-kana';
 import {SEG, decodeDictSliced} from './en-dict';
 import type {DeData} from './de';
@@ -106,4 +107,6 @@ function addFont() {
   st.id = 'ruby-captions-fonts';
   st.textContent = `@font-face{font-family:RubyCaptionsKana;src:url(${chrome.runtime.getURL('fonts/kana-multi.woff2')}) format("woff2")}`;
   (document.head || document.documentElement).append(st);
+  // the en-kana small hiragana are private-use glyphs of this font: if it cannot load, show plain hiragana instead of tofu
+  document.fonts.load('1em RubyCaptionsKana', '\uE100').then(f => { pua.ok = f.length > 0; }, () => { pua.ok = false; });
 }

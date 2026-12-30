@@ -79,3 +79,22 @@ test('Hindi: Devanagari words get kana, [हँसी] / Latin / । stay plain,
   assert.equal(line('ठीक', {hiAsp: false}).querySelectorAll('.rs').length, 1);
   assert.deepEqual(rt('ठीक', {kana: 'ipa'}), ['ʈʰiːk']);
 });
+
+test('simple kana: l hiragana, r katakana, the l cue in hiragana; a short vowel before a voiced consonant has its kana in .lg', () => {
+  const d2 = parseCmudict('light L AY1 T\nright R AY1 T\nbad B AE1 D\nbat B AE1 T\nbath B AE1 TH\nbutton B AH1 T AH0 N\n');
+  const k: KanaCtx = {code: 'en', match: () => true, lines: (c, st) => kanaLines(c, st, {dict: d2, ranks: null})};
+  const text = (w: string, o: Partial<Settings> = {}) => rubies(cueLines(cue(w), s({skip: 0, link: false, ...o}), k))[0]![1]!;
+  assert.equal(text('light'), 'ならイㇳ', 'l: hiragana ら, with the hiragana cue な');
+  assert.equal(text('right'), 'ウライㇳ');
+  assert.equal(text('bad'), 'ベァㇳ゙');
+  const lg = (w: string) => [...cueLines(cue(w), s({skip: 0}), k)[0]!.querySelectorAll('.lg')].map(e => e.textContent);
+  assert.deepEqual([lg('bad'), lg('bat')], [['ァ'], []]);
+  assert.equal(text('bath').at(-1), '\uE100', 'small す is a private-use glyph');
+  assert.equal(text('button', {enCasualT: false}), 'バタン');
+  assert.equal(text('button'), 'バッン', 'casual t is on by default');
+  assert.equal(text('bad', {kana: 'ipa'}), 'bæd');
+  const d3 = parseCmudict('tree T R IY1\n');
+  const k3: KanaCtx = {code: 'en', match: () => true, lines: (c, st) => kanaLines(c, st, {dict: d3, ranks: null})};
+  const tree = (o: Partial<Settings>) => rubies(cueLines(cue('tree'), s({skip: 0, link: false, ...o}), k3))[0]![1];
+  assert.deepEqual([tree({}), tree({enCasualT: false})], ['チュィー', 'ㇳリー']);
+});

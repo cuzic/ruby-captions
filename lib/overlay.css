@@ -1,5 +1,5 @@
 /* The overlay inside its shadow root (overlay.ts imports it as a string). */
-.wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif}
+.wrap{position:absolute;inset:0;container-type:size;font-family:system-ui,sans-serif;--lg:1.5}
 .sub,.osd,.spd,.panel,.tr,.shade{--vh:min(100cqh,56.25cqw);--vtop:calc((100cqh - var(--vh)) / 2)} /* the 16:9 video's height and top inside the player (portrait phones) */
 .sub{position:absolute;top:calc(var(--vtop) + var(--vh) * .08);left:5%;right:5%;text-align:center;color:#fff;font-size:calc(var(--vh) * .045 * var(--scale, 1));line-height:calc(1.4 * var(--lh, 1));
   text-shadow:0 0 .12em #000,0 0 .12em #000,.04em .04em .08em #000}
@@ -45,6 +45,8 @@ ruby>.b{display:inline-block} /* Chrome spreads a base under a wider rt and pull
 }
 .k .t1{color:color-mix(in srgb, currentColor 60%, #777)}.k .t3{font-weight:700}
 .k.flat .l1,.k.flat .l3,.k.flat .t1,.k.flat .t3,.k.flat .ka,.k.flat .kt{font-weight:400;color:inherit}
+/* the kana en-kana marks as a little longer (a short vowel before a voiced consonant): stretched by --lg (set on .wrap, one place), the room made with margins */
+.k .lg{display:inline-block;transform:scaleX(var(--lg));margin:0 calc((var(--lg) - 1) / 2 * 1em)}
 .k .prep{display:inline-block;margin-right:.12em;padding:0 .1em;font-size:.75em;line-height:1.1;color:#8fd3ff;outline:1px dashed #8fd3ff;outline-offset:1px;border-radius:3px}
 .osd{position:absolute;top:calc(var(--vtop) + var(--vh) * .13);right:3%;padding:.2em .6em;border-radius:.3em;background:rgba(0,0,0,.65);color:#fff;
   font-size:calc(var(--vh) * .03);opacity:0;transition:opacity .2s}

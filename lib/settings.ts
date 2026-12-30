@@ -7,7 +7,7 @@ const TAP = [['controls', '操作ボタン', 'Netflix の操作ボタンを出�
 
 // The settings picked from a list: [value, label on the player's panel, label in the popup]. Both UIs are built from these.
 export const CHOICES = {
-  kana: [['full', '詳細', '詳細表記'], ['lite', '簡易', '簡易表記'], ['ipa', 'IPA', '発音記号（IPA、英語・ドイツ語・スペイン語・フランス語・イタリア語・ポルトガル語・インドネシア語・ヒンディー語・アラビア語・ベトナム語・タイ語）'], ['off', 'なし', '付けない']],
+  kana: [['kana', 'カナ', 'カナ（英語は三省堂式）'], ['ipa', 'IPA', '詳しい読みは IPA で（発音記号。英語・ドイツ語・スペイン語・フランス語・イタリア語・ポルトガル語・インドネシア語・ヒンディー語・アラビア語・ベトナム語・タイ語）'], ['off', 'なし', '付けない']],
   skip: [[0, '全部に付ける', 'なし（全部に付ける）'], [1, '弱い語', '弱く読む語（the, a, to など）'], [500, '+基本 500', '弱く読む語＋基本語 500'],
     [1000, '+基本 1000', '弱く読む語＋基本語 1000'], [2000, '+基本 2000', '弱く読む語＋基本語 2000']],
   zhRuby: [['pinyin', '拼音', '拼音'], ['kana', 'カナ', 'カナ']],
@@ -33,12 +33,12 @@ export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
   below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
-  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; koSmall: boolean; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; lineHeight: number;
+  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; enCasualT: boolean; koSmall: boolean; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; lineHeight: number;
   tapL: Of<'tapL'>; tapC: Of<'tapC'>; tapR: Of<'tapR'>; dblL: Of<'dblL'>; dblC: Of<'dblC'>; dblR: Of<'dblR'>;
 }
 
-export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'full', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, below: 'lines', side: 'right', sideWidth: 40, koSmall: false, esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', lineHeight: 80,
+export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'kana', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, enCasualT: true, below: 'lines', side: 'right', sideWidth: 40, koSmall: false, esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', lineHeight: 80,
   tapL: 'controls', tapC: 'toggle', tapR: 'controls', dblL: 'back', dblC: 'none', dblR: 'fwd'};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
@@ -57,7 +57,7 @@ export function clean(raw: unknown): Settings {
     fontScale: Math.round(num(s.fontScale, 50, 200, DEFAULTS.fontScale)),
     offsetMs: Math.round(num(s.offsetMs, -2000, 2000, DEFAULTS.offsetMs)),
     defaultRate: Math.round(num(s.defaultRate, 0.25, 3, DEFAULTS.defaultRate) * 100) / 100,
-    kana: pick(s.kana, values('kana'), DEFAULTS.kana), // katakana ruby on an English, Korean or German second subtitle
+    kana: s.kana === 'full' || s.kana === 'lite' ? 'kana' : pick(s.kana, values('kana'), DEFAULTS.kana), // katakana ruby on an English, Korean or German second subtitle; 'full' and 'lite' (the old English notations, dropped) read as kana
     kanaScale: Math.round(num(s.kanaScale, 50, 250, DEFAULTS.kanaScale)), // ruby size, % of the default
     lineHeight: Math.round(num(s.lineHeight, 50, 150, DEFAULTS.lineHeight)), // line spacing, % of the first one (which left wide gaps with kana)
     prep: s.prep !== false, // silent ナ-row / ウ cue before word-initial l / r
@@ -76,6 +76,7 @@ export function clean(raw: unknown): Settings {
     skip: pick(s.skip, values('skip'), DEFAULTS.skip), // no ruby: 0 none, 1 weak words, N weak words + the N most basic words
     outside: s.outside === true, // portrait: subtitles in the black band above the video
     link: s.link !== false, // liaison across words in the kana
+    enCasualT: s.enCasualT !== false, // casual English t: twenty ㇳウェニ, button バッン
     ...Object.fromEntries((['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const).map(k => [k, pick(s[k], values(k), DEFAULTS[k])])) as Pick<Settings, 'tapL' | 'tapC' | 'tapR' | 'dblL' | 'dblC' | 'dblR'>,
     zhRuby: pick(s.zhRuby, values('zhRuby'), DEFAULTS.zhRuby), // Chinese ruby: pinyin, or kana with tone lines
     zhTone: s.zhTone !== false, // Chinese pinyin colored by tone

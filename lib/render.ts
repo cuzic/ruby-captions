@@ -1,5 +1,6 @@
 // Subtitle lines as DOM: the VTT's own ruby, or katakana ruby on English words (en-kana) or Korean words (ko.ts).
-import {annotate, type Dict} from 'en-kana';
+import {annotate, plainHiragana, type Dict} from 'en-kana';
+import {pua} from './pua';
 import {isHangul, koKana} from './ko';
 import {deKana, type DeData} from './de';
 import {esKana} from './es';
@@ -36,12 +37,14 @@ export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
   });
 }
 
+const PREP_HIRA: Record<string, string> = {ナ: 'な', ニ: 'に', ヌ: 'ぬ', ネ: 'ね', ノ: 'の'};
+
 // One cue: words get ruby with per-syllable stress levels; punctuation and unknown words stay plain.
 export function kanaLines(cue: Cue, s: Settings, {dict, ranks}: {dict: Dict; ranks: Map<string, number> | null}): HTMLDivElement[] {
   const texts = cue.lines.map(line => line.map(seg => seg.text ?? seg.base).join('').replace(/\u2019/g, "'")); // I’m -> I'm, one word
   // CC sound descriptions like [laughs] are not speech: no kana, and not part of the sentence
   const SOUND = /\[[^\]]*\]/g;
-  const words = annotate(texts.map(t => t.replace(SOUND, ' ')).join('\n'), dict, {link: s.link}); // one cue = one sentence context
+  const words = annotate(texts.map(t => t.replace(SOUND, ' ')).join('\n'), dict, {link: s.link, casualT: s.enCasualT}); // one cue = one sentence context
   let wi = 0;
   return texts.map(text => {
     const div = document.createElement('div');
@@ -54,8 +57,8 @@ export function kanaLines(cue: Cue, s: Settings, {dict, ranks}: {dict: Dict; ran
       const linked = w.link || words[wi - 2]?.link; // liaison changes these kana: always show them
       if (linked || !skipRuby(tok, top, s.skip, ranks)) {
         const ipa = s.kana === 'ipa';
-        if (s.prep && w.prep && !ipa) rt.append(span('prep', w.prep)); // the ナ・ウ cue is kana only
-        for (const x of w.syllables) rt.append(span(`l${x.level}`, ipa ? x.ipa : s.kana === 'lite' ? x.lite : x.kana));
+        if (s.prep && w.prep && !ipa) rt.append(span('prep', PREP_HIRA[w.prep] ?? w.prep)); // the ナ・ウ cue is kana only; l's cue (ナ row) is hiragana like l itself
+        for (const x of w.syllables) rt.append(ipa ? span(`l${x.level}`, x.ipa) : simpleSpan(x));
       }
       ruby.className = `t${top}` + (w.link ? ' lk' : '');
       ruby.append(tok, rt);
@@ -211,6 +214,17 @@ export function squeeze(box: HTMLElement) {
     sq.style.margin = `0 ${-w * (1 - sc) / 2}px`; // shrink the space it takes, not only how it looks
     rt.append(sq);
   }
+}
+
+// en-kana's simple kana of one syllable; a short stressed vowel before a voiced consonant has its kana (x.long) stretched ~1.25x (bad, bed, his)
+function simpleSpan(x: {simple: string; long: [number, number] | null; level: number}) {
+  const t = [...(pua.ok ? x.simple : plainHiragana(x.simple))];
+  const e = span(`l${x.level}`, '');
+  if (!x.long) { e.textContent = t.join(''); return e; }
+  const [a, b] = x.long;
+  const lg = span('lg', t.slice(a, b).join(''));
+  e.append(t.slice(0, a).join(''), lg, t.slice(b).join(''));
+  return e;
 }
 
 export function span(cls: string, text: string) {
