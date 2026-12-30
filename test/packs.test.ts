@@ -5,7 +5,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {catalog} from '../tools/pack';
 import {PACKS} from '../lib/packs/catalog';
 import {bases, install, refresh, remove, type Area} from '../lib/packs/install';
-import {fileKey, read} from '../lib/packs/store';
+import {fileKey, read, stateOf, STALL_MS} from '../lib/packs/store';
 import {gunzipText, loadKoHanjaTexts} from '../lib/ko-hanja/data';
 
 const P = PACKS['ko-hanja']!;
@@ -100,6 +100,14 @@ test('progress: downloading with the bytes done, then ready', async () => {
   expect(seen[0]).toEqual({status: 'downloading', done: 0, total, at: 1000});
   expect(seen.filter(s => (s as {status: string} | undefined)?.status === 'downloading').length).toBeGreaterThan(P.files.length);
   expect(seen.slice(-2)).toEqual([undefined, {status: 'ready', rev: P.rev}]); // the state goes while the files are written
+});
+
+test('a download with no progress for a while was cut off: shown as failed, tried again from the start', async () => {
+  const st = {status: 'downloading', done: 5, total: 10, at: 1000} as const;
+  expect(stateOf(st, 1000 + STALL_MS)).toBe(st);
+  expect(stateOf(st, 1001 + STALL_MS)).toEqual({status: 'error', reason: 'stopped'});
+  ({m, area} = memory({packs: {'ko-hanja': st}}));
+  expect(await install('ko-hanja', {area, fetch: net().fetch})).toEqual({status: 'ready', rev: P.rev}); // the worker that wrote it is gone: a new run
 });
 
 test('another rev: read refuses it; refresh fetches the new one and removes what the catalog no longer has', async () => {

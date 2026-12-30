@@ -44,7 +44,7 @@ async function run(id: string, {area, fetch, now = Date.now}: Deps): Promise<Pac
 
   const total = def.files.reduce((n, f) => n + f.bytes, 0);
   let done = 0, shown = 0;
-  const at = now(), progress = (n: number) => setState(area, id, {status: 'downloading', done: n, total, at});
+  const progress = (n: number) => setState(area, id, {status: 'downloading', done: n, total, at: now()});
   await progress(0);
   const got: Record<string, string> = {};
   let integrity = false;

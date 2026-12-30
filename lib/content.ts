@@ -6,6 +6,7 @@ import {mediaKeys, seek, setLineStep, setOsd} from './player';
 import * as Settings from './settings';
 import * as Source from './source';
 import * as Kana from './kana';
+import {isReady, type PackStates} from './packs/store';
 import {EN, langFor} from './langs';
 import type {KanaCtx} from './render';
 import {initTranscript, renderTranscript} from './transcript';
@@ -16,6 +17,7 @@ let settings = Settings.DEFAULTS;
 let movieId: string | null = null, video: HTMLVideoElement | null = null, rateVideo: HTMLVideoElement | null = null; // rateVideo: element the default rate was set on
 let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: Netflix's Japanese subtitle (settings.below 'pair', settings.koHanja)
 let ui: Ui | null = null, visible = true;
+let hanjaPack = false; // the language pack ko-hanja can be read (lib/packs/)
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
 const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
 // the second subtitle's language with kana on (see langs.ts); the demo uses English
@@ -26,9 +28,14 @@ function invalidate() { shown = null; trKey = null; }
 
 export function install() {
   Settings.load().then(apply, e => console.debug('ruby-captions: settings', e));
+  const onPacks = (p: unknown) => {
+    if (hanjaPack === (hanjaPack = isReady('ko-hanja', p as PackStates | undefined))) return; // progress only (the panel shows it itself)
+    loadJa(); ensureHanja(); invalidate(); // its Japanese subtitle is wanted now, or its hanja are gone
+  };
+  chrome.storage.local.get('packs').then(g => onPacks(g.packs), e => console.debug('ruby-captions: packs', e));
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue));
-    if (area === 'local' && ch.packs) ensureHanja(); // the hanja pack may be ready now
+    if (area === 'local' && ch.packs) onPacks(ch.packs.newValue); // the hanja pack may be ready now (and its Japanese subtitle wanted)
   });
 
   // Popup asks for the current movie's languages; only what the popup needs leaves this script.
@@ -137,8 +144,9 @@ function syncSpeed() { if (ui) syncPanel(ui, settings, video ? video.playbackRat
 function spdOn() { if (ui) showSpd(ui.spd, ui.panel, settings, syncSpeed); }
 
 function ensureDict() { kanaCtx()?.ensure?.(invalidate, textsOf(cues)); ensureHanja(); }
-// a Korean second subtitle with settings.koHanja: its hanja, once the Japanese subtitle is in too (none for a title without one)
-function ensureHanja() { Kana.ensureKoHanja(invalidate, settings.koHanja && kanaCtx()?.code === 'ko' ? cues : [], jaCues); }
+// a Korean second subtitle with settings.koHanja and the pack: its hanja, once the Japanese subtitle is in too (none for a title without one);
+// with kana off too (render.ts shows them without the kana). The pack deleted: the Hangul again.
+function ensureHanja() { Kana.ensureKoHanja(invalidate, settings.koHanja && hanjaPack && langFor(settings.second?.lang)?.code === 'ko' ? cues : [], jaCues); }
 
 function reset() { Source.reset(); cues = []; jaCues = []; invalidate(); }
 
@@ -149,4 +157,4 @@ async function load() {
   if (c) { cues = c; ensureDict(); invalidate(); }
 }
 
-function loadJa() { Source.loadJa(movieId, settings, demo).then(c => { if (c) { jaCues = c; ensureHanja(); invalidate(); } }); }
+function loadJa() { Source.loadJa(movieId, settings, demo, hanjaPack).then(c => { if (c) { jaCues = c; ensureHanja(); invalidate(); } }); }

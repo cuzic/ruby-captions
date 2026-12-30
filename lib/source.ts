@@ -46,10 +46,10 @@ export async function loadSecond(movieId: string, want: Second | null, demo: boo
 }
 
 // Netflix's Japanese subtitle, read without Netflix showing it: under each line below the video (settings.below 'pair'), and what the hanja of a Korean
-// second subtitle are checked against (settings.koHanja). Not with #rc-demo. A title without one: null, and no hanja.
-const wantsJa = (s: Settings) => s.below === 'pair' || s.koHanja && /^ko\b/.test(s.second?.lang ?? '');
-export async function loadJa(movieId: string | null, s: Settings, demo: boolean): Promise<Cue[] | null> {
-  if (!wantsJa(s) || demo || !movieId || jaFor === movieId) return null;
+// second subtitle are checked against (settings.koHanja, only once the pack is there: hanjaPack). Not with #rc-demo. A title without one: null, and no hanja.
+const wantsJa = (s: Settings, hanjaPack: boolean) => s.below === 'pair' || hanjaPack && s.koHanja && /^ko\b/.test(s.second?.lang ?? '');
+export async function loadJa(movieId: string | null, s: Settings, demo: boolean, hanjaPack: boolean): Promise<Cue[] | null> {
+  if (!wantsJa(s, hanjaPack) || demo || !movieId || jaFor === movieId) return null;
   const ja = (tracksByMovie.get(movieId) || []).filter(t => /^ja\b/.test(t.lang) && usable(t)).sort((a, b) => Number(a.cc) - Number(b.cc))[0];
   if (!ja) return null; // a later manifest may bring it
   jaFor = movieId;

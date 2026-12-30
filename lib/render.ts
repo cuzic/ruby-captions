@@ -17,6 +17,7 @@ import type {Lang} from './langs';
 import type {KoHanjaData} from './ko-hanja/data';
 import type {HanjaCue} from './ko-hanja/convert';
 import {HANJA_LANG, hanjaGlyph} from './ko-hanja/glyph';
+import * as Kana from './kana';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
 
@@ -26,6 +27,8 @@ export type KanaCtx = Lang | null;
 export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
   const l = k?.lines(c, s);
   if (l) return l;
+  // kana off: a Korean line still shows its hanja (they are for the meaning, the kana for the sound)
+  if (!k && s.koHanja && Kana.hanja?.at.has(c)) return koLines(c, s, Kana.hanja, false);
   return c.lines.map(line => {
     const div = document.createElement('div');
     for (const seg of line) {
@@ -73,7 +76,8 @@ export function kanaLines(cue: Cue, s: Settings, {dict, ranks}: {dict: Dict; ran
 
 // Split each line into tokens; a word token becomes <ruby>word<rt>spans</rt></ruby>, the rest (CC sounds like [laughs] too) stays plain.
 // base: what the word shows, given its line and where it starts in it (UTF-16); re must match every char of the line.
-function wordLines(cue: Cue, re: RegExp, isWord: (tok: string) => boolean, rt: (tok: string) => HTMLElement[],
+// rt null: the word's base alone, no ruby.
+function wordLines(cue: Cue, re: RegExp, isWord: (tok: string) => boolean, rt: ((tok: string) => HTMLElement[]) | null,
   base = (tok: string, _line: number, _at: number): HTMLElement => span('b', tok)): HTMLDivElement[] {
   return cue.lines.map((line, i) => {
     const div = document.createElement('div');
@@ -82,6 +86,7 @@ function wordLines(cue: Cue, re: RegExp, isWord: (tok: string) => boolean, rt: (
     for (const tok of text.match(re) || []) {
       at += tok.length;
       if (!isWord(tok)) { div.append(tok); continue; }
+      if (!rt) { div.append(base(tok, i, at - tok.length)); continue; }
       const ruby = document.createElement('ruby');
       const r = document.createElement('rt');
       r.append(...rt(tok));
@@ -94,9 +99,10 @@ function wordLines(cue: Cue, re: RegExp, isWord: (tok: string) => boolean, rt: (
 
 // Korean: each run of Hangul is a word; its kana is colored by the onset as said (aspirated / tense), the rhythm setting's colors.
 // hanja (settings.koHanja, lib/ko-hanja/): a syllable the cue's conversion has a hanja for shows it, in the form chosen; the kana stays the Hangul's.
-export const koLines = (cue: Cue, s: Settings, hanja: {d: KoHanjaData; at: WeakMap<Cue, HanjaCue>} | null = null) => {
+// kana false: no ruby, the hanja alone (settings.kana 'off').
+export const koLines = (cue: Cue, s: Settings, hanja: {d: KoHanjaData; at: WeakMap<Cue, HanjaCue>} | null = null, kana = true) => {
   const h = hanja?.at.get(cue);
-  return wordLines(cue, /\[[^\]]*\]|[가-힣]+|[^가-힣[]+|\[/g, tok => isHangul(tok[0]!), tok => koKana(tok, s.koSmall).map(x => span(x.cls, x.kana)),
+  return wordLines(cue, /\[[^\]]*\]|[가-힣]+|[^가-힣[]+|\[/g, tok => isHangul(tok[0]!), kana ? tok => koKana(tok, s.koSmall).map(x => span(x.cls, x.kana)) : null,
     !h ? undefined : (tok, line, at) => {
       const b = span('b', '');
       [...tok].forEach((ch, k) => { // Hangul syllables are one UTF-16 unit each
