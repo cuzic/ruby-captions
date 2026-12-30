@@ -216,14 +216,21 @@ export function squeeze(box: HTMLElement) {
   }
 }
 
-// en-kana's simple kana of one syllable; a short stressed vowel before a voiced consonant has its kana (x.long) stretched ~1.25x (bad, bed, his)
-function simpleSpan(x: {simple: string; long: [number, number] | null; level: number}) {
+// en-kana's simple kana of one syllable; a short stressed vowel before a voiced consonant has its kana (x.long) stretched ~1.5x (bad, bed, his),
+// an Indian retroflex t d (x.rs) is underlined (rs, as Hindi's). Each run of characters with the same classes is one span.
+function simpleSpan(x: {simple: string; long: [number, number] | null; rs?: [number, number][]; level: number}) {
   const t = [...(pua.ok ? x.simple : plainHiragana(x.simple))];
   const e = span(`l${x.level}`, '');
-  if (!x.long) { e.textContent = t.join(''); return e; }
-  const [a, b] = x.long;
-  const lg = span('lg', t.slice(a, b).join(''));
-  e.append(t.slice(0, a).join(''), lg, t.slice(b).join(''));
+  const ranges: [string, [number, number]][] = [...(x.long ? [['lg', x.long] as [string, [number, number]]] : []), ...(x.rs ?? []).map(r => ['rs', r] as [string, [number, number]])];
+  if (!ranges.length) { e.textContent = t.join(''); return e; }
+  const cls = t.map((_, i) => ranges.filter(([, [a, b]]) => i >= a && i < b).map(([c]) => c).join(' '));
+  for (let i = 0; i < t.length;) {
+    let j = i + 1;
+    while (j < t.length && cls[j] === cls[i]) j++;
+    const s = t.slice(i, j).join('');
+    e.append(cls[i] ? span(cls[i]!, s) : s);
+    i = j;
+  }
   return e;
 }
 

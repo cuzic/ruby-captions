@@ -114,3 +114,23 @@ test('British English: the kana, the IPA, the stretch and the casual t follow en
   const lg = (w: string) => [...cueLines(cue(w), s({skip: 0, enAccent: 'uk'}), k)[0]!.querySelectorAll('.lg')].map(e => e.textContent);
   assert.deepEqual(lg('card'), ['ー'], 'the ー of a long vowel stretches before a voiced consonant');
 });
+
+test('Australian and Indian English: kana, IPA, the retroflex underline and the small る follow enAccent', () => {
+  const d = parseCmudict('day D EY1\ngo G OW1\nnow N AW1\nbetter B EH1 T ER0\ntune T UW1 N\nvery V EH1 R IY0\nwet W EH1 T\nthree TH R IY1\nfeel F IY1 L\ndead D EH1 D\nwater W AO1 T ER0\n');
+  const k: KanaCtx = {code: 'en', match: () => true, lines: (c, st) => kanaLines(c, st, {dict: d, ranks: null})};
+  const text = (w: string, o: Partial<Settings>) => rubies(cueLines(cue(w), s({skip: 0, link: false, ...o}), k))[0]![1]!;
+  const au = (w: string, o: Partial<Settings> = {}) => text(w, {enAccent: 'au', ...o});
+  const ind = (w: string, o: Partial<Settings> = {}) => text(w, {enAccent: 'in', ...o});
+  assert.deepEqual(['day', 'go', 'now'].map(w => au(w)), ['デァイ', 'ガウ', 'ナオ']);
+  assert.deepEqual([au('better'), au('better', {enCasualT: false}), au('tune'), au('tune', {enCasualT: false})], ['ベラ', 'ベタ', 'チューン', 'ティューン'], 'casual: the flap and チュ');
+  assert.deepEqual([au('day', {kana: 'ipa'}), au('go', {kana: 'ipa'})], ['dæɪ', 'gəʉ']);
+  assert.deepEqual(['day', 'go', 'very', 'wet', 'three'].map(w => ind(w)), ['デー', 'ゴー', 'ウェリ', 'ウェㇳ', 'ㇳリー']);
+  assert.equal(ind('feel'), 'ふィー\uE103', 'a clear l with no vowel: the private-use small る');
+  assert.deepEqual([ind('wet', {kana: 'ipa'}), ind('three', {kana: 'ipa'}), ind('very', {kana: 'ipa'})], ['ʋɛʈ', 't̪ɾiː', 'ʋɛɾi']);
+  const rs = (w: string) => [...cueLines(cue(w), s({skip: 0, enAccent: 'in'}), k)[0]!.querySelectorAll('.rs')].map(e => e.textContent);
+  assert.deepEqual([rs('day'), rs('wet'), rs('three')], [['デ'], ['ㇳ'], []], 'retroflex t d underlined, dental th not');
+  const dead = cueLines(cue('dead'), s({skip: 0, enAccent: 'in'}), k)[0]!.querySelector('rt span')!;
+  assert.deepEqual([...dead.children].map(e => [e.className, e.textContent]), [['lg rs', 'デ'], ['rs', 'ㇳ゙']], 'stretched and underlined at once');
+  const lv = (w: string, a: Settings['enAccent']) => [...cueLines(cue(w), s({skip: 0, enAccent: a}), k)[0]!.querySelectorAll('rt > span')].map(e => e.className);
+  assert.deepEqual([lv('water', 'uk'), lv('water', 'in')], [['l3', 'l1'], ['l3', 'l3']], 'Indian: syllable-timed, no weak syllable in a strong word');
+});

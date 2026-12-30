@@ -8,7 +8,7 @@ const TAP = [['controls', '操作ボタン', 'Netflix の操作ボタンを出�
 // The settings picked from a list: [value, label on the player's panel, label in the popup]. Both UIs are built from these.
 export const CHOICES = {
   kana: [['kana', 'カナ', 'カナ（英語は三省堂式）'], ['ipa', 'IPA', '詳しい読みは IPA で（発音記号。英語・ドイツ語・スペイン語・フランス語・イタリア語・ポルトガル語・インドネシア語・ヒンディー語・アラビア語・ベトナム語・タイ語）'], ['off', 'なし', '付けない']],
-  enAccent: [['us', 'アメリカ', 'アメリカ英語（既定）'], ['uk', 'イギリス', 'イギリス英語（RP）']],
+  enAccent: [['us', 'アメリカ', 'アメリカ英語（既定）'], ['uk', 'イギリス', 'イギリス英語（RP）'], ['au', 'オーストラリア', 'オーストラリア英語（General Australian）'], ['in', 'インド', 'インド英語（General Indian English）']],
   skip: [[0, '全部に付ける', 'なし（全部に付ける）'], [1, '弱い語', '弱く読む語（the, a, to など）'], [500, '+基本 500', '弱く読む語＋基本語 500'],
     [1000, '+基本 1000', '弱く読む語＋基本語 1000'], [2000, '+基本 2000', '弱く読む語＋基本語 2000']],
   zhRuby: [['pinyin', '拼音', '拼音'], ['kana', 'カナ', 'カナ']],
@@ -78,7 +78,7 @@ export function clean(raw: unknown): Settings {
     outside: s.outside === true, // portrait: subtitles in the black band above the video
     link: s.link !== false, // liaison across words in the kana
     enCasualT: s.enCasualT !== false, // casual English t: twenty ㇳウェニ, button バッン
-    enAccent: pick(s.enAccent, values('enAccent'), DEFAULTS.enAccent), // English pronunciation: American (default) or British (RP); the kana, the IPA and the casual t follow
+    enAccent: pick(s.enAccent, values('enAccent'), DEFAULTS.enAccent), // English pronunciation: American (default), British (RP), Australian or Indian; the kana, the IPA and the casual t follow
     ...Object.fromEntries((['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const).map(k => [k, pick(s[k], values(k), DEFAULTS[k])])) as Pick<Settings, 'tapL' | 'tapC' | 'tapR' | 'dblL' | 'dblC' | 'dblR'>,
     zhRuby: pick(s.zhRuby, values('zhRuby'), DEFAULTS.zhRuby), // Chinese ruby: pinyin, or kana with tone lines
     zhTone: s.zhTone !== false, // Chinese pinyin colored by tone

@@ -160,6 +160,17 @@ test('a rare word of the line on screen gets its kana when the whole dictionary 
   await expect.poll(() => inShadow(page, '.sub').then(e => e?.text), {timeout: 20_000}).toMatch(/hanger.*[ァ-ヶ]/);
 });
 
+test('Indian English: retroflex t d underlined in the English kana, FACE as エー', async ({page, sw}) => {
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, enAccent: 'in', skip: 0}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 1.5);
+  // station: s ʈ eː ʃ ə n, the ʈ underlined
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')].map(r => r.textContent).join(' ')),
+    {timeout: 20_000}).toContain('ㇲテーシャン');
+  const rs = await page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt .rs')].map(e => e.textContent + ':' + getComputedStyle(e).borderBottomStyle));
+  expect(rs).toContain('テ:solid');
+});
+
 test('portrait: lines below the video, no .sub', async ({page}) => {
   await page.setViewportSize({width: 412, height: 915});
   await page.goto('https://www.netflix.com/watch/80000001');
@@ -179,6 +190,9 @@ test('panel opens, closes and saves a choice', async ({page, sw}) => {
   await expect.poll(() => inShadow(page, 'button[data-c=kana][data-v=ipa]').then(e => e!.cls)).toContain('cur');
   await pointer(page, 'button[data-c=enAccent][data-v=uk]');
   await expect.poll(() => stored(sw).then(s => s.enAccent)).toBe('uk');
+  await pointer(page, 'button[data-c=enAccent][data-v=in]');
+  await expect.poll(() => stored(sw).then(s => s.enAccent)).toBe('in');
+  expect(await inShadow(page, 'button[data-c=enAccent][data-v=au]')).toBeTruthy();
   await pointer(page, 'button[data-close]');
   expect((await inShadow(page, '.panel'))!.cls).not.toContain('on');
 });

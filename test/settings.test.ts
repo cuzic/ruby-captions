@@ -53,9 +53,9 @@ test('skip takes only the offered levels', () => {
   assert.equal(clean({skip: 700}).skip, 500);
 });
 
-test('enAccent is us (default) or uk', () => {
-  assert.deepEqual([clean({}).enAccent, clean({enAccent: 'uk'}).enAccent, clean({enAccent: 'us'}).enAccent], ['us', 'uk', 'us']);
-  assert.deepEqual([clean({enAccent: 'au'}).enAccent, clean({enAccent: 1}).enAccent, clean({enAccent: '<b>'}).enAccent], ['us', 'us', 'us']);
+test('enAccent is us (default), uk, au or in', () => {
+  assert.deepEqual([clean({}).enAccent, clean({enAccent: 'uk'}).enAccent, clean({enAccent: 'us'}).enAccent, clean({enAccent: 'au'}).enAccent, clean({enAccent: 'in'}).enAccent], ['us', 'uk', 'us', 'au', 'in']);
+  assert.deepEqual([clean({enAccent: 'nz'}).enAccent, clean({enAccent: 1}).enAccent, clean({enAccent: '<b>'}).enAccent], ['us', 'us', 'us']);
 });
 
 test('below takes only lines, pair or big', () => {

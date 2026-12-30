@@ -15,3 +15,9 @@ British English (設定「英語の発音: イギリス」)
   - Britfone（MIT、Copyright (c) 2017 Jose Llarena）
   - WikiPron の英国英語（Wiktionary 由来、CC BY-SA 4.0）— 一覧はこのライセンスのもとで提供する
 測定に使った Britfone と MFA English (UK)（CC BY 4.0）は拡張にもリポジトリにも入っていない。misaki は使っていない。
+
+---
+Australian and Indian English (設定「英語の発音: オーストラリア / インド」)
+
+どちらも上のイギリス英語の読みに規則を当てて作る（コードは en-kana の au.ts と in.ts）。新しい語の一覧や辞書のデータは入っていない。
+測定に使った Wiktionary の AU の読み（CC BY-SA 4.0）と MFA English (India)（CC BY 4.0）は、拡張にもリポジトリにも入っていない。

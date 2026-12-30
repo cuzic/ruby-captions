@@ -150,9 +150,11 @@ type Lang = {
 
 - 設定 `kana` は「カナ（`kana`）・IPA（`ipa`）・なし（`off`）」の 3 つ。詳しい読みは IPA で出す。以前の `full`（上付き記号の詳細表記）と `lite` は廃止し、保存済みの値は clean でカナに読み替える。
 - カナは en-kana の `simple`。三省堂の英和辞典（ジュニアクラウン、初級クラウン）のカナ発音を目安にし、音と食い違う所は音（General American）を取る。出典と調査は research_notes/kana-en-sanseido.md（git 外）。
-- l・th・dh・f はひらがな、r はカタカナ。母音の付かない子音は小さいカナ。母音の付かない th・dh・f は、kana-multi.woff2 の私用領域 U+E100（小さい す）、U+E101（ず）、U+E102（ふ）。フォントが読めないときは lib/pua.ts の印で、普通のひらがな（plainHiragana）に落とす。小さい る はない（母音の付かない l は暗い l で、ゥ と書く）。
+- l・th・dh・f はひらがな、r はカタカナ。母音の付かない子音は小さいカナ。母音の付かない th・dh・f は、kana-multi.woff2 の私用領域 U+E100（小さい す）、U+E101（ず）、U+E102（ふ）。フォントが読めないときは lib/pua.ts の印で、普通のひらがな（plainHiragana）に落とす。母音の付かない l は暗い l で、ゥ と書く。インド英語だけは l が明るいので、U+E103（小さい る）で書く。
 - 暗い l・音節になる l は ゥ（縦棒なし）、母音にはさまれた t は、はじいて ラ行（little りラゥ）。æ は ケァ、ʌ ɑ ə は ア、r の響きは〜、ng は g が鳴らなければ ン゚、鳴れば ン＋ガ行。
 - 語頭の l・r の前の「口の準備」は、l は ひらがな（なにぬねの）、r は ウ。
 - 強勢のある母音が濁る子音（b d g v ð z ʒ dʒ）の前にあるときは、母音を表す最後の字（ー、二重母音の イ・ウ、〜、なければ母音のカナ）を横に 1.5 倍伸ばす（en-kana の `long`、CSS の `--lg`）。
 - 設定 `enAccent`（既定 `us`、`uk` でイギリス英語 RP）: en-kana の `accent` に渡す。カナ・IPA・強勢・伸ばす印・くだけた発音が地域に従う。英は母音の後の r を書かず（car カー）、ɒ はオ行（hot ホㇳ）、əʊ はオウ、ɑː ɔː ɜː は ー、ɪə ɛə ʊə はイア・エア・ウア、t ははじかない（better ベタ）。くだけた発音では語末・子音の前の t が ッ（hot ホッ）、tj が チュー（tune チューン）。BATH の語は ɑː（bath バー＋小す）。
+- `enAccent` の `au`（オーストラリア英語、General Australian）: 英の読みに豪の母音を当てる（IPA は HCE の記号）。FACE æɪ は デァイ（day。æ は cat の ケァ と同じ ァ）、GOAT əʉ は ガウ（go）、MOUTH æɔ は ナオ（now）、SQUARE eː は ヘー（hair）、happY iː は ピー（happy ヘァピー）、PRICE ɑe は アイのまま。BATH の語は鼻音の前で æ（dance デァンㇲ、plant）、f θ s の前で ɐː（bath バー＋小す）。can't・aunt は ɐː。強勢の後の弱い ɪ は ə（wanted -təd。k g ŋ の前は除く）。くだけた発音では米と同じ t のはじき（better ベラ、water ウォーラ）と、tj が チュ（tune チューン）。
+- `enAccent` の `in`（インド英語、General Indian English、北の non-rhotic）: t d は反り舌 ʈ ɖ で、カナはタ行・ダ行に下線（ヒンディー語と同じ `rs`。CSS は `.k .rs`）。th dh は歯の閉鎖音 t̪ d̪ で、下線なしのタ行・ダ行（three ㇳリー、think ティンㇰ）。v と w はどちらも ʋ で、ワ行（very ウェリ、wet ウェㇳ）。r ははじき音（カタカナのラ行）。l は明るく、母音が付かないときは小さい る（feel ふィー＋小る）。FACE は デー、GOAT は ゴー。弱い母音は、つづりが i・y・ai なら ɪ、語末の -ed -es -et -em -est -ess -age も ɪ（MFA India の頻度の高い語で多数のもの）。強弱は語の中で平らにする（強い語の音節はどれも同じ色）。くだけた発音の設定は何も変えない。
 - 設定 `enCasualT`（既定オン）: n の後の t が消える（twenty ㇳウェニ）、t が喉で止まる（button バッン）、tr・dr がチュ・ヂュ（tree チュィー）。オフなら ㇳウェンティ・バタン・ㇳリー。
