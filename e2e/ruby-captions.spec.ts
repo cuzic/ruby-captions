@@ -503,9 +503,10 @@ test('language pack line on the panel: the toggle downloads the pack', async ({c
 });
 
 // The Japanese pitch accent: the engine is the extension's ja.wasm, run in the content script; the dictionary is the pack ja-accent, from
-// jsDelivr (stood in for) when the content script asks for it, or built in (RC_BUNDLE_PACKS=ja-accent pnpm build). The page sends a CSP without
-// wasm-unsafe-eval, as a real site may: the content script's world keeps the extension's own.
-test('Japanese second subtitle with jaAccent: the reading and the pitch line over it; the panel shows the pack', async ({context, page, sw}) => {
+// jsDelivr (stood in for) when the popup or the panel asks for it, or built in (RC_BUNDLE_PACKS=ja-accent pnpm build). Like ko-hanja, the
+// content script never asks for it: the line is plain until the pack is there, and plain again as soon as it is deleted. The page sends a CSP
+// without wasm-unsafe-eval, as a real site may: the content script's world keeps the extension's own.
+test('Japanese second subtitle with jaAccent: the reading and the pitch line over it once the pack is there, plain when it is deleted', async ({context, page, sw}) => {
   const built = existsSync(path.join(EXT, 'packs/ja-accent')), J = PACKS['ja-accent']!, urls: string[] = [];
   await context.route('https://cdn.jsdelivr.net/**', r => {
     urls.push(r.request().url());
@@ -516,6 +517,17 @@ test('Japanese second subtitle with jaAccent: the reading and the pitch line ove
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ja', cc: false}, jaAccent: true}}));
   await page.goto('https://www.netflix.com/watch/80000001');
   await at(page, 1.5);
+  const rts = () => page.evaluate(() => document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt').length);
+  const pack = (op: string) => popup!.evaluate(op => chrome.runtime.sendMessage({type: 'ruby-captions:pack', op, id: 'ja-accent'}), op);
+  let popup: Page | undefined;
+  if (!built) {
+    await expect.poll(() => inShadow(page, '.sub').then(e => e?.text), {timeout: 20_000}).toBe('駅に行くところだ');
+    expect(await rts()).toBe(0);
+    expect(urls).toEqual([]); // jaAccent on and no pack: nothing asked for
+    popup = await context.newPage();
+    await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
+    expect(await pack('install')).toEqual({status: 'ready', rev: J.rev});
+  }
   // 駅に行くところだ: エꜜキニ イꜛク トꜛコロダ (h: a line over the mora, f: the downstep after it; 駅's kana is narrowed into a .sq)
   const moras = () => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt')]
     .map(rt => [...rt.querySelectorAll('.m')].map(m => m.textContent + (m.classList.contains('h') ? '^' : '') + (m.classList.contains('f') ? 'v' : '')).join('')).join(' '));
@@ -528,6 +540,12 @@ test('Japanese second subtitle with jaAccent: the reading and the pitch line ove
   await pointer(page, '.spd');
   expect((await inShadow(page, 'button[data-t=jaAccent]'))!.display).not.toBe('none');
   expect((await inShadow(page, '.pack[data-pack=ja-accent] [role=status]'))!.text).toBe(built ? '辞書は拡張に入っています' : '辞書は準備できています');
+  if (built) return;
+  await pack('remove'); // jaAccent still on: the line turns plain on screen, and the pack is not asked for again
+  await expect.poll(rts).toBe(0);
+  expect((await inShadow(page, '.sub'))!.text).toBe('駅に行くところだ');
+  await page.waitForTimeout(1000);
+  expect(urls).toHaveLength(1);
 });
 
 test('Japanese second subtitle, jaAccent off (the default): plain, nothing downloaded', async ({context, page, sw}) => {

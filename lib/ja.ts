@@ -3,7 +3,6 @@
 // its dictionary is the language pack ja-accent (lib/packs/). Both are loaded only when a Japanese subtitle is shown with jaAccent on.
 import init, {initSync, JaAnalyzer} from './ja-wasm.js';
 import {read, type PackStates} from './packs/store';
-import {askPack} from './packs/ui';
 
 export interface JaWord {surface: string; kana: string; phrase: number; mora_start: number; mora_count: number; high: string; undecided: boolean}
 export interface JaPhrase {moras: string[]; high: string; accent: number; undecided: boolean}
@@ -55,40 +54,40 @@ export function jaPieces(line: string, a: JaAnalysis): JaPiece[] {
 }
 
 /** The analyzer over a dictionary (ja.bin), the engine already initialised; each line's analysis is kept for the next time it is drawn. */
-export function jaAnalyzer(dict: Uint8Array): (text: string) => JaAnalysis {
+export function jaAnalyzer(dict: Uint8Array): ((text: string) => JaAnalysis) & {free(): void} {
   const an = JaAnalyzer.open(dict), seen = new Map<string, JaAnalysis>();
-  return t => {
+  return Object.assign((t: string) => {
     let r = seen.get(t);
     if (!r) { if (seen.size > 5000) seen.clear(); seen.set(t, r = JSON.parse(an.analyze(t)) as JaAnalysis); }
     return r;
-  };
+  }, {free: () => an.free()}); // the dictionary's copy in the engine's memory
 }
 /** For the tests (node): the engine from its bytes. */
 export const initJaSync = (wasm: Uint8Array) => initSync({module: wasm});
 
-export let jaAnalyze: ((text: string) => JaAnalysis) | null = null;
-let busy = false, waiting = false;
-/** Loads the engine and the dictionary once (then onLoad). When the pack is not there it is asked for if nothing is under way (a failed
- *  download waits for its retry in the settings), and loaded when its state turns ready. */
+export let jaAnalyze: ReturnType<typeof jaAnalyzer> | null = null;
+let busy = false, gen = 0, redraw: (() => void) | null = null;
+/** Loads the engine and the dictionary once (then onLoad). The pack is never asked for here, only from the panel or the popup: when it is
+ *  not there the line stays plain, and it is loaded when its state turns ready. Deleted, the analyzer goes and the line is plain again. */
 export function ensureJa(onLoad: () => void) {
+  if (!redraw) chrome.storage.onChanged.addListener((ch, area) => {
+    if (area !== 'local' || !ch.packs) return;
+    const st = (ch.packs.newValue as PackStates | undefined)?.['ja-accent'];
+    if (st?.status === 'ready') ensureJa(redraw!);
+    else if (!st && (jaAnalyze || busy)) { jaAnalyze?.free(); jaAnalyze = null; busy = false; gen++; redraw!(); }
+  });
+  redraw = onLoad;
   if (jaAnalyze || busy) return;
   busy = true;
-  const t0 = performance.now();
+  const n = gen, t0 = performance.now();
   Promise.all([read('ja-accent', 'ja.bin'), init({module_or_path: chrome.runtime.getURL('ja.wasm')})]).then(([dict]) => {
+    if (n !== gen) return; // deleted while it was read
     jaAnalyze = jaAnalyzer(dict);
     console.debug(`ruby-captions: ja ready in ${Math.round(performance.now() - t0)} ms`);
     onLoad();
-  }, async e => {
+  }, e => {
+    if (n !== gen) return;
     if (!/not installed/.test(String(e))) { console.debug('ruby-captions: ja', e); return; } // the engine failed: not again on this page
-    busy = false;
-    if (!((await chrome.storage.local.get('packs')).packs as PackStates | undefined)?.['ja-accent']) askPack('install', 'ja-accent');
-    if (waiting) return;
-    waiting = true;
-    chrome.storage.onChanged.addListener(function ready(ch, area) {
-      if (area !== 'local' || (ch.packs?.newValue as PackStates | undefined)?.['ja-accent']?.status !== 'ready') return;
-      chrome.storage.onChanged.removeListener(ready);
-      waiting = false;
-      ensureJa(onLoad);
-    });
+    busy = false; // the pack is not there (yet): plain until its state turns ready
   });
 }
