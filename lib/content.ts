@@ -5,6 +5,7 @@ import {initPanel, showSpd, syncPanel} from './panel';
 import {mediaKeys, seek, setLineStep, setOsd} from './player';
 import * as Settings from './settings';
 import * as Source from './source';
+import * as Kana from './kana';
 import {EN, langFor} from './langs';
 import type {KanaCtx} from './render';
 import {initTranscript, renderTranscript} from './transcript';
@@ -13,7 +14,7 @@ import {textsOf} from './wanted';
 
 let settings = Settings.DEFAULTS;
 let movieId: string | null = null, video: HTMLVideoElement | null = null, rateVideo: HTMLVideoElement | null = null; // rateVideo: element the default rate was set on
-let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: settings.below 'pair', Netflix's Japanese subtitle
+let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: Netflix's Japanese subtitle (settings.below 'pair', settings.koHanja)
 let ui: Ui | null = null, visible = true;
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
 const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
@@ -25,7 +26,10 @@ function invalidate() { shown = null; trKey = null; }
 
 export function install() {
   Settings.load().then(apply, e => console.debug('ruby-captions: settings', e));
-  chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue)); });
+  chrome.storage.onChanged.addListener((ch, area) => {
+    if (area === 'local' && ch.settings) apply(Settings.clean(ch.settings.newValue));
+    if (area === 'local' && ch.packs) ensureHanja(); // the hanja pack may be ready now
+  });
 
   // Popup asks for the current movie's languages; only what the popup needs leaves this script.
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -132,7 +136,9 @@ function setRate(r: number) { if (video) video.playbackRate = Math.min(3, Math.m
 function syncSpeed() { if (ui) syncPanel(ui, settings, video ? video.playbackRate : 1, visible); }
 function spdOn() { if (ui) showSpd(ui.spd, ui.panel, settings, syncSpeed); }
 
-function ensureDict() { kanaCtx()?.ensure?.(invalidate, textsOf(cues)); }
+function ensureDict() { kanaCtx()?.ensure?.(invalidate, textsOf(cues)); ensureHanja(); }
+// a Korean second subtitle with settings.koHanja: its hanja, once the Japanese subtitle is in too (none for a title without one)
+function ensureHanja() { Kana.ensureKoHanja(invalidate, settings.koHanja && kanaCtx()?.code === 'ko' ? cues : [], jaCues); }
 
 function reset() { Source.reset(); cues = []; jaCues = []; invalidate(); }
 
@@ -143,4 +149,4 @@ async function load() {
   if (c) { cues = c; ensureDict(); invalidate(); }
 }
 
-function loadJa() { Source.loadJa(movieId, settings, demo).then(c => { if (c) { jaCues = c; invalidate(); } }); }
+function loadJa() { Source.loadJa(movieId, settings, demo).then(c => { if (c) { jaCues = c; ensureHanja(); invalidate(); } }); }

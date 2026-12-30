@@ -53,7 +53,7 @@ test('names in katakana stay Hangul', () => {
 });
 
 test('hanja forms: shinjitai, simplified, Taiwan', () => {
-  const f = (h: string) => (['shin', 'simp', 'tw'] as const).map(x => hanjaGlyph(full, h, x)).join(' ');
+  const f = (h: string) => (['jp', 'hans', 'hant'] as const).map(x => hanjaGlyph(full, h, x)).join(' ');
   assert.equal(f('學校'), '学校 学校 學校');
   assert.equal(f('醫師'), '医師 医师 醫師');
   assert.equal(f('敎室'), '教室 教室 教室'); // the Korean form is not Taiwan's

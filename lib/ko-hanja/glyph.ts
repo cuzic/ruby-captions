@@ -2,8 +2,10 @@
 // (學, 教, 為). The table is chars.tsv (tools/ko-hanja-dict.ts, from OpenCC and Unihan); a hanja it lacks is shown as it is.
 import type {KoHanjaData} from './data.ts';
 
-export type HanjaForm = 'shin' | 'simp' | 'tw';
-export const HANJA_FORMS: readonly HanjaForm[] = ['shin', 'simp', 'tw']; // shin is the default
+export type HanjaForm = 'jp' | 'hans' | 'hant'; // Settings.hanjaGlyph
+export const HANJA_FORMS: readonly HanjaForm[] = ['jp', 'hans', 'hant']; // jp is the default
+/** The lang of a hanja span, so the font draws the form chosen. */
+export const HANJA_LANG: Record<HanjaForm, string> = {jp: 'ja', hans: 'zh-Hans', hant: 'zh-Hant'};
 
 /** The hanja (one or more) in the form chosen; compatibility ideographs (U+F900..) as their unified ones. */
 export const hanjaGlyph = (d: KoHanjaData, han: string, form: HanjaForm): string =>

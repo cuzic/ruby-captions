@@ -18,7 +18,7 @@ export const EN: Lang = {
 
 export const LANGS: Lang[] = [
   EN,
-  {code: 'ko', match: l => /^ko\b/.test(l), ensure: Kana.ensureKo, lines: koLines},
+  {code: 'ko', match: l => /^ko\b/.test(l), ensure: Kana.ensureKo, lines: (c, s) => koLines(c, s, s.koHanja ? Kana.hanja : null)}, // hanja: content.ts drives Kana.ensureKoHanja
   {code: 'es', match: l => /^es\b/.test(l), ensure: Kana.ensureEs, lines: (c, s) => esLines(c, s, /^es-ES\b/i.test(s.second?.lang ?? ''))}, // es-ES: Spain's θ; the others: Latin America
   {code: 'fr', match: l => /^fr\b/.test(l), ensure: Kana.ensureFr, lines: (c, s) => Kana.fr ? frLines(c, s, Kana.fr) : null}, // fr-CA reads the same
   {code: 'pt', match: l => /^pt\b/.test(l), ensure: Kana.ensurePt, lines: (c, s) => Kana.pt ? ptLines(c, s, Kana.pt) : null}, // pt-BR; pt-PT reads the same for now

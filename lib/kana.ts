@@ -2,7 +2,10 @@
 // ensureEn / ensureKo / ensureDe (called from langs.ts) ready what a language needs.
 import {pua} from './pua';
 import {touching} from './touching';
-import {arWanted, enWanted, lettersWanted, thWanted} from './wanted';
+import {arWanted, enWanted, koWanted, lettersWanted, textsOf, thWanted} from './wanted';
+import type {Cue} from './vtt';
+import {loadKoHanjaTexts, parseKoHanja, type KoHanjaData} from './ko-hanja/data';
+import {convertCues, type HanjaCue} from './ko-hanja/convert';
 import {OVERRIDES, type Dict} from 'en-kana';
 import {SEG, decodeDictSliced} from './en-dict';
 import type {DeData} from './de';
@@ -73,6 +76,26 @@ export function ensureEn(onLoad: () => void, texts: string[]) {
 }
 
 export function ensureKo() { addFont(); } // no data file
+
+// Korean hanja (settings.koHanja): every cue converted when the Korean and Japanese subtitles are both in, kept by cue for koLines and the transcript
+export let hanja: {d: KoHanjaData; at: WeakMap<Cue, HanjaCue>} | null = null;
+let hanjaFor: [Cue[], Cue[]] = [[], []], hanjaGen = 0;
+/** ko, ja: the cues (empty: no hanja, the data is dropped). Again with the same cues after a failure (the pack not installed yet) tries again. */
+export function ensureKoHanja(onLoad: () => void, ko: Cue[], ja: Cue[]): Promise<void> {
+  if (!ja.length) ko = [];
+  if (hanjaFor[0] === ko && hanjaFor[1] === ja) return Promise.resolve();
+  hanjaFor = [ko, ja]; hanja = null;
+  const n = ++hanjaGen;
+  if (!ko.length) return Promise.resolve();
+  return (async () => {
+    const d = await parseKoHanja(await loadKoHanjaTexts(), koWanted(textsOf(ko)), 15);
+    if (n !== hanjaGen) return;
+    const out = await convertCues(ko, {ja}, d);
+    if (n !== hanjaGen) return;
+    hanja = {d, at: new WeakMap(ko.map((c, i) => [c, out[i]!]))};
+    onLoad();
+  })().catch(e => { if (n === hanjaGen) hanjaFor = [[], []]; console.debug('ruby-captions: hanja', e); }); // no pack: the Hangul stays
+}
 export const ensureIt = ensureKo; // Italian by rules, no data either
 export const ensureHi = ensureKo; // Hindi by rules, no data either
 export const ensureEs = ensureKo; // Spanish by rules, no data either

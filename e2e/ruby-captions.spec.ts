@@ -95,6 +95,10 @@ const KO = `WEBVTT
 1
 00:00:01.000 --> 00:00:03.000
 감사합니다. [웃음]
+
+2
+00:00:10.000 --> 00:00:12.000
+학교에서 만나자
 `;
 const JA = `WEBVTT
 
@@ -105,6 +109,10 @@ const JA = `WEBVTT
 2
 00:00:03.000 --> 00:00:05.000
 どこにいるの？
+
+3
+00:00:10.000 --> 00:00:12.000
+学校で会おう
 `;
 const track = (lang: string, label: string, file: string) =>
   ({new_track_id: lang, language: lang, languageDescription: label, rawTrackType: 'subtitles', ttDownloadables: {'webvtt-lssdh-ios8': {urls: [{url: CDN + file}]}}});
@@ -407,8 +415,10 @@ test('Thai second subtitle: cut into words, kana with the tone line (U+E000 ... 
 
 // The language pack ko-hanja: with RC_BUNDLE_PACKS=ko-hanja pnpm build it is in the extension and nothing is downloaded; otherwise it comes
 // from jsDelivr (stood in for here, with the CORS header it sends). Either way the files read are the catalog's.
-test('language pack: installed from the CDN, or built in', async ({context, sw}) => {
-  const built = existsSync(path.join(EXT, 'packs/ko-hanja')), P = PACKS['ko-hanja']!, urls: string[] = [];
+const built = existsSync(path.join(EXT, 'packs/ko-hanja')), P = PACKS['ko-hanja']!;
+// installs the pack as the popup will, from jsDelivr stood in for here; the URLs asked for
+async function installPack(context: BrowserContext, sw: Worker) {
+  const urls: string[] = [];
   await context.route('https://cdn.jsdelivr.net/**', r => {
     urls.push(r.request().url());
     return r.fulfill({body: readFileSync(path.resolve(__dirname, '..', P.dir, r.request().url().split('/').pop()!)), headers: {'access-control-allow-origin': '*'}});
@@ -416,6 +426,11 @@ test('language pack: installed from the CDN, or built in', async ({context, sw})
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
   expect(await popup.evaluate(id => chrome.runtime.sendMessage({type: 'ruby-captions:pack', op: 'install', id}), P.id)).toEqual({status: 'ready', rev: P.rev});
+  return {urls, popup};
+}
+
+test('language pack: installed from the CDN, or built in', async ({context, sw}) => {
+  const {urls, popup} = await installPack(context, sw);
   expect(urls).toEqual(built ? [] : P.files.map(f => `https://cdn.jsdelivr.net/gh/cuzic/ruby-captions@pack-${P.id}-${P.rev}/${P.dir}${f.name}`));
   const sha = await popup.evaluate(async ({id, built, names}) => Promise.all(names.map(async n => {
     const b = built ? await (await fetch(chrome.runtime.getURL(`packs/${id}/${n}`))).arrayBuffer()
@@ -423,4 +438,22 @@ test('language pack: installed from the CDN, or built in', async ({context, sw})
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b)), x => x.toString(16).padStart(2, '0')).join('');
   })), {id: P.id, built, names: P.files.map(f => f.name)});
   expect(sha).toEqual(P.files.map(f => f.sha256));
+});
+
+// settings.koHanja with a Korean second subtitle: its Sino-Korean words in hanja, checked against Netflix's Japanese subtitle (read, not shown);
+// the kana stays the Hangul's. Without the pack built in, the line turns to hanja when the pack is installed while it is on screen.
+test('Korean hanja: shown once the pack is there, in the form chosen, not when off', async ({context, page, sw}) => {
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}, koHanja: true}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 10.5);
+  const hj = () => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub .hj')].map(e => `${(e as HTMLElement).lang}:${e.textContent}`));
+  await expect.poll(() => inShadow(page, '.sub rt').then(e => e?.text), {timeout: 20_000}).toBe('ハッキョエソ');
+  if (!built) { expect(await hj()).toEqual([]); await installPack(context, sw); }
+  await expect.poll(hj, {timeout: 20_000}).toEqual(['ja:学校']);
+  expect((await inShadow(page, '.sub'))!.text).toBe('学校에서ハッキョエソ 만나자マンナジャ');
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}, koHanja: true, hanjaGlyph: 'hant'}}));
+  await expect.poll(hj).toEqual(['zh-Hant:學校']);
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}, koHanja: false}}));
+  await expect.poll(hj).toEqual([]);
+  expect((await inShadow(page, '.sub'))!.text).toContain('학교에서');
 });

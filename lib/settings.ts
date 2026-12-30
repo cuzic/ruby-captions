@@ -16,6 +16,7 @@ export const CHOICES = {
   edge: [['stroke', 'くっきり', 'くっきり（黒い線）'], ['shadow', 'ぼかし', 'ぼかし（影）']],
   subBg: [['none', 'なし', 'なし'], ['kana', 'カナだけ', 'カナだけ暗い帯'], ['line', '行ごと', '行ごと暗い帯']],
   kanaColor: [['yellow', '黄', '黄'], ['white', '白', '白'], ['cyan', '水色', '水色']],
+  hanjaGlyph: [['jp', '日本', '日本の新字体（学・会）'], ['hans', '簡体字', '簡体字（学・会）'], ['hant', '繁体字', '台湾の繁体字（學・會）']],
   side: [['right', '右', '動画の右'], ['left', '左', '動画の左'], ['off', 'なし', '出さない']],
   tapL: TAP, tapC: TAP, tapR: TAP, dblL: TAP, dblC: TAP, dblR: TAP, // a tap / double tap on the left, middle, right third of the player
 } as const;
@@ -34,12 +35,12 @@ export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
   below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
-  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; enCasualT: boolean; enAccent: Of<'enAccent'>; koSmall: boolean; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; lineHeight: number;
+  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; enCasualT: boolean; enAccent: Of<'enAccent'>; koSmall: boolean; koHanja: boolean; hanjaGlyph: Of<'hanjaGlyph'>; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; lineHeight: number;
   tapL: Of<'tapL'>; tapC: Of<'tapC'>; tapR: Of<'tapR'>; dblL: Of<'dblL'>; dblC: Of<'dblC'>; dblR: Of<'dblR'>;
 }
 
 export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'kana', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, enCasualT: true, enAccent: 'us', below: 'lines', side: 'right', sideWidth: 40, koSmall: false, esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', lineHeight: 80,
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, enCasualT: true, enAccent: 'us', below: 'lines', side: 'right', sideWidth: 40, koSmall: false, koHanja: false, hanjaGlyph: 'jp', esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', lineHeight: 80,
   tapL: 'controls', tapC: 'toggle', tapR: 'controls', dblL: 'back', dblC: 'none', dblR: 'fwd'};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
@@ -92,6 +93,8 @@ export function clean(raw: unknown): Settings {
     ptNasal: s.ptNasal !== false, // Portuguese nasal vowels (ン) in their own color
     esTrill: s.esTrill !== false, // Spanish trilled r (rr, initial r) in its own color
     koSmall: s.koSmall === true, // Korean finals as small kana (ㇰㇷ゚ㇽㇺ); off: クプルム, the usual Japanese spelling
+    koHanja: s.koHanja === true, // Korean Sino-Korean words in hanja (the language pack ko-hanja, and a Japanese subtitle of the title)
+    hanjaGlyph: pick(s.hanjaGlyph, values('hanjaGlyph'), DEFAULTS.hanjaGlyph), // the form of those hanja: Japanese shinjitai, simplified, Taiwan's traditional
   };
 }
 
