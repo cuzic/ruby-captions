@@ -6,3 +6,12 @@ en.bin is the English pronunciation dictionary of Ruby Captions (lib/en-dict.ts 
 2. Order: the 10000 most frequent words are put first, taken from the subtitle word list of FrequencyWords (https://github.com/hermitdave/FrequencyWords, content/2018/en/en_full.txt at commit 525f9b560de45753a5ea01069454e72e9aa541c6), by Hermit Dave,
    derived from OpenSubtitles. Licensed under Creative Commons Attribution-ShareAlike (CC BY-SA 4.0): https://creativecommons.org/licenses/by-sa/4.0/
    Changes: only the order of the words follows that list; no word or count of it is shipped. en.bin is shared under CC BY-SA 4.0 too; the rest of Ruby Captions stays under its own license (MIT).
+
+---
+British English (設定「英語の発音: イギリス」)
+
+イギリス英語の読みは、CMUdict の読みに規則を当てて作る（コードは en-kana の uk.ts）。規則だけでは書けない語のための小さな語の一覧（語の綴りだけ。
+読みの文字列は入っていない）が en-kana に入る。出典とライセンスは licenses/en-uk.txt（packages/en-kana/data/uk.LICENSE）:
+  - Britfone（MIT、Copyright (c) 2017 Jose Llarena）
+  - WikiPron の英国英語（Wiktionary 由来、CC BY-SA 4.0）— 一覧はこのライセンスのもとで提供する
+測定に使った Britfone と MFA English (UK)（CC BY 4.0）は拡張にもリポジトリにも入っていない。misaki は使っていない。

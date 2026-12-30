@@ -8,7 +8,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   // every id below is an <input> or <select>: value / checked are all we touch
   const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
   // the lists come from Settings.CHOICES, as the panel on the player does
-  for (const k of ['kana', 'skip', 'zhRuby', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const)
+  for (const k of ['kana', 'enAccent', 'skip', 'zhRuby', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const)
     for (const [v, , label] of S.CHOICES[k]) (document.getElementById(k) as HTMLSelectElement).add(new Option(label, String(v)));
   let s = await S.load();
   const key = (t: Second) => t.lang + (t.cc ? ':cc' : '');
@@ -46,6 +46,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   $('offsetMs').value = String(s.offsetMs);
   $('defaultRate').value = String(s.defaultRate);
   $('kana').value = s.kana;
+  $('enAccent').value = s.enAccent;
   $('skip').value = String(s.skip);
   for (const k of ['zhRuby', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const) $(k).value = s[k];
   for (const k of ['link', 'enCasualT', 'koSmall', 'esTrill', 'frNasal', 'ptNasal', 'hiAsp', 'idSchwa', 'viTone', 'thTone', 'arThroat', 'itVoiced', 'zhTone', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
@@ -65,6 +66,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
       offsetMs: $('offsetMs').value,
       defaultRate: $('defaultRate').value,
       kana: $('kana').value,
+      enAccent: $('enAccent').value,
       skip: Number($('skip').value),
       link: $('link').checked, enCasualT: $('enCasualT').checked, koSmall: $('koSmall').checked, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, ptNasal: $('ptNasal').checked, hiAsp: $('hiAsp').checked, idSchwa: $('idSchwa').checked, viTone: $('viTone').checked, thTone: $('thTone').checked, arThroat: $('arThroat').checked, itVoiced: $('itVoiced').checked, zhTone: $('zhTone').checked, zhRuby: $('zhRuby').value,
       prep: $('prep').checked,

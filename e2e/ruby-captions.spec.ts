@@ -17,6 +17,10 @@ Where are you?
 3
 00:00:05.000 --> 00:00:07.000
 Let's get out of here.
+
+4
+00:00:07.500 --> 00:00:09.000
+The hanger is here.
 `;
 const DE = `WEBVTT
 
@@ -149,6 +153,13 @@ test('second subtitle with katakana ruby', async ({page}) => {
   expect((await inShadow(page, '.sub'))!.cls).toContain('k');
 });
 
+// hanger is not among the 10000 most frequent words: the line is drawn when those are read, and drawn once more when all are
+test('a rare word of the line on screen gets its kana when the whole dictionary is read', async ({page}) => {
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 8);
+  await expect.poll(() => inShadow(page, '.sub').then(e => e?.text), {timeout: 20_000}).toMatch(/hanger.*[ァ-ヶ]/);
+});
+
 test('portrait: lines below the video, no .sub', async ({page}) => {
   await page.setViewportSize({width: 412, height: 915});
   await page.goto('https://www.netflix.com/watch/80000001');
@@ -166,6 +177,8 @@ test('panel opens, closes and saves a choice', async ({page, sw}) => {
   await pointer(page, 'button[data-c=kana][data-v=ipa]');
   await expect.poll(() => stored(sw).then(s => s.kana)).toBe('ipa');
   await expect.poll(() => inShadow(page, 'button[data-c=kana][data-v=ipa]').then(e => e!.cls)).toContain('cur');
+  await pointer(page, 'button[data-c=enAccent][data-v=uk]');
+  await expect.poll(() => stored(sw).then(s => s.enAccent)).toBe('uk');
   await pointer(page, 'button[data-close]');
   expect((await inShadow(page, '.panel'))!.cls).not.toContain('on');
 });

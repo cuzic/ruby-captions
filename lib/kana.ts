@@ -1,6 +1,7 @@
 // Kana needs the kana font and, per language, its dictionary (a packed assets/**/*.bin read in slices of 15 ms, lib/dict/):
 // ensureEn / ensureKo / ensureDe (called from langs.ts) ready what a language needs.
 import {pua} from './pua';
+import {touching} from './touching';
 import {OVERRIDES, type Dict} from 'en-kana';
 import {SEG, decodeDictSliced} from './en-dict';
 import type {DeData} from './de';
@@ -38,7 +39,10 @@ export function ensureEn(onLoad: () => void) {
     const d: Dict = new Map(), apply = () => { for (const [w, a] of Object.entries(OVERRIDES)) d.set(w, a.split(' ')); };
     let shown = false;
     await decodeDictSliced(new Uint8Array(b), d, 15, () => { if (!shown && d.size >= SEG) { shown = true; apply(); dict = d; onLoad(); } });
-    apply(); dict = d; if (!shown) onLoad(); // once shown, no second redraw (it could land mid-swipe): the rare words show from the next line
+    apply(); dict = d;
+    // the lines drawn when the first SEG words were in have no ruby on the rarer words (hanger): draw them once more now, but not in the middle of
+    // a swipe (a redraw replaces the element under the finger and the swipe is lost): after the finger is up
+    if (!shown) onLoad(); else touching.whenIdle(onLoad);
   }).catch(e => console.debug('ruby-captions: dictionary', e));
   bin('ngsl.bin').then(b => decodeNgslSliced(b, 15)).then(m => { ranks = m; onLoad(); }, e => console.debug('ruby-captions: ngsl', e));
 }

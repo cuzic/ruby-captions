@@ -24,6 +24,7 @@ export default defineConfig({
       add('assets/en/en.bin', 'en.bin');
       add(`${enKana}data/cmudict.LICENSE`, 'licenses/cmudict.txt');
       add('assets/en/LICENSE.txt', 'licenses/en.txt');
+      add(`${enKana}data/uk.LICENSE`, 'licenses/en-uk.txt'); // the British word lists (Britfone MIT, WikiPron CC BY-SA 4.0)
       add('assets/ngsl/ngsl.bin', 'ngsl.bin');
       add('assets/ngsl/LICENSE.txt', 'licenses/ngsl.txt');
       add('assets/de-ipa/de.bin', 'de.bin');

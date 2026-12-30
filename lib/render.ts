@@ -44,7 +44,7 @@ export function kanaLines(cue: Cue, s: Settings, {dict, ranks}: {dict: Dict; ran
   const texts = cue.lines.map(line => line.map(seg => seg.text ?? seg.base).join('').replace(/\u2019/g, "'")); // I’m -> I'm, one word
   // CC sound descriptions like [laughs] are not speech: no kana, and not part of the sentence
   const SOUND = /\[[^\]]*\]/g;
-  const words = annotate(texts.map(t => t.replace(SOUND, ' ')).join('\n'), dict, {link: s.link, casualT: s.enCasualT}); // one cue = one sentence context
+  const words = annotate(texts.map(t => t.replace(SOUND, ' ')).join('\n'), dict, {link: s.link, casualT: s.enCasualT, accent: s.enAccent}); // one cue = one sentence context
   let wi = 0;
   return texts.map(text => {
     const div = document.createElement('div');

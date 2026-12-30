@@ -98,3 +98,19 @@ test('simple kana: l hiragana, r katakana, the l cue in hiragana; a short vowel 
   const tree = (o: Partial<Settings>) => rubies(cueLines(cue('tree'), s({skip: 0, link: false, ...o}), k3))[0]![1];
   assert.deepEqual([tree({}), tree({enCasualT: false})], ['チュィー', 'ㇳリー']);
 });
+
+test('British English: the kana, the IPA, the stretch and the casual t follow enAccent', () => {
+  const d = parseCmudict('car K AA1 R\nhot HH AA1 T\ngo G OW1\nbath B AE1 TH\nbetter B EH1 T ER0\ntune T UW1 N\ncard K AA1 R D\n');
+  const k: KanaCtx = {code: 'en', match: () => true, lines: (c, st) => kanaLines(c, st, {dict: d, ranks: null})};
+  const text = (w: string, o: Partial<Settings> = {}) => rubies(cueLines(cue(w), s({skip: 0, link: false, ...o}), k))[0]![1]!;
+  const uk = (w: string, o: Partial<Settings> = {}) => text(w, {enAccent: 'uk', ...o});
+  assert.deepEqual(['car', 'hot', 'go', 'better'].map(w => [text(w), uk(w)]), [['カ〜', 'カー'], ['ハーㇳ', 'ホッ'], ['ゴウ', 'ゴウ'], ['ベラ〜', 'ベタ']]);
+  assert.equal(uk('hot', {enCasualT: false}), 'ホㇳ');
+  assert.equal(uk('bath'), 'バー\uE100');
+  assert.equal(uk('tune'), 'チューン', 'casual: tj is チュ');
+  assert.equal(uk('tune', {enCasualT: false}), 'ティューン');
+  assert.deepEqual([uk('car', {kana: 'ipa'}), uk('hot', {kana: 'ipa', enCasualT: false}), uk('go', {kana: 'ipa'})], ['kɑː', 'hɒt', 'gəʊ']);
+  assert.equal(text('car', {kana: 'ipa'}), 'kɑr', 'American IPA keeps the r');
+  const lg = (w: string) => [...cueLines(cue(w), s({skip: 0, enAccent: 'uk'}), k)[0]!.querySelectorAll('.lg')].map(e => e.textContent);
+  assert.deepEqual(lg('card'), ['ー'], 'the ー of a long vowel stretches before a voiced consonant');
+});
