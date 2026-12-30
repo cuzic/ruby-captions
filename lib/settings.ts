@@ -98,5 +98,8 @@ export function clean(raw: unknown): Settings {
   };
 }
 
+// a setting whose feature needs a language pack (lib/packs/): turning it on asks for the pack, and the settings UIs show the pack's line
+export const PACK_OF: Partial<Record<keyof Settings, string>> = {koHanja: 'ko-hanja'};
+
 export const load = async () => clean((await chrome.storage.local.get('settings')).settings);
 export const save = (s: unknown) => chrome.storage.local.set({settings: clean(s)});

@@ -1,10 +1,11 @@
 // The settings button (MX Player style) and its panel on the player: speed, kana, legibility.
 import {keepTouches, type Ui} from './overlay';
 import {episode} from './player';
-import {CHOICES, RULE_SELECTOR, rulesFor, type Choice, type Settings} from './settings';
+import {CHOICES, PACK_OF, RULE_SELECTOR, rulesFor, type Choice, type Settings} from './settings';
+import {askPack, packPress, watchPacks} from './packs/ui';
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
-let spdTimer = 0;
+let spdTimer = 0, paintPacks = () => {};
 
 export interface PanelHooks {
   settings(): Settings; setRate(r: number): void; toggleVisible(): void; change(part: Partial<Settings>): void; sync(): void;
@@ -18,6 +19,8 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
     <h3 class="en">英語の発音</h3><div class="row en">${choice('enAccent')}</div>
     <h3 class="en">カナを付けない語</h3><div class="row en">${choice('skip')}</div>
     <h3>表示と操作</h3><div class="row">${toggle('link', 'リエゾン', 'en')}${toggle('enCasualT', 'くだけた発音（tree→チュィー、twenty→ㇳウェニ、button→バッン）', 'en')}${toggle('rhythm', '文のリズム')}${toggle('prep', '口の準備（ナ・ウ）', 'en')}${toggle('koSmall', '終わりの子音を小さく（ㇰ）', 'ko')}${toggle('esTrill', '巻き舌の r を色で示す', 'es')}${toggle('frNasal', '鼻母音（ン）を色で示す', 'fr')}${toggle('ptNasal', '鼻母音（ン）を色で示す', 'pt')}${toggle('hiAsp', '有気音を色で示す', 'hi')}${toggle('idSchwa', 'ə に下線', 'id')}${toggle('viTone', '声調の線', 'vi')}${toggle('thTone', '声調の線', 'th')}${toggle('arThroat', '喉の音を色で示す', 'ar')}${toggle('itVoiced', '母音の間の s をザ行で', 'it')}${toggle('zhTone', '声調ごとに色を分ける', 'zh')}${toggle('gestures', 'ジェスチャ')}${toggle('transcript', '前後の字幕（縦向き）')}</div>
+    <h3 class="ko">漢字語を漢字で（学校에서。辞書をダウンロード）</h3><div class="row ko">${toggle('koHanja', '漢字で表示')}${choice('hanjaGlyph')}</div>
+    <p class="ko pack" data-pack="ko-hanja"></p>
     <h3 class="zh">中国語のルビ</h3><div class="row zh">${choice('zhRuby')}</div>
     <h3>下の欄</h3><div class="row">${choice('below')}</div>
     <h3>横長の画面で前後の字幕</h3><div class="row">${choice('side')}</div>
@@ -43,13 +46,19 @@ export function initPanel({spd, panel}: Ui, h: PanelHooks) {
     else if (d.ep) episode(Number(d.ep));
     else if ('show' in d) h.toggleVisible();
     else if (d.c) h.change({[d.c]: d.c === 'skip' ? Number(d.v) : d.v}); // Settings.clean checks the value
-    else if (d.t) h.change({[d.t]: !h.settings()[d.t as keyof Settings]});
+    else if (d.op) packPress(e.target as Element);
+    else if (d.t) {
+      const on = !h.settings()[d.t as keyof Settings], pack = PACK_OF[d.t as keyof Settings];
+      h.change({[d.t]: on});
+      if (on && pack) askPack('install', pack); // nothing to download when it is there; turning it off keeps it
+    }
   });
   input(panel, 'rate').addEventListener('input', e => h.setRate(Number((e.target as HTMLInputElement).value)));
   input(panel, 'ks').addEventListener('input', e => h.change({kanaScale: Number((e.target as HTMLInputElement).value)}));
   input(panel, 'lh').addEventListener('input', e => h.change({lineHeight: Number((e.target as HTMLInputElement).value)}));
   input(panel, 'sw').addEventListener('input', e => h.change({sideWidth: Number((e.target as HTMLInputElement).value)}));
   input(panel, 'fs').addEventListener('input', e => h.change({fontScale: Number((e.target as HTMLInputElement).value)}));
+  paintPacks = watchPacks(panel, id => Object.entries(PACK_OF).some(([k, p]) => p === id && h.settings()[k as keyof Settings]));
   keepTouches(spd);
   keepTouches(panel);
 }
@@ -73,6 +82,7 @@ export function syncPanel({spd, panel}: Ui, s: Settings, r: number, visible: boo
   for (const b of all('button[data-c]')) b.classList.toggle('cur', String(s[b.dataset.c as Choice]) === b.dataset.v);
   for (const b of all('button[data-t]')) b.setAttribute('aria-pressed', String(!!s[b.dataset.t as keyof Settings]));
   panel.querySelector('button[data-show]')!.setAttribute('aria-pressed', String(visible));
+  paintPacks();
   const rules = rulesFor(s.second); // only the second subtitle's language's kana rules
   for (const e of panel.querySelectorAll<HTMLElement>(RULE_SELECTOR)) e.hidden = !e.classList.contains(rules ?? '-');
 }

@@ -6,6 +6,7 @@ import {catalog} from '../tools/pack';
 import {PACKS} from '../lib/packs/catalog';
 import {bases, install, refresh, remove, type Area} from '../lib/packs/install';
 import {fileKey, read, stateOf, STALL_MS} from '../lib/packs/store';
+import {packLine} from '../lib/packs/ui';
 import {gunzipText, loadKoHanjaTexts} from '../lib/ko-hanja/data';
 
 const P = PACKS['ko-hanja']!;
@@ -107,7 +108,18 @@ test('a download with no progress for a while was cut off: shown as failed, trie
   expect(stateOf(st, 1000 + STALL_MS)).toBe(st);
   expect(stateOf(st, 1001 + STALL_MS)).toEqual({status: 'error', reason: 'stopped'});
   ({m, area} = memory({packs: {'ko-hanja': st}}));
+  expect(packLine('ko-hanja', m.get('packs') as never, true, true)).toEqual({text: 'ダウンロードが途中で止まりました', get: '再試行', del: false});
   expect(await install('ko-hanja', {area, fetch: net().fetch})).toEqual({status: 'ready', rev: P.rev}); // the worker that wrote it is gone: a new run
+});
+
+test('the pack\'s line in the popup and the panel', () => {
+  const line = (st: unknown, on = true, online = true) => packLine('ko-hanja', st === undefined ? undefined : {'ko-hanja': st} as never, on, online);
+  expect(line(undefined, false)).toEqual({text: '辞書（1.3 MB）は入っていません', get: null, del: false});
+  expect(line(undefined)).toEqual({text: '辞書（1.3 MB）は入っていません', get: 'ダウンロード', del: false});
+  expect(line({status: 'downloading', done: 640, total: 1000, at: Date.now()}).text).toBe('辞書をダウンロード中 64%');
+  expect(line({status: 'ready', rev: P.rev}, false)).toEqual({text: '辞書は準備できています', get: null, del: true}); // off: kept, deleted on its own
+  expect(line({status: 'error', reason: 'network'}, true, false)).toEqual({text: 'オフラインです', get: '再試行', del: false});
+  expect(line({status: 'error', reason: 'integrity'}).get).toBe('再試行');
 });
 
 test('another rev: read refuses it; refresh fetches the new one and removes what the catalog no longer has', async () => {

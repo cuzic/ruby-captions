@@ -90,5 +90,6 @@ ruby>.b{display:inline-block} /* Chrome spreads a base under a wider rt and pull
 .panel button{font:inherit;min-width:3.4em;min-height:2.3em;padding:0 .8em;border:0;border-radius:1.15em;background:#3a3a3a;color:#fff}
 .panel button.cur,.panel button[aria-pressed=true]{background:#e50914}
 .panel input{display:block;width:100%;margin:.5em 0 0;accent-color:#e50914}
+.panel .pack{margin:.4em 0 0;color:#bbb}.panel .pack button{margin-left:.4em}
 .panel .head{display:flex;justify-content:space-between;align-items:center}
 .panel .head b{font-size:1.1em}

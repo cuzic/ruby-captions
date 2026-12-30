@@ -1,6 +1,7 @@
 import * as S from '../../lib/settings';
 import type {Second} from '../../lib/settings';
 import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
+import {askPack, packPress, watchPacks} from '../../lib/packs/ui';
 
 const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
 
@@ -8,7 +9,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   // every id below is an <input> or <select>: value / checked are all we touch
   const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
   // the lists come from Settings.CHOICES, as the panel on the player does
-  for (const k of ['kana', 'enAccent', 'skip', 'zhRuby', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const)
+  for (const k of ['kana', 'enAccent', 'skip', 'zhRuby', 'hanjaGlyph', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const)
     for (const [v, , label] of S.CHOICES[k]) (document.getElementById(k) as HTMLSelectElement).add(new Option(label, String(v)));
   let s = await S.load();
   const key = (t: Second) => t.lang + (t.cc ? ':cc' : '');
@@ -48,8 +49,8 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   $('kana').value = s.kana;
   $('enAccent').value = s.enAccent;
   $('skip').value = String(s.skip);
-  for (const k of ['zhRuby', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const) $(k).value = s[k];
-  for (const k of ['link', 'enCasualT', 'koSmall', 'esTrill', 'frNasal', 'ptNasal', 'hiAsp', 'idSchwa', 'viTone', 'thTone', 'arThroat', 'itVoiced', 'zhTone', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
+  for (const k of ['zhRuby', 'hanjaGlyph', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const) $(k).value = s[k];
+  for (const k of ['link', 'enCasualT', 'koSmall', 'koHanja', 'esTrill', 'frNasal', 'ptNasal', 'hiAsp', 'idSchwa', 'viTone', 'thTone', 'arThroat', 'itVoiced', 'zhTone', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
   $('kanaScale').value = String(s.kanaScale);
   $('lineHeight').value = String(s.lineHeight);
   $('lineHeightOut').textContent = `${s.lineHeight}%`;
@@ -68,7 +69,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
       kana: $('kana').value,
       enAccent: $('enAccent').value,
       skip: Number($('skip').value),
-      link: $('link').checked, enCasualT: $('enCasualT').checked, koSmall: $('koSmall').checked, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, ptNasal: $('ptNasal').checked, hiAsp: $('hiAsp').checked, idSchwa: $('idSchwa').checked, viTone: $('viTone').checked, thTone: $('thTone').checked, arThroat: $('arThroat').checked, itVoiced: $('itVoiced').checked, zhTone: $('zhTone').checked, zhRuby: $('zhRuby').value,
+      link: $('link').checked, enCasualT: $('enCasualT').checked, koSmall: $('koSmall').checked, koHanja: $('koHanja').checked, hanjaGlyph: $('hanjaGlyph').value, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, ptNasal: $('ptNasal').checked, hiAsp: $('hiAsp').checked, idSchwa: $('idSchwa').checked, viTone: $('viTone').checked, thTone: $('thTone').checked, arThroat: $('arThroat').checked, itVoiced: $('itVoiced').checked, zhTone: $('zhTone').checked, zhRuby: $('zhRuby').value,
       prep: $('prep').checked,
       rhythm: $('rhythm').checked,
       gestures: $('gestures').checked,
@@ -95,4 +96,13 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   sel.addEventListener('change', () => { missing = false; $('note').textContent = ''; rules(); }, true);
   document.body.addEventListener('input', save);
   document.body.addEventListener('change', save);
+
+  // language packs (lib/packs/ui.ts): turning a feature on downloads its pack if it is not there, turning it off keeps it
+  const packOn = (id: string) => Object.entries(S.PACK_OF).some(([k, p]) => p === id && $(k).checked);
+  const paintPacks = watchPacks(document, packOn);
+  document.body.addEventListener('change', e => {
+    const p = S.PACK_OF[(e.target as HTMLElement).id as keyof S.Settings];
+    if (p) { if (packOn(p)) askPack('install', p); paintPacks(); }
+  });
+  document.body.addEventListener('click', e => packPress(e.target as Element));
 })();

@@ -416,13 +416,21 @@ test('Thai second subtitle: cut into words, kana with the tone line (U+E000 ... 
 // The language pack ko-hanja: with RC_BUNDLE_PACKS=ko-hanja pnpm build it is in the extension and nothing is downloaded; otherwise it comes
 // from jsDelivr (stood in for here, with the CORS header it sends). Either way the files read are the catalog's.
 const built = existsSync(path.join(EXT, 'packs/ko-hanja')), P = PACKS['ko-hanja']!;
-// installs the pack as the popup will, from jsDelivr stood in for here; the URLs asked for
-async function installPack(context: BrowserContext, sw: Worker) {
+// jsDelivr stood in for, with the files of assets/; fail: no answer (raw.githubusercontent.com never answers); the URLs asked for
+async function routeCdn(context: BrowserContext, fail = () => false) {
   const urls: string[] = [];
+  await context.route('https://raw.githubusercontent.com/**', r => r.abort());
   await context.route('https://cdn.jsdelivr.net/**', r => {
     urls.push(r.request().url());
-    return r.fulfill({body: readFileSync(path.resolve(__dirname, '..', P.dir, r.request().url().split('/').pop()!)), headers: {'access-control-allow-origin': '*'}});
+    if (fail()) return r.abort();
+    const id = Object.values(PACKS).find(p => r.request().url().includes(`@pack-${p.id}-`))!;
+    return r.fulfill({body: readFileSync(path.resolve(__dirname, '..', id.dir, r.request().url().split('/').pop()!)), headers: {'access-control-allow-origin': '*'}});
   });
+  return urls;
+}
+// installs the pack as the popup will, from jsDelivr stood in for here; the URLs asked for
+async function installPack(context: BrowserContext, sw: Worker) {
+  const urls = await routeCdn(context);
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
   expect(await popup.evaluate(id => chrome.runtime.sendMessage({type: 'ruby-captions:pack', op: 'install', id}), P.id)).toEqual({status: 'ready', rev: P.rev});
@@ -456,4 +464,40 @@ test('Korean hanja: shown once the pack is there, in the form chosen, not when o
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}, koHanja: false}}));
   await expect.poll(hj).toEqual([]);
   expect((await inShadow(page, '.sub'))!.text).toContain('학교에서');
+});
+
+// The pack's line in the popup: the checkbox downloads the pack; a failure offers a retry; the pack can be deleted (turning the feature off keeps it).
+test('language pack line in the popup: download, failure and retry, delete', async ({context, sw}) => {
+  test.skip(built, 'the pack is built in: nothing to download');
+  let fail = true;
+  await routeCdn(context, () => fail);
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}}}));
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
+  const line = popup.locator('[data-pack="ko-hanja"]'), status = line.getByRole('status');
+  await expect(status).toHaveText('辞書（1.3 MB）は入っていません');
+  await expect(line.getByRole('button')).toBeHidden(); // off: nothing to offer
+  await expect(line.getByRole('link', {name: '出典'})).toHaveAttribute('href', '/licenses/ko.txt');
+  await popup.locator('#koHanja').check();
+  await expect(status).toHaveText('ダウンロードできませんでした');
+  fail = false;
+  await line.getByRole('button', {name: '再試行'}).click();
+  await expect(status).toHaveText('辞書は準備できています');
+  await popup.locator('#koHanja').uncheck();
+  await expect(status).toHaveText('辞書は準備できています');
+  await line.getByRole('button', {name: '辞書を削除'}).click();
+  await expect(status).toHaveText('辞書（1.3 MB）は入っていません');
+  expect(Object.keys(await sw.evaluate(() => chrome.storage.local.get(null))).filter(k => k.startsWith('pack:'))).toEqual([]);
+});
+
+// The same line on the player's panel: its toggle downloads the pack (Saya and phones have no popup button).
+test('language pack line on the panel: the toggle downloads the pack', async ({context, page, sw}) => {
+  if (!built) await routeCdn(context);
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  const status = () => inShadow(page, '.panel [data-pack="ko-hanja"] [role=status]').then(e => e?.text);
+  await expect.poll(status, {timeout: 20_000}).toBe(built ? '辞書は拡張に入っています' : '辞書（1.3 MB）は入っていません');
+  await pointer(page, '.panel button[data-t=koHanja]');
+  await expect.poll(status, {timeout: 20_000}).toBe(built ? '辞書は拡張に入っています' : '辞書は準備できています');
+  expect((await stored(sw)).koHanja).toBe(true);
 });
