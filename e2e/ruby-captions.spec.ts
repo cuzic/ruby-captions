@@ -1,6 +1,8 @@
 // The built extension (dist/extension) on a fake Netflix watch page: the yardstick for the WXT/TS move.
 import {test as base, expect, chromium, type BrowserContext, type Page, type Worker} from '@playwright/test';
 import path from 'node:path';
+import {existsSync, readFileSync} from 'node:fs';
+import {PACKS} from '../lib/packs/catalog';
 
 const EXT = path.resolve(__dirname, '../dist/extension');
 const CDN = 'https://ipv4-c001-test.oca.nflxvideo.net/';
@@ -401,4 +403,24 @@ test('Thai second subtitle: cut into words, kana with the tone line (U+E000 ... 
     {timeout: 20_000}).toBe('\uE000トʰー\u2062\u2063˧ \uE000コʰーㇷ\u309A\u2062\u2062\u2063˨˩ \uE000クʰン\u2062\u2063˧ \uE000クʰラㇷ\u309A\u2062\u2062\u2063˦˥');
   expect((await inShadow(page, '.sub'))!.text).toContain('[หัวเราะ] OK');
   expect(await page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub rt .rs')].map(r => r.textContent).join(' '))).toBe('\uE000トʰー\u2062\u2063˧');
+});
+
+// The language pack ko-hanja: with RC_BUNDLE_PACKS=ko-hanja pnpm build it is in the extension and nothing is downloaded; otherwise it comes
+// from jsDelivr (stood in for here, with the CORS header it sends). Either way the files read are the catalog's.
+test('language pack: installed from the CDN, or built in', async ({context, sw}) => {
+  const built = existsSync(path.join(EXT, 'packs/ko-hanja')), P = PACKS['ko-hanja']!, urls: string[] = [];
+  await context.route('https://cdn.jsdelivr.net/**', r => {
+    urls.push(r.request().url());
+    return r.fulfill({body: readFileSync(path.resolve(__dirname, '..', P.dir, r.request().url().split('/').pop()!)), headers: {'access-control-allow-origin': '*'}});
+  });
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
+  expect(await popup.evaluate(id => chrome.runtime.sendMessage({type: 'ruby-captions:pack', op: 'install', id}), P.id)).toEqual({status: 'ready', rev: P.rev});
+  expect(urls).toEqual(built ? [] : P.files.map(f => `https://cdn.jsdelivr.net/gh/cuzic/ruby-captions@pack-${P.id}-${P.rev}/${P.dir}${f.name}`));
+  const sha = await popup.evaluate(async ({id, built, names}) => Promise.all(names.map(async n => {
+    const b = built ? await (await fetch(chrome.runtime.getURL(`packs/${id}/${n}`))).arrayBuffer()
+      : Uint8Array.from(atob((await chrome.storage.local.get(`pack:${id}:${n}`))[`pack:${id}:${n}`] as string), c => c.charCodeAt(0));
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b)), x => x.toString(16).padStart(2, '0')).join('');
+  })), {id: P.id, built, names: P.files.map(f => f.name)});
+  expect(sha).toEqual(P.files.map(f => f.sha256));
 });

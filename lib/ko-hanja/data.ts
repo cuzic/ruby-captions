@@ -1,4 +1,5 @@
-// The tables the hanja conversion looks up (built by tools/ko-hanja-dict.ts into assets/ko/, gzip text). A table is opened whole with
+// The tables the hanja conversion looks up (built by tools/ko-hanja-dict.ts into assets/ko/, gzip text; in the extension the language pack
+// ko-hanja, lib/packs/). A table is opened whole with
 // DecompressionStream and only the rows a subtitle can look up are kept (koWanted in lib/wanted.ts), as the other dictionaries do.
 //   ko.tsv     krdict (CC BY-SA 2.0 KR). One row per Hangul key: key, rank as a native word (A's N), the shape of the krdict headword
 //              (B's krHan: syllables written in hanja, f full, g grammatical rest, m mixed), flags (b native bound noun, N native headword,
@@ -10,6 +11,7 @@
 //   chars.tsv  OpenCC and Unihan: `char TAB the forms a Japanese subtitle may write it in TAB shinjitai TAB simplified TAB Taiwan` ('' = itself).
 import {addVerb, type Ent, type VP} from './a.ts';
 import {stemForms} from './b.ts';
+import {read} from '../packs/store.ts';
 
 export interface KrHan {hanLen: number; full: boolean; gramRest: boolean; mixed: boolean}
 export interface KoHanjaData {
@@ -22,6 +24,10 @@ export interface KoHanjaTexts {ko: string; hj: string; freq: string; chars: stri
 
 /** gzip bytes to text. */
 export const gunzipText = (b: Uint8Array) => new Response(new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+
+/** The tables from the language pack ko-hanja (fails when it is not installed). */
+export const loadKoHanjaTexts = async (): Promise<KoHanjaTexts> =>
+  Object.fromEntries(await Promise.all(['ko', 'hj', 'freq', 'chars'].map(async f => [f, await gunzipText(await read('ko-hanja', `${f}.tsv.gz`))]))) as never;
 
 // each row of a table as its key and the rest, without first splitting the text into an array of lines
 function* rows(text: string): Generator<[string, string]> {
