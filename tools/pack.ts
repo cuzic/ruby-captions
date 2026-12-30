@@ -10,6 +10,8 @@ const here = (p: string) => new URL('../' + p, import.meta.url);
 const SOURCES = [
   // license: the attribution, shipped in the extension (wxt.config.ts) so it can be read before the download
   {id: 'ko-hanja', dir: 'assets/ko/', files: ['ko.tsv.gz', 'hj.tsv.gz', 'freq.tsv.gz', 'chars.tsv.gz'], license: 'licenses/ko.txt'},
+  // the Japanese dictionary (pronpack's tools/ja-pack.sh); the engine that reads it, assets/ja/pronpack_ja.wasm, is in the extension, not in the pack
+  {id: 'ja-accent', dir: 'assets/ja/', files: ['ja.bin'], license: 'licenses/ja.txt'},
 ];
 const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
 

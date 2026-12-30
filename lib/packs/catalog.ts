@@ -29,5 +29,18 @@ export const PACKS: Record<string, PackDef> = {
       }
     ],
     "license": "licenses/ko.txt"
+  },
+  "ja-accent": {
+    "id": "ja-accent",
+    "rev": "9a44f0fbf22b",
+    "dir": "assets/ja/",
+    "files": [
+      {
+        "name": "ja.bin",
+        "bytes": 1026849,
+        "sha256": "034ef3d29b4666c361931fe37a200b408feb043f95c999c99fc01ef560b4abee"
+      }
+    ],
+    "license": "licenses/ja.txt"
   }
 };

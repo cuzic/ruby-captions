@@ -19,7 +19,7 @@ export default defineConfig({
     minimum_chrome_version: '111',
     action: {default_title: 'Ruby Captions', default_icon: {16: 'icons/icon16.png', 32: 'icons/icon32.png'}},
     icons: {128: 'icons/icon128.png', 48: 'icons/icon48.png', 16: 'icons/icon16.png'},
-    web_accessible_resources: [{resources: ['en.bin', 'ngsl.bin', 'ar.bin', 'id.txt', 'th.bin', 'de.bin', 'fr.bin', 'pt.bin', 'zh.bin', 'demo.vtt', 'fonts/*', ...(bundle.length ? ['packs/*'] : [])], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
+    web_accessible_resources: [{resources: ['en.bin', 'ngsl.bin', 'ar.bin', 'id.txt', 'th.bin', 'de.bin', 'fr.bin', 'pt.bin', 'zh.bin', 'ja.wasm', 'demo.vtt', 'fonts/*', ...(bundle.length ? ['packs/*'] : [])], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
   },
   vite: () => ({define: {__RC_BUNDLE_PACKS__: JSON.stringify(bundle.join(','))}}),
   hooks: {
@@ -49,6 +49,8 @@ export default defineConfig({
       add('assets/fonts/kana-multi.woff2', 'fonts/kana-multi.woff2');
       add('assets/fonts/OFL.txt', 'fonts/OFL.txt');
       add('assets/ko/LICENSE.txt', 'licenses/ko.txt'); // the Korean hanja pack's attribution, there before the download
+      add('assets/ja/pronpack_ja.wasm', 'ja.wasm'); // the Japanese engine (tools/ja-wasm.sh): code is never downloaded, only its dictionary (the pack ja-accent)
+      add('assets/ja/LICENSE.txt', 'licenses/ja.txt');
       for (const id of bundle) for (const f of PACKS[id]!.files) add(PACKS[id]!.dir + f.name, `packs/${id}/${f.name}`);
     },
   },
