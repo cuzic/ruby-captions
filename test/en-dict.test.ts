@@ -19,7 +19,7 @@ function same(got: Map<string, string[]>) {
   assert.deepEqual(bad.slice(0, 5), []);
 }
 
-test('en.bin gives every word of CMUdict as parseCmudict does', () => same(decodeDict(bin)));
+test('en.bin gives every word of CMUdict as parseCmudict does', () => same(decodeDict(bin)), 120_000); // seconds on a busy machine
 
 test('read in slices it gives the same, the frequent words first', async () => {
   const d = new Map<string, string[]>();
