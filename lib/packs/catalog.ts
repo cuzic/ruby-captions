@@ -32,13 +32,13 @@ export const PACKS: Record<string, PackDef> = {
   },
   "ja-accent": {
     "id": "ja-accent",
-    "rev": "9a44f0fbf22b",
+    "rev": "0fb50e594fb0",
     "dir": "assets/ja/",
     "files": [
       {
         "name": "ja.bin",
-        "bytes": 1026849,
-        "sha256": "034ef3d29b4666c361931fe37a200b408feb043f95c999c99fc01ef560b4abee"
+        "bytes": 1026960,
+        "sha256": "ddfc7a5cf9c9c23f0bbfd85ba1f6403d8f78c9bebf26b953894c0118687b160a"
       }
     ],
     "license": "licenses/ja.txt"

@@ -50,9 +50,9 @@ test('text the analyzer writes its own way is found again in the line', () => {
 
 test('an undecided word: its rise, dashed, and no downstep', () => {
   // a word NAIST-jdic and UniDic or speech disagree on (tools/ja-marks.py in pronpack)
-  const a = analyze('言葉の力'), w = a.words.find(w => w.undecided);
+  const a = analyze('心の力'), w = a.words.find(w => w.undecided);
   assert.ok(w, JSON.stringify(a.words));
-  const html = lines('言葉の力')[0]!.querySelector('ruby.u')!;
+  const html = lines('心の力')[0]!.querySelector('ruby.u')!;
   assert.equal(html.querySelector('.b')!.textContent, w!.surface);
   assert.equal(html.querySelectorAll('rt .f').length, 0);
 });
