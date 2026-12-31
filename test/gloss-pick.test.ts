@@ -23,6 +23,7 @@ test('Japanese subtitle: the words to look for are the stems, not one kana, not 
   assert.deepEqual(jaCands('書く'), ['書く', '書き', '書い']);
   assert.deepEqual(jaCands('振る(恋人を)'), ['振る', '振り', '振っ']);
   assert.deepEqual(jaCands('男'), ['男']);
+  assert.deepEqual(jaCands('頭髪の生え際'), ['頭髪の生え際', '生え際'], 'the lines say 生え際');
   assert.deepEqual([...jaCands('ね'), ...jaCands('して')], [], 'kana found in every other line');
   assert.equal(senseRow('n', 'ホステス', ['ホステス', '女主人']), 'n:ホステス|女主人', 'the gloss is looked for without being a cand');
 });

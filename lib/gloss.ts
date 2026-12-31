@@ -103,7 +103,8 @@ const ONBIN: Record<string, string> = {う: 'っ', つ: 'っ', る: 'っ', く: 
 export function jaCands(word: string): string[] {
   const w = word.replace(/\(.*?\)|[〜~…]/g, '').trim(), m = /^(.+?)(する|だ|な|い|[うくぐすつぬぶむる])$/.exec(w);
   const out = !m ? [w] : [...m[1]!].length > 1 ? [m[1]!] : I_ROW[m[2]!] ? [w, m[1]! + I_ROW[m[2]!], m[1]! + ONBIN[m[2]!]] : [w];
-  return out.filter(c => /\p{Script=Han}/u.test(c) || c.length > (/^[ぁ-ゟ]+$/.test(c) ? 2 : 1));
+  const tail = /^[^の]+の(.{2,})$/.exec(w)?.[1]; // 頭髪の生え際: the lines say 生え際
+  return [...out, ...tail ? jaCands(tail) : []].filter(c => /\p{Script=Han}/u.test(c) || c.length > (/^[ぁ-ゟ]+$/.test(c) ? 2 : 1));
 }
 
 /** A sense as the packs write it (tools/gloss-*.ts): `pos:gloss|cand|...`, the cands of its Japanese words but the gloss itself (pickSense looks for it too). */

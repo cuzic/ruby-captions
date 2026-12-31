@@ -80,7 +80,9 @@ function senses(w: string): string[] {
   const out = body.flatMap(b => { const x = sense(b); return x ? [{...x, k: key(b, x.pos)}] : []; });
   const byGloss = new Map<string, {pos: string; words: string[]}>(); // one sense per `pos:gloss`, the translations of all of them
   for (const {pos, g, words} of out.sort((x, y) => x.k - y.k)) { const k = `${pos}:${g}`; byGloss.set(k, {pos, words: [...byGloss.get(k)?.words ?? [], ...words]}); }
-  return [...byGloss].slice(0, 3).map(([k, x]) => senseRow(x.pos, k.slice(2), x.words));
+  const rows = [...byGloss].slice(0, 3).map(([k, x]) => senseRow(x.pos, k.slice(2), x.words)), gs = rows.map(r => r.slice(2).split('|')[0]);
+  // a cand that is another sense's gloss would pick both (心の傷跡's 傷跡, scar's sense 傷跡)
+  return rows.map((r, i) => r.split('|').filter((c, j) => !j || gs.every((g, k) => k === i || g !== c)).join('|'));
 }
 
 // the rank of a lemma: the first of its forms in the subtitle frequency list
