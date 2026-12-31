@@ -19,6 +19,7 @@ let movieId: string | null = null, video: HTMLVideoElement | null = null, rateVi
 let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: Netflix's Japanese subtitle (settings.below 'pair', settings.koHanja, settings.gloss)
 let ui: Ui | null = null, visible = true;
 let hanjaPack = false, packs: PackStates | undefined; // the language pack ko-hanja can be read; the state of all (lib/packs/)
+let lastTracks: string | null = null; // the title of the last track list: the id of a site's play page that has none in its path
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
 const site = here();
 const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
@@ -54,7 +55,7 @@ export function install() {
   window.addEventListener('message', e => {
     const d = e.data;
     if (e.source !== window || !d || d.source !== FROM_MAIN || d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
-    Source.tracksByMovie.set(String(d.movieId), Source.cleanTracks(d.tracks));
+    Source.tracksByMovie.set(lastTracks = String(d.movieId), Source.cleanTracks(d.tracks));
     if (String(d.movieId) === movieId) load();
   });
 
@@ -105,7 +106,7 @@ function apply(s: Settings.Settings) {
 
 function tick() {
   requestAnimationFrame(tick);
-  const id = titleIn(site, location.pathname) || null;
+  const p = titleIn(site, location.pathname), id = p === '' ? lastTracks : p;
   if (id !== movieId) { movieId = id; video = null; reset(); if (id) load(); }
   if (!id) return;
   if (!ui || !ui.host.isConnected) attachUi();

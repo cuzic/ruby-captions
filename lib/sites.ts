@@ -7,6 +7,7 @@ export interface Site {
   canvas: string; // the box around the video that the transcript layouts resize (overlay.ts pinTop)
   zoom: string;   // what a pinch zoom transforms (the site may transform the <video> itself)
   cdn: RegExp;    // where its subtitle files are: the only URLs the page may hand the content script
+  next?: string;  // its button to the next episode, on a site whose episode list we do not read
 }
 
 export const NETFLIX: Site = {
@@ -15,7 +16,14 @@ export const NETFLIX: Site = {
   cdn: /^https:\/\/[a-z0-9.-]+\.oca\.nflxvideo\.net\//,
 };
 
-export const SITES = [NETFLIX];
+// Plays over the title's page (/gp/video/detail/ASIN, /dp/ASIN); the title's id comes with its tracks (main.ts)
+export const PRIME: Site = {
+  name: 'Prime Video', host: 'www.amazon.co.jp', watch: /^\/(?:gp\/video\/detail|(?:[^/]+\/)?dp)\//,
+  player: '#dv-web-player', canvas: '.atvwebplayersdk-video-surface', zoom: '.atvwebplayersdk-video-surface>div',
+  cdn: /^https:\/\/[a-z0-9.-]+\.pv-cdn\.net\//, next: '.atvwebplayersdk-nexttitle-button',
+};
+
+export const SITES = [NETFLIX, PRIME];
 export const MATCHES = SITES.map(s => `https://${s.host}/*`);
 // The site of this page; Netflix outside one (the tests, the web page).
 export const here = (): Site => SITES.find(s => s.host === globalThis.location?.hostname) ?? NETFLIX;

@@ -16,6 +16,12 @@ export const lineStep = (d: number) => lineHook?.(d);
 
 // The episode before / after this one (across seasons), from Netflix's own metadata; a full page load, as Netflix's own button does
 export async function episode(d: number) {
+  const next = here().next;
+  if (next !== undefined) { // a site whose list we do not read: its own button to the next one
+    const b = d > 0 && document.querySelector<HTMLElement>(next);
+    if (b) b.click(); else osd(d > 0 ? '次のエピソードはありません' : '前のエピソードへは移れません');
+    return;
+  }
   const id = titleIn(here(), location.pathname);
   if (!id) return;
   try {

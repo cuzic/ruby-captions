@@ -6,7 +6,7 @@ export interface Cue { start: number; end: number; lines: Seg[][] }
 interface Node { kids: (Node | string)[] }
 
 const ENT: Record<string, string> = {amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', lrm: '', rlm: '', quot: '"', apos: "'"};
-const decode = (s: string) => s
+export const decode = (s: string) => s
   .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => e[0] !== '#' ? ENT[e] ?? m
     : String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))))
   .replace(/[\u200e\u200f]/g, '');

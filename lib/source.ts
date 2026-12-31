@@ -1,13 +1,15 @@
 // Where the second subtitle comes from: the tracks main.ts finds in Netflix's manifest, the CDN, or #rc-demo.
 import {glossPack, type Second, type Settings} from './settings';
 import {parseVtt, repeatCues, type Cue} from './vtt';
+import {parseTtml} from './ttml';
 import type {Fmt} from './main';
 import {SITES} from './sites';
 
 export interface Track { lang: string; label: string; cc: boolean; forced: boolean; none: boolean; fmt: Fmt; urls: string[] }
 const FMTS: readonly Fmt[] = ['vtt', 'ttml', 'hls', 'dash'];
 const cdn = (u: string) => SITES.some(s => s.cdn.test(u));
-const usable = (t: Track) => !t.forced && !t.none && t.fmt === 'vtt' && t.urls.length > 0; // shortcut: WebVTT only until the TTML / HLS / DASH readers come
+const usable = (t: Track) => !t.forced && !t.none && (t.fmt === 'vtt' || t.fmt === 'ttml') && t.urls.length > 0; // shortcut: no HLS / DASH until their readers come
+const parse = (t: Track, text: string) => t.fmt === 'ttml' ? parseTtml(text) : parseVtt(text);
 
 export const tracksByMovie = new Map<string, Track[]>();
 let loadedFor: string | null = null, jaFor: string | null = null, gen = 0;
@@ -43,7 +45,7 @@ export async function loadSecond(movieId: string, want: Second | null, demo: boo
     const text = await fetchFirst(pick.urls);
     if (myGen !== gen) return null;
     failed = false;
-    const cues = parseVtt(text);
+    const cues = parse(pick, text);
     console.debug('ruby-captions: second subtitle', pick.lang, pick.label, cues.length, 'cues');
     return cues;
   } catch { if (myGen === gen) { loadedFor = null; failed = true; } return null; }
@@ -61,7 +63,7 @@ export async function loadJa(movieId: string | null, s: Settings, demo: boolean,
   const myGen = gen;
   try {
     const text = await fetchFirst(ja.urls);
-    return myGen === gen ? parseVtt(text) : null;
+    return myGen === gen ? parse(ja, text) : null;
   } catch { if (myGen === gen) jaFor = null; return null; }
 }
 

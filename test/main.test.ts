@@ -1,6 +1,7 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {manifestTracks, VTT} from '../lib/main';
+import {manifestTracks, primeTracks, VTT} from '../lib/main';
+import {cleanTracks} from '../lib/source';
 
 // Field names as in a real manifest (2026-12-26); ids and URLs replaced.
 const track = (over = {}) => ({
@@ -38,4 +39,21 @@ test('other JSON is ignored', () => {
   for (const v of [null, 1, 'x', [], {result: {}}, {result: {movieId: 1}}, {result: {movieId: 1, timedtexttracks: {}}}]) {
     assert.equal(manifestTracks(v), null);
   }
+});
+
+// Field names as in a real GetVodPlaybackResources answer (amazon.co.jp, 2026-12-31); ids and URLs replaced.
+test('reads tracks from Prime Video playback resources', () => {
+  const sub = (over = {}) => ({displayName: '日本語', format: 'TTMLv2', languageCode: 'ja-jp', subtype: 'Dialog', trackGroupId: 'g1', type: 'Subtitle',
+    url: 'https://cf-timedtext.aux.pv-cdn.net/0000/aaaa/x.ttml2', ...over});
+  const m = primeTracks({timedTextUrls: {result: {
+    subtitleUrls: [sub(), sub({displayName: 'English [CC]', languageCode: 'en-us', type: 'Sdh', format: 'DFXP'})],
+    forcedNarrativeUrls: [sub({type: 'ForcedNarrative'})],
+  }}, playbackData: {}}, 'amzn1.dv.gti.0000');
+  assert.equal(m!.movieId, 'amzn1.dv.gti.0000');
+  assert.deepEqual(m!.tracks[0], {id: 'g1', lang: 'ja-jp', label: '日本語', cc: false, forced: false, none: false, fmt: 'ttml',
+    urls: ['https://cf-timedtext.aux.pv-cdn.net/0000/aaaa/x.ttml2']});
+  assert.deepEqual([m!.tracks[1]!.cc, m!.tracks[1]!.fmt, m!.tracks[2]!.forced], [true, 'ttml', true]);
+  assert.equal(primeTracks({timedTextUrls: {result: {}}}, null), null); // no titleId: nothing to file it under
+  assert.equal(primeTracks({playbackData: {}}, 'amzn1.dv.gti.0000'), null);
+  assert.deepEqual(cleanTracks(m!.tracks)[0]!.urls, m!.tracks[0]!.urls); // its CDN is one the content script takes
 });
