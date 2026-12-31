@@ -57,7 +57,7 @@ export function styleBox({box, shade, tr}: Ui, s: Settings) {
   wrap.classList.toggle('side-right', side === 'right');
   wrap.classList.toggle('side-left', side === 'left');
   wrap.style.setProperty('--sidew', `${s.sideWidth}cqw`);
-  const cv = here().canvas;
+  const cv = `:is(${here().canvas})`;
   pinTop.textContent = (top ? `@media (orientation:portrait){${cv}{bottom:auto!important;height:56.25vw!important}}` : '') +
     (side ? `@media (min-aspect-ratio:21/10){${cv}{${side === 'right' ? '' : 'left:auto!important;right:0!important;'}width:calc(100vh * 16 / 9)!important}
       ${cv}[data-rc-zoomed]{width:100vw!important;overflow:hidden!important}}` : ''); // zoomed: the whole screen, the lines over it
