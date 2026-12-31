@@ -48,14 +48,23 @@ for (const [s, ja] of pairs) { let jaWords: Set<string> | undefined; for (const 
   const n = picks.get(l) ?? picks.set(l, []).get(l)!;
   n[i] = (n[i] ?? 0) + 1;
 } }
+// Korean: krdict often gives a word's hanja for its Japanese (관건 関鍵, 묵념 黙念, 정성 精誠): a noun's gloss in kanji Japanese lines say less than
+// RARE times goes to the word of its sense (two chars or more) they say most, when COMMON times (精誠 → 真心, 集積物 → 堆積物, 正子 → 午前零時)
+const RARE = 3, COMMON = 10, inJa = new Map<string, number>();
+if (lang === 'ko') {
+  for (const e of d.values()) for (const x of e.senses) if (WORDY.has(x.pos) && /^\p{Script=Han}+$/u.test(x.gloss)) for (const c of [x.gloss, ...x.cands]) if (c.length > 1) inJa.set(c, 0);
+  for (const [, ja] of pairs) for (let i = 0; i < ja.length; i++) for (let k = 2; k <= 6; k++) { const v = inJa.get(ja.slice(i, i + k)); if (v !== undefined) inJa.set(ja.slice(i, i + k), v + 1); }
+}
 let moved = 0, renamed = 0;
 const rows = text.split('\n').map(row => {
   const [w, lv] = row.split('\t'), senses = row.split('\t')[2]?.split(';').map((x, i) => {
     const n = said.get(`${w}\t${i}`), [g, ...cs] = x.slice(2).split('|');
     const [c, k] = [...n ?? []].filter(([c]) => !g!.includes(c)).sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
-    if (k < MIN || k <= 2 * (n!.get(g!) ?? 0)) return x;
+    const ja = (y: string) => inJa.get(y) ?? 0, most = cs.filter(y => y.length > 1).sort((a, b) => ja(b) - ja(a))[0] ?? '';
+    const to = k >= MIN && k > 2 * (n!.get(g!) ?? 0) ? c : WORDY.has(x[0]!) && inJa.has(g!) && ja(g!) < RARE && ja(most) >= COMMON ? most : '';
+    if (!to) return x;
     renamed++;
-    return `${x.slice(0, 2)}${c}|${[g, ...cs.filter(y => y !== c)].join('|')}`;
+    return `${x.slice(0, 2)}${to}|${[g, ...cs.filter(y => y !== to)].join('|')}`;
   }).join(';'), n = w && picks.get(w);
   if (w && senses) row = `${w}\t${lv}\t${senses}`;
   if (!n || hand.has(w)) return row;
