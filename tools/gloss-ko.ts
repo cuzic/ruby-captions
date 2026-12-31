@@ -66,8 +66,10 @@ for (const f of readdirSync(`${dir}/krdict/xml/`).filter(f => f.endsWith('.xml')
   const seen = Math.max(freq.get(w) ?? 0, ...forms.map(f => freq.get(f) ?? 0), pos === 'v' || pos === 'a' ? freq.get(w.slice(0, -1)) ?? 0 : 0);
   entries.push({w, band: BAND[feat(head, 'vocabularyLevel')] ?? 0, hom: +feat(head, 'homonym_number') || 0, seen, senses});
 }
-// the contracted pronouns subtitles say all the time, which krdict has no entry for (얘 is only the letter ㅒ there)
-for (const [w, g] of [['얘', 'この子'], ['걔', 'あの子'], ['쟤', 'あの子']]) entries.push({w: w!, band: 1, hom: 0, seen: freq.get(w!) ?? 0, senses: [{pos: 'n', g: g!, words: [g!]}]});
+// what subtitles say all the time and krdict has no Japanese for: the contracted pronouns (얘 is only the letter ㅒ there),
+// 왜냐하면's contraction 왜냐면 (else read as 외다), 이리 "this way" (its sense has no Japanese, so only おおかみ was left)
+for (const [w, g, pos, band] of [['얘', 'この子', 'n', 1], ['걔', 'あの子', 'n', 1], ['쟤', 'あの子', 'n', 1], ['왜냐면', 'なぜなら', 'b', 1], ['이리', 'こっちへ', 'b', 3]] as const)
+  entries.push({w, band, hom: 0, seen: freq.get(w) ?? 0, senses: [{pos, g, words: [g]}]});
 
 // each band's more frequent half takes the lower level
 const level = new Map<E, number>();

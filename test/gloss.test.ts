@@ -89,6 +89,8 @@ test('Korean lemmas: the noun before its particles, the verb or adjective of a f
     assert.ok(koLemmas(w).includes(l), `${w} -> ${l}: ${koLemmas(w)}`);
   assert.ok(!koLemmas('주역이').includes('주다'), 'what follows 주 is no ending');
   assert.ok(!koLemmas('꽉').includes('꼬다'), 'a contraction (꼬 + 았 → 꽈) ends the syllable');
+  for (const w of ['폐하', '폐하께서']) assert.ok(!koLemmas(w).includes('폐하다'), `${w}: 께 follows a verb only as -ㄹ께, a stem in 하 is no word alone`);
+  assert.ok(koLemmas('할께').includes('하다'));
   assert.ok(koLemmas('사람들이').indexOf('사람들') < koLemmas('사람들이').indexOf('사람'), 'the longest first');
 });
 
