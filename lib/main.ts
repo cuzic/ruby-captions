@@ -66,7 +66,12 @@ export function install() {
   };
   window.addEventListener('message', e => {
     const d = e.data;
-    if (e.source !== window || !d || d.source !== FROM_ISO || !['play', 'pause', 'toggle'].includes(d.type)) return;
+    if (e.source !== window || !d || d.source !== FROM_ISO || !['play', 'pause', 'toggle', 'next'].includes(d.type)) return;
+    if (d.type === 'next') { // Disney+: the episode its own "next" would play, a full page load
+      const id = site === DISNEY && dPlayer()?.getState?.()?.player?.extensions?.upNextLite?.playNext?.contentId;
+      if (typeof id === 'string' && /^[0-9a-f-]+$/.test(id)) location.assign(location.pathname.replace(/\/play\/.*/, `/play/${id}`));
+      return;
+    }
     if (site === DISNEY) {
       const p = dPlayer(), v = videoOf(site);
       if (p && v) d.type === 'play' || d.type === 'toggle' && v.paused ? p.play() : p.pause();

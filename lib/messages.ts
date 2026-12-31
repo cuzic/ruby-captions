@@ -24,4 +24,4 @@ export type TracksPost = {source: typeof FROM_MAIN; type: 'tracks'; movieId: str
 export type GapPost = {source: typeof FROM_MAIN; type: 'gap'; gap: number};
 // toMs: a line under the video was picked; deltaMs: a gesture
 export type SeekPost = {source: typeof FROM_ISO; type: 'seek'} & ({toMs: number} | {deltaMs: number});
-export type PlayPost = {source: typeof FROM_ISO; type: 'play' | 'pause' | 'toggle'};
+export type PlayPost = {source: typeof FROM_ISO; type: 'play' | 'pause' | 'toggle' | 'next'}; // next: Disney+'s next episode, which its player knows
