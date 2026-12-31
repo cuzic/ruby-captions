@@ -103,6 +103,10 @@ const KO = `WEBVTT
 2
 00:00:10.000 --> 00:00:12.000
 학교에서 만나자
+
+3
+00:00:12.000 --> 00:00:14.000
+사기 당했어?
 `;
 const JA = `WEBVTT
 
@@ -488,6 +492,24 @@ test('English meanings: under a hard word once the pack is there, with kana or w
   await page.locator('[data-ruby-captions]').screenshot({path: test.info().outputPath('gloss-plain.png')});
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, gloss: false}}));
   await expect.poll(() => inShadow(page, '.sub .sw').then(e => e?.text ?? null)).toBe(null);
+});
+
+// The same for Korean: its own pack (gloss-ko-ja) and level; the meaning under the word with its kana, and under the kana-less word.
+test('Korean meanings: under a hard word once its pack is there, with kana or without', async ({context, page, sw}) => {
+  await routeCdn(context);
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
+  const G = PACKS['gloss-ko-ja']!;
+  expect(await popup.evaluate(id => chrome.runtime.sendMessage({type: 'ruby-captions:pack', op: 'install', id}), G.id)).toEqual({status: 'ready', rev: G.rev});
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}, gloss: true, glossLevel: {ko: 'a2'}}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 12.5);
+  await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub .sw > .gl')].map(e => e.textContent)),
+    {timeout: 20_000}).toEqual(['詐欺', '遣られる']);
+  expect((await inShadow(page, '.sub .sw > ruby > rt'))!.text).toBe('サギ');
+  await page.locator('[data-ruby-captions]').screenshot({path: test.info().outputPath('gloss-ko.png')});
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}, gloss: true, glossLevel: {ko: 'b2'}, kana: 'off'}}));
+  await expect.poll(() => inShadow(page, '.sub').then(e => e?.text)).toBe('사기 당했어遣られる?');
 });
 
 // The pack's line in the popup: the checkbox downloads the pack; a failure offers a retry; the pack can be deleted (turning the feature off keeps it).

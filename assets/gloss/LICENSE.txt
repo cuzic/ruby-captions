@@ -1,5 +1,8 @@
-en-ja.tsv.gz: the English words Ruby Captions gives a short Japanese meaning under (lib/gloss.ts; built by tools/gloss-en.ts). Each part is
-under the license of what it is made from; the rest of Ruby Captions stays under its own license (MIT).
+en-ja.tsv.gz, ko-ja.tsv.gz: the English and Korean words Ruby Captions gives a short Japanese meaning under (lib/gloss.ts; built by
+tools/gloss-en.ts and tools/gloss-ko.ts). Each part is under the license of what it is made from; the rest of Ruby Captions stays under its own
+license (MIT).
+
+en-ja.tsv.gz (the English meanings):
 
 1. The Japanese meanings (assets/gloss/en-ja.glosses.tsv) were written for Ruby Captions with the help of an AI model (Claude, Anthropic).
 
@@ -12,3 +15,20 @@ under the license of what it is made from; the rest of Ruby Captions stays under
    https://github.com/openlanguageprofiles/olp-en-cefrj, licensed under Creative Commons Attribution-ShareAlike 4.0 International
    (https://creativecommons.org/licenses/by-sa/4.0/). Changes: only the headwords and their levels are used, one level per word.
    en-ja.tsv.gz is shared under CC BY-SA 4.0.
+
+ko-ja.tsv.gz (the Korean meanings):
+
+4. The headwords, their parts of speech, vocabulary levels and Japanese equivalents are from 한국어기초사전 (Basic Korean Dictionary,
+   https://krdict.korean.go.kr) of the National Institute of Korean Language (국립국어원), the dump of 2019-08-02 as published at
+   https://github.com/spellcheck-ko/korean-dict-nikl-krdict. Licensed under Creative Commons Attribution-ShareAlike 2.0 Korea
+   (CC BY-SA 2.0 KR): https://creativecommons.org/licenses/by-sa/2.0/kr/
+   Changes: only one-word entries with a part of speech are kept; each sense's Japanese equivalent is cut to its first word, written in
+   kana where it has a kanji outside the jōyō list; the homonyms of a spelling are joined; the levels are split in two (below).
+   ko-ja.tsv.gz is under CC BY-SA 2.0 KR too.
+
+5. Each krdict level (초급, 중급, 고급) is split into its more and less frequent halves by counts from FrequencyWords
+   (https://github.com/hermitdave/FrequencyWords, content/2018/ko/ko_full.txt, OpenSubtitles 2018, by Hermit Dave; its README puts the
+   content under CC BY-SA 4.0, its LICENSE file is MIT). No counts are kept.
+
+6. Which kanji are jōyō is from Unihan (Unicode 18.0.0, Unihan_OtherMappings.txt: kJoyoKanji), © 2026 Unicode, Inc., under the Unicode
+   License v3 (https://www.unicode.org/license.txt). No Unihan data is kept.
