@@ -521,11 +521,11 @@ test('Korean meanings: under a hard word once its pack is there, with kana or wi
   await page.goto('https://www.netflix.com/watch/80000001');
   await at(page, 12.5);
   await expect.poll(() => page.evaluate(() => [...document.querySelector('[data-ruby-captions]')!.shadowRoot!.querySelectorAll('.sub .sw > .gl')].map(e => e.textContent)),
-    {timeout: 20_000}).toEqual(['詐欺', '遣られる']);
+    {timeout: 20_000}).toEqual(['詐欺', '遭う']);
   expect((await inShadow(page, '.sub .sw > ruby > rt'))!.text).toBe('サギ');
   await page.locator('[data-ruby-captions]').screenshot({path: test.info().outputPath('gloss-ko.png')});
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}, gloss: true, glossLevel: {ko: 'b2'}, kana: 'off'}}));
-  await expect.poll(() => inShadow(page, '.sub').then(e => e?.text)).toBe('사기 당했어遣られる?');
+  await expect.poll(() => inShadow(page, '.sub').then(e => e?.text)).toBe('사기 당했어遭う?');
 });
 
 // The pack's line in the popup: the checkbox downloads the pack; a failure offers a retry; the pack can be deleted (turning the feature off keeps it).

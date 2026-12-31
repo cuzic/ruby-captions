@@ -4,6 +4,7 @@
 //                   octanove-vocabulary-profile-c1c2-1.0.csv)
 //   <ejdict>        a checkout of https://github.com/kujirahand/EJDict (ejdict-hand, CC0: src/*.txt, `word[, variant] TAB sense / sense ...`)
 //   <en_50k.txt>    FrequencyWords' English list (https://github.com/hermitdave/FrequencyWords, content/2018/en/en_50k.txt, `word count`)
+// Then tools/gloss-prior.ts puts first the sense subtitles say most.
 // It writes assets/gloss/en-ja.tsv.gz: `lemma TAB level TAB pos:gloss|cand|...;...` (lib/gloss.ts senseRow), cand: each translation of the sense (ejdict's , and ;) as
 // lib/gloss.ts jaCands cuts it, for the Japanese subtitle to pick the sense with. The words: ejdict's lower-case one-word headwords among the
 // TOP most frequent subtitle words (a form counts for its lemma: dumped for dump) or in the CEFR-J lists; capitalised headwords (names) are

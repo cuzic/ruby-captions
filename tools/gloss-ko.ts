@@ -3,6 +3,7 @@
 //   <data>  ~/src/ko-hanja-spike/data as its fetch.sh gets it: krdict/xml/*.xml (한국어기초사전, 2019-08-02 dump of
 //           https://github.com/spellcheck-ko/korean-dict-nikl-krdict) and freq/ko_full.txt (FrequencyWords)
 //   <unihan>  Unihan_OtherMappings.txt (Unicode 18.0.0), for kJoyoKanji
+// Then tools/gloss-prior.ts puts first the sense subtitles say most.
 // Writes assets/gloss/ko-ja.tsv.gz: `lemma TAB level TAB pos:gloss|cand|...;...` (lib/gloss.ts senseRow), one row per headword (its homonyms'
 // senses together, the easier entry first), each sense's Japanese equivalent cut to its first word: of 「よみ【表記】」 the written form, or the
 // reading when the form has a kanji outside the jōyō list (林檎 → りんご). cand: every word of the equivalent (each written form, the reading
@@ -43,6 +44,10 @@ const allJa = (ja: string) => ja.replace(/\t/g, '').split(/[。、,;|]/).flatMap
   return m ? m[2]!.split('・') : [x.trim()];
 }).filter(Boolean);
 
+// headwords a subtitle's word is almost only a misreading of (lib/gloss.ts koLemmas): the copula 인 as 이다 "carry on the head", 그런 그럼 as 그르다,
+// 누가 누군지 (누구) as 누 누다, 에서 as 에다, 저게 as 절다, 이게 as 일다, 에서 as 에, -ㄹ 테니까 -ㄹ 리 as 테 리, 폰 as 포,
+// and the rare words a frequent form is spelled as (난 나는 as 欄, 건 것은 as 件, 뭘, 가 as 端, 본 보다's as 本, 가면 가다's as 仮面); left out of the pack (OPUS ja-ko's most frequent hard words, 2026-12-31)
+const MISREAD = new Set(['이다', '그르다', '누', '누다', '에다', '에', '절다', '일다', '테', '리', '포', '난', '건', '뭘', '가', '본', '가면']);
 const freq = new Map<string, number>();
 for (const l of readFileSync(`${dir}/freq/ko_full.txt`, 'utf8').split('\n')) { const [w, n] = l.split(' '); if (w && n) freq.set(w, +n); }
 
@@ -50,7 +55,7 @@ interface E {w: string; band: number; hom: number; seen: number; senses: {pos: s
 const entries: E[] = [];
 for (const f of readdirSync(`${dir}/krdict/xml/`).filter(f => f.endsWith('.xml'))) for (const e of readFileSync(`${dir}/krdict/xml/${f}`, 'utf8').split('<LexicalEntry ').slice(1)) {
   const head = e.split('<Sense ')[0]!, w = feat(head.split('<Lemma>')[1] ?? '', 'writtenForm'), pos = POS[feat(head, 'partOfSpeech')];
-  if (!pos || feat(head, 'lexicalUnit') !== '단어' || !/^[가-힣]+$/.test(w)) continue;
+  if (!pos || feat(head, 'lexicalUnit') !== '단어' || !/^[가-힣]+$/.test(w) || MISREAD.has(w)) continue;
   const forms = [...head.matchAll(/val="활용" \/>\s*<feat att="writtenForm" val="([^"]*)"/g)].map(m => un(m[1]!));
   const senses = e.split('<Sense ').slice(1).flatMap(s => {
     const q = s.split('<Equivalent>').find(x => x.includes('val="일본어"')), ja = q ? feat(q, 'lemma') : '', g = shortJa(ja);

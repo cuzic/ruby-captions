@@ -57,7 +57,7 @@ function koStems(p: string): string[] {
   return out;
 }
 // how what follows a verb stem starts: endings (먹고 먹는 먹어), 시 for respect, and the verbs that help (먹어 봐, 가 버렸다)
-const VERB_NEXT = '었았였다고지는니냐네나게기자거던도든면며라러려소구군길래대겠잖더습시셨셔세십어아여요서야음은을으께까주줘줬준줄줍봐보봤본볼버있놓놔놨두둬뒀져졌';
+const VERB_NEXT = '었았였다고지는니냐네나게기자거던도든면며라러려소구군길래대겠잖더습시셨셔세십어아여요서야음은을으께까죠주줘줬준줄줍봐보봤본볼버있놓놔놨두둬뒀져졌';
 /** The dictionary forms a Korean eojeol may be, longest start first, a verb before a noun: the noun before its particles (사람들이 → 사람), the verb or adjective
  * whose form it is (했어요 → 하다). Many are not words: the dictionary keeps those that are. */
 export function koLemmas(word: string): string[] {
@@ -67,6 +67,8 @@ export function koLemmas(word: string): string[] {
     // the verb first: 가는 is 가다 more likely than 가 "edge" + 는
     if (!rest || VERB_NEXT.includes(rest[0]!)) for (const st of koStems(p)) out.push(st + '다'); // 주역이 is not 주다 + 역이
     if (PARTS.has(rest) || NSUF.some(n => rest.startsWith(n) && PARTS.has(rest.slice(n.length)))) out.push(p);
+    const [c, v, j] = jamo(p.slice(-1));
+    if (!rest && (j === 4 || j === 8)) out.push(p.slice(0, -1) + syl(c, v, 0)); // 우린 뭘: 우리 뭐 with 는 를 run in
   }
   return [...new Set(out)];
 }
@@ -74,6 +76,14 @@ export function koLemmas(word: string): string[] {
 // The dictionary forms a word of a language may be; a language without its own: the word in lower case
 const LEMMAS: Record<string, (word: string) => string[]> = {en: enLemmas, ko: koLemmas};
 export const lemmasOf = (lang: string) => LEMMAS[lang] ?? ((w: string) => [w.toLowerCase()]);
+/** The headword of a word in the pack: the first of its dictionary forms there. In Korean the word itself unless it is a rare one (사기 fraud,
+ * not 사다 + 기; but 난 is 나 + 는, not 난 欄), else the easiest (by level, a rare one last): a common word is more likely than the rare one its
+ * form can also be (내가 내 + 가, not 내가다 to take out; 우린 우리 + 는, not 우리다 to steep). */
+export function headOf(word: string, d: GlossDict, lang: string): string | undefined {
+  const ls = lemmasOf(lang)(word).filter(l => d.has(l)), lv = (l: string) => d.get(l)!.level || 9;
+  if (lang !== 'ko') return ls[0];
+  return d.get(word)?.level ? word : ls.sort((a, b) => lv(a) - lv(b))[0]; // a stable sort: koLemmas' order for the same level
+}
 
 const I_ROW: Record<string, string> = {う: 'い', く: 'き', ぐ: 'ぎ', す: 'し', つ: 'ち', ぬ: 'に', ぶ: 'び', む: 'み', る: 'り'};
 const ONBIN: Record<string, string> = {う: 'っ', つ: 'っ', る: 'っ', く: 'い', ぐ: 'い', ぬ: 'ん', ぶ: 'ん', む: 'ん', す: 'し'};
@@ -125,7 +135,7 @@ function headwords(t: string, d: GlossDict, lang: string): string[] {
     if (d.has(t.slice(i, i + n))) out.push(t.slice(i, i + n));
     i += n;
   }
-  else for (const w of t.match(/[\p{L}\p{M}'’]+/gu) ?? []) { const l = lemmasOf(lang)(w).find(l => d.has(l)); if (l) out.push(l); }
+  else for (const w of t.match(/[\p{L}\p{M}'’]+/gu) ?? []) { const l = headOf(w, d, lang); if (l) out.push(l); }
   return out.filter(l => d.get(l)!.senses.length > 1);
 }
 /** Over the whole title, the sense the Japanese subtitle picks for each headword most: picked at least twice, and in more than half of its picks. */
@@ -148,13 +158,9 @@ export function titleSenses(cues: Cue[], d: GlossDict, lang: string, at: WeakMap
 /** The gloss to show under the word, or null (not in the dictionary, or not harder than `upTo`, the highest level the viewer knows).
  * ja: the Japanese subtitle at the word's time (near, wide as pickSense), if the title has one; sure is then whether it picked the sense.
  * most: titleSenses, the sense for a word the line does not pick (still not sure). */
-export function glossOf(word: string, d: GlossDict, upTo: number, lemmas: (word: string) => string[], ja?: JaAt, most?: Map<string, number>): {gloss: string; sure: boolean} | null {
-  for (const l of lemmas(word)) {
-    const e = d.get(l);
-    if (!e) continue;
-    if (e.level && e.level <= upTo) return null;
-    const i = ja ? pickSense(e, ja.near, ja.wide) : -1;
-    return {gloss: e.senses[i >= 0 ? i : most?.get(l) ?? 0]!.gloss.replace(/\(.*?\)/g, ''), sure: !ja || i >= 0}; // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
-  }
-  return null;
+export function glossOf(word: string, d: GlossDict, upTo: number, lang: string, ja?: JaAt, most?: Map<string, number>): {gloss: string; sure: boolean} | null {
+  const l = headOf(word, d, lang), e = l && d.get(l);
+  if (!e || e.level && e.level <= upTo) return null;
+  const i = ja ? pickSense(e, ja.near, ja.wide) : -1;
+  return {gloss: e.senses[i >= 0 ? i : most?.get(l) ?? 0]!.gloss.replace(/\(.*?\)/g, ''), sure: !ja || i >= 0}; // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
 }

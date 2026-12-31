@@ -9,7 +9,7 @@ import {parseCmudict} from 'en-kana';
 import * as Kana from '../lib/kana';
 import {enLemmas, glossOf, koLemmas, parseGloss} from '../lib/gloss';
 
-const enGloss = (w: string, d: ReturnType<typeof parseGloss>, upTo: number) => glossOf(w, d, upTo, enLemmas)?.gloss ?? null;
+const enGloss = (w: string, d: ReturnType<typeof parseGloss>, upTo: number) => glossOf(w, d, upTo, 'en')?.gloss ?? null;
 import {PACKS} from '../lib/packs/catalog';
 import {fileKey, toB64} from '../lib/packs/store';
 import {cueLines, kanaLines, koLines, zhLines} from '../lib/render';
@@ -93,9 +93,9 @@ test('Korean lemmas: the noun before its particles, the verb or adjective of a f
 
 test('a Korean form is read as a verb before a noun (가는: 가다, not 가 "edge"), as a whole word before a part (사기, not 사다 + 기)', () => {
   const d = parseGloss('가\t5\tn:端\n가다\t1\tv:行く\n주역\t6\tn:主役\n사기\t3\tn:詐欺\n사다\t1\tv:買う\n');
-  assert.equal(glossOf('사기', d, 2, koLemmas)?.gloss ?? null, '詐欺');
-  assert.equal(glossOf('가는', d, 2, koLemmas)?.gloss ?? null, null);
-  assert.equal(glossOf('주역이', d, 4, koLemmas)?.gloss ?? null, '主役');
+  assert.equal(glossOf('사기', d, 2, 'ko')?.gloss ?? null, '詐欺');
+  assert.equal(glossOf('가는', d, 2, 'ko')?.gloss ?? null, null);
+  assert.equal(glossOf('주역이', d, 4, 'ko')?.gloss ?? null, '主役');
 });
 
 const KP = PACKS['gloss-ko-ja']!, koText = gunzipSync(readFileSync(KP.dir + KP.files[0]!.name)).toString();
@@ -109,7 +109,8 @@ test('the Korean pack: krdict headwords, levels from its own, Japanese meanings'
   assert.equal(d.get('학교')?.level, 1); // 초급, frequent: A1
   assert.equal(d.get('사랑하다')?.level, d.get('사랑')?.level, 'a 하다 verb krdict gives no level: its noun\'s');
   assert.equal(d.get('사기')?.senses[0]?.gloss, '詐欺');
-  assert.equal(d.get('사과')?.senses[0]?.gloss, 'りんご', 'kana for a kanji outside the jōyō list (林檎)');
+  assert.ok(d.get('사과')?.senses.some(x => x.gloss === 'りんご'), 'kana for a kanji outside the jōyō list (林檎)');
+  assert.equal(d.get('사과')?.senses[0]?.gloss, '謝罪', 'the sense subtitles say most first (tools/gloss-prior.ts)');
 });
 
 test('Korean on screen: under the word with its kana, under its hanja, and with no kana', async () => {
@@ -118,14 +119,14 @@ test('Korean on screen: under the word with its kana, under its hanja, and with 
   await Kana.ensureGloss(() => {}, 'ko', [ko]);
   const st = (over: Partial<Settings>) => s({second: {lang: 'ko', cc: false}, glossLevel: {ko: 'a2'}, ...over}); // a viewer who knows A1
   const cols = (divs: HTMLDivElement[]) => divs.flatMap(d => [...d.querySelectorAll('.sw')].map(r => [r.firstChild!.firstChild!.textContent, r.lastChild!.textContent]));
-  assert.deepEqual(cols(koLines(ko, st({}))), [['사기', '詐欺'], ['당했어', '遣られる']]);
+  assert.deepEqual(cols(koLines(ko, st({}))), [['사기', '詐欺'], ['당했어', '遭う']]);
   assert.match(koLines(ko, st({}))[1]!.querySelector('.sw > ruby > rt')!.textContent!, /^サギ$/, 'the kana stays over the word');
-  assert.deepEqual(cols(koLines(ko, st({glossLevel: {ko: 'b2'}}))), [['당했어', '遣られる']]); // 사기 B1, 당하다 B2
+  assert.deepEqual(cols(koLines(ko, st({glossLevel: {ko: 'b2'}}))), [['당했어', '遭う']]); // 사기 B1, 당하다 B2
   assert.deepEqual(cols(koLines(ko, st({glossLevel: {ko: 'c1'}}))), []);
   const hanja = {d: {glyph: new Map()} as never, at: new WeakMap([[ko, {lines: [[], [, , {ch: '詐'}, {ch: '欺'}, , {ch: '當'}]]} as never]])};
   const withHanja = koLines(ko, st({}), hanja);
   assert.equal(withHanja[1]!.querySelector('.sw')!.textContent, '詐欺サギ詐欺', 'the hanja word gets its meaning too');
-  assert.equal(cueLines(ko, st({kana: 'off'}), null)[1]!.textContent, '- 사기詐欺 당했어遣られる?');
+  assert.equal(cueLines(ko, st({kana: 'off'}), null)[1]!.textContent, '- 사기詐欺 당했어遭う?');
   Kana.ensureGloss(() => {}, 'ko', []);
 });
 

@@ -19,7 +19,7 @@ import type {KoHanjaData} from './ko-hanja/data';
 import type {HanjaCue} from './ko-hanja/convert';
 import {HANJA_LANG, hanjaGlyph} from './ko-hanja/glyph';
 import * as Kana from './kana';
-import {glossOf, lemmasOf} from './gloss';
+import {glossOf} from './gloss';
 import {levelOf, type Settings} from './settings';
 import type {Cue} from './vtt';
 
@@ -87,7 +87,7 @@ const KNOWS = {a2: 1, b1: 2, b2: 3, c1: 4, c2: 5} as const;
 // the kana over the word, the meaning (gl) under it; gl unsure (paler) when the Japanese subtitle did not pick the sense (the one it picks most
 // in the title, else the first).
 function glossed<T extends HTMLElement | string>(el: T, word: string, s: Settings, cue: Cue): T | HTMLElement {
-  const G = s.gloss && Kana.gloss, g = G && glossOf(word, G.d, KNOWS[levelOf(s, G.lang)], lemmasOf(G.lang), G.ja?.get(cue), G.most);
+  const G = s.gloss && Kana.gloss, g = G && glossOf(word, G.d, KNOWS[levelOf(s, G.lang)], G.lang, G.ja?.get(cue), G.most);
   if (!g) return el;
   const box = span('sw', '');
   box.append(el, span(g.sure ? 'gl' : 'gl unsure', g.gloss));
