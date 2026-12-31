@@ -94,6 +94,10 @@ export function headOf(word: string, d: GlossDict, lang: string): string | undef
   if (word.length === 2 && word[0] === '하' && ls.includes('하다') && (d.get(word)?.level || 9) >= 5) return '하다'; // 하진 하오 하지: 하다, not 夏至 午後
   const pick = d.get(word)?.level ? word : ls2.sort((a, b) => rare(a) - rare(b))[0]; // a stable sort: koLemmas' order otherwise
   // a hard 2-syllable noun ending as a verb ends is likelier the easiest verb's form (피고 피다 + 고, not 被告; 입지 입다, not 立場; 풀긴 풀다)
+  // 는/를 run into a noun (우린 우리 + 는): the noun when it is easy, else the verb the word also is (지린 지리다, not 지리 地理; 넌 너, not 널다 干す);
+  // 한 is 하다's (인한 인하다, not 인하 引下)
+  const run = ls.find(l => l !== word && l.length === word.length && !/[다하]$/.test(l)), vb = ls.find(l => l.endsWith('다'));
+  if (run && vb && !d.get(word)?.level) return lv(run) < 5 ? run : vb;
   const v = word[0] + '다';
   return /^.[고지긴]$/u.test(word) && pick && lv(pick) >= 5 && ls2.includes(v) && lv(v) <= 1 ? v : pick;
 }
