@@ -45,26 +45,26 @@ export const PACKS: Record<string, PackDef> = {
   },
   "gloss-en-ja": {
     "id": "gloss-en-ja",
-    "rev": "b5abc6e40e32",
+    "rev": "551b20fc7e26",
     "dir": "assets/gloss/",
     "files": [
       {
         "name": "en-ja.tsv.gz",
-        "bytes": 496211,
-        "sha256": "d9335d97816ecd800f897b153b7ccdc6d8e86f62bd9858bc04769dd407844aee"
+        "bytes": 495805,
+        "sha256": "55ade746ebd38b0d33fd6aa6b88894ab209aa9d2085945a2d72ffbab8fb6a02b"
       }
     ],
     "license": "licenses/gloss.txt"
   },
   "gloss-ko-ja": {
     "id": "gloss-ko-ja",
-    "rev": "1de176c0ffa0",
+    "rev": "388ec7099548",
     "dir": "assets/gloss/",
     "files": [
       {
         "name": "ko-ja.tsv.gz",
-        "bytes": 599081,
-        "sha256": "a4c5c4e1cdcc49259b75fce8ba66ceb3ac4acfad046f5928df5d9bae9b396b95"
+        "bytes": 598890,
+        "sha256": "7ab03bf07a4060e479dc0bc175437ead1ce18ce16b85981abb892dd8c53c632f"
       }
     ],
     "license": "licenses/gloss.txt"

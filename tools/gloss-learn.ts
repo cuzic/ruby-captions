@@ -21,6 +21,7 @@ registerHooks({resolve(spec, ctx, next) {
 const {headOf, parseGloss} = await import('../lib/gloss.ts');
 const {readPairs} = await import('./opus.ts');
 
+const OTHER = 0.5; // dev en 52.06 → 52.29 (blunt 外傷 gone); 0.3 the same
 const MIN = 4, TITLES = 3, PJ = 0.08, PE = 0.02, PE_OWN = 0.2, LIFT = 5, LLR = 20, KEEP = 4;
 const here = (p: string) => new URL('../' + p, import.meta.url);
 const [lang, src] = process.argv.slice(2), hold = process.argv.includes('--hold'), skip = process.argv[process.argv.indexOf('--skip') + 1];
@@ -33,18 +34,22 @@ const seg = new Intl.Segmenter('ja', {granularity: 'word'});
 const jaWords = (t: string) => [...new Set([...seg.segment(t)].flatMap(s => s.isWordLike && [...s.segment].length > (/^[ァ-ヿ]+$/.test(s.segment) ? 2 : 1) && /[\p{Script=Han}ァ-ヿ]/u.test(s.segment) && !/^[\p{N}a-zA-Zａ-ｚＡ-Ｚー]+$/u.test(s.segment) ? [s.segment] : []))];
 const heads = (t: string) => [...new Set((t.match(/[\p{L}\p{M}'’]+/gu) ?? []).flatMap(w => headOf(w, d, lang) ?? []))];
 
-const ne = new Map<string, number>(), nj = new Map<string, number>(), pair = new Map<string, {k: number; titles: number; last: string}>();
+// a word another headword of the line says (blunt force trauma 鈍的外傷: trauma's 外傷, not blunt's), by the dictionaries' senses
+const said = new Map<string, string[]>(), says = (h: string, j: string) => (said.get(h) ?? said.set(h, d.get(h)!.senses.flatMap(x => [x.gloss.replace(/\(.*?\)/g, ''), ...x.cands]).filter(c => c.length > 1)).get(h)!).some(c => j.includes(c));
+const ne = new Map<string, number>(), nj = new Map<string, number>(), pair = new Map<string, {k: number; titles: number; last: string; other: number}>();
 let N = 0;
 pairs.forEach(([s, ja, title], i) => {
   if (hold && i % 10 === 0 || !s || !ja) return;
   N++;
   const js = jaWords(ja);
   for (const j of js) nj.set(j, (nj.get(j) ?? 0) + 1);
-  for (const e of heads(s)) {
+  const hs = heads(s);
+  for (const e of hs) {
     ne.set(e, (ne.get(e) ?? 0) + 1);
     for (const j of js) {
-      const p = pair.get(e + '\t' + j) ?? pair.set(e + '\t' + j, {k: 0, titles: 0, last: ''}).get(e + '\t' + j)!;
+      const p = pair.get(e + '\t' + j) ?? pair.set(e + '\t' + j, {k: 0, titles: 0, last: '', other: 0}).get(e + '\t' + j)!;
       p.k++;
+      if (hs.some(h => h !== e && says(h, j))) p.other++;
       if (p.last !== title) { p.titles++; p.last = title; }
     }
   }
@@ -54,8 +59,8 @@ const xl = (k: number, n: number, p: number) => k * Math.log(Math.max(p, 1e-12))
 const llr = (k1: number, n1: number, k2: number, n2: number) =>
   2 * (xl(k1, n1, k1 / n1) + xl(k2, n2, k2 / n2) - xl(k1, n1, (k1 + k2) / (n1 + n2)) - xl(k2, n2, (k1 + k2) / (n1 + n2)));
 const learnt = new Map<string, [string, number, number][]>(); // word, LLR, the share of its lines
-for (const [key, {k, titles}] of pair) {
-  if (k < MIN || titles < TITLES) continue;
+for (const [key, {k, titles, other}] of pair) {
+  if (k < MIN || titles < TITLES || other > OTHER * k) continue;
   const [e, j] = key.split('\t') as [string, string], n1 = ne.get(e)!, n2 = nj.get(j)!;
   if (k / n1 < PJ || k / n2 < PE || k / n1 < LIFT * n2 / N) continue;
   const s = llr(k, n1, n2 - k, N - n1);
