@@ -40,7 +40,7 @@ for (const [s, ja] of pairs) { let jaWords: Set<string> | undefined; for (const 
   }
   if (l && !hand.has(l)) for (const [i, x] of d.get(l)!.senses.entries()) if (WORDY.has(x.pos)) { // which of a sense's words the lines say
     const n = said.get(`${l}\t${i}`) ?? said.set(`${l}\t${i}`, new Map()).get(`${l}\t${i}`)!;
-    jaWords ??= new Set([...seg.segment(ja)].filter(x => !(HAN.test(x.segment) && (HAN.test(ja[x.index - 1] ?? '') || HAN.test(ja[x.index + x.segment.length] ?? '')))).map(x => x.segment));
+    jaWords ??= new Set([...seg.segment(ja)].filter(x => !(HAN.test(x.segment) && (HAN.test(ja[x.index - 1] ?? '') || HAN.test(ja[x.index + x.segment.length] ?? '')))).map(x => x.segment).concat(ja.match(/\p{Script=Han}+/gu) ?? [])); // a whole kanji run is a word too (依頼人 the segmenter cuts 依頼|人)
     for (const c of [x.gloss, ...x.cands]) if (c === x.gloss ? ja.includes(c) : jaWords.has(c)) n.set(c, (n.get(c) ?? 0) + 1);
   }
   if (!l || d.get(l)!.senses.length < 2) continue;
