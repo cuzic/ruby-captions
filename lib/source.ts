@@ -1,5 +1,5 @@
 // Where the second subtitle comes from: the tracks main.ts finds in Netflix's manifest, the CDN, or #rc-demo.
-import type {Second, Settings} from './settings';
+import {glossPack, type Second, type Settings} from './settings';
 import {parseVtt, repeatCues, type Cue} from './vtt';
 
 export interface Track { lang: string; label: string; cc: boolean; forced: boolean; none: boolean; urls: string[] }
@@ -46,8 +46,9 @@ export async function loadSecond(movieId: string, want: Second | null, demo: boo
 }
 
 // Netflix's Japanese subtitle, read without Netflix showing it: under each line below the video (settings.below 'pair'), and what the hanja of a Korean
-// second subtitle are checked against (settings.koHanja, only once the pack is there: hanjaPack). Not with #rc-demo. A title without one: null, and no hanja.
-const wantsJa = (s: Settings, hanjaPack: boolean) => s.below === 'pair' || hanjaPack && s.koHanja && /^ko\b/.test(s.second?.lang ?? '');
+// second subtitle are checked against (settings.koHanja, only once the pack is there: hanjaPack), and what picks the sense of a meaning (settings.gloss).
+// Not with #rc-demo. A title without one: null, no hanja, and the first sense of each meaning.
+const wantsJa = (s: Settings, hanjaPack: boolean) => s.below === 'pair' || hanjaPack && s.koHanja && /^ko\b/.test(s.second?.lang ?? '') || s.gloss && !!glossPack(s.second);
 export async function loadJa(movieId: string | null, s: Settings, demo: boolean, hanjaPack: boolean): Promise<Cue[] | null> {
   if (!wantsJa(s, hanjaPack) || demo || !movieId || jaFor === movieId) return null;
   const ja = (tracksByMovie.get(movieId) || []).filter(t => /^ja\b/.test(t.lang) && usable(t)).sort((a, b) => Number(a.cc) - Number(b.cc))[0];

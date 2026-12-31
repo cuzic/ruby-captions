@@ -5,7 +5,7 @@ import {touching} from './touching';
 import {arWanted, enWanted, koWanted, lettersWanted, textsOf, thWanted} from './wanted';
 import type {Cue} from './vtt';
 import {gunzipText, loadKoHanjaTexts, parseKoHanja, type KoHanjaData} from './ko-hanja/data';
-import {lemmasOf, parseGloss, type GlossDict} from './gloss';
+import {jaAround, lemmasOf, parseGloss, type GlossDict, type JaAt} from './gloss';
 import {read} from './packs/store';
 import {convertCues, type HanjaCue} from './ko-hanja/convert';
 import {OVERRIDES, type Dict} from 'en-kana';
@@ -98,13 +98,15 @@ export function ensureKoHanja(onLoad: () => void, ko: Cue[], ja: Cue[]): Promise
     onLoad();
   })().catch(e => { if (n === hanjaGen) hanjaFor = [[], []]; console.debug('ruby-captions: hanja', e); }); // no pack: the Hangul stays
 }
-// Meanings (settings.gloss): the pack gloss-<lang>-ja of the subtitle's language, only the lemmas its words can be, kept for render.ts
-export let gloss: {lang: string; d: GlossDict} | null = null;
-let glossFor: Cue[] = [], glossGen = 0;
-/** cues: the subtitle in `lang` (empty: no meanings, the data is dropped). Again with the same cues after a failure (the pack not installed yet) tries again. */
-export function ensureGloss(onLoad: () => void, lang: string, cues: Cue[]): Promise<void> {
-  if (glossFor === cues) return Promise.resolve();
-  glossFor = cues; gloss = null;
+// Meanings (settings.gloss): the pack gloss-<lang>-ja of the subtitle's language, only the lemmas its words can be, kept for render.ts;
+// ja: each cue's Japanese lines (gloss.ts jaAround) when the title has a Japanese subtitle, to pick the sense with
+export let gloss: {lang: string; d: GlossDict; ja: WeakMap<Cue, JaAt> | null} | null = null;
+let glossFor: [Cue[], Cue[]] = [[], []], glossGen = 0;
+/** cues: the subtitle in `lang` (empty: no meanings, the data is dropped); ja: the Japanese one (empty: none). Again with the same cues after a
+ * failure (the pack not installed yet) tries again. */
+export function ensureGloss(onLoad: () => void, lang: string, cues: Cue[], ja: Cue[] = []): Promise<void> {
+  if (glossFor[0] === cues && glossFor[1] === ja) return Promise.resolve();
+  glossFor = [cues, ja]; gloss = null;
   const n = ++glossGen;
   if (!cues.length) return Promise.resolve();
   return (async () => {
@@ -112,9 +114,9 @@ export function ensureGloss(onLoad: () => void, lang: string, cues: Cue[]): Prom
     // Chinese has no spaces between its words (render.ts cuts them with CC-CEDICT): the whole pack, about 20,000 rows
     const d = parseGloss(await gunzipText(await read(`gloss-${lang}-ja`, `${lang}-ja.tsv.gz`)), w => lang === 'zh' || lemmas.has(w));
     if (n !== glossGen) return;
-    gloss = {lang, d};
+    gloss = {lang, d, ja: ja.length ? jaAround(cues, ja) : null};
     onLoad();
-  })().catch(e => { if (n === glossGen) glossFor = []; console.debug('ruby-captions: gloss', e); }); // no pack: no meanings
+  })().catch(e => { if (n === glossGen) glossFor = [[], []]; console.debug('ruby-captions: gloss', e); }); // no pack: no meanings
 }
 export const ensureIt = ensureKo; // Italian by rules, no data either
 export const ensureHi = ensureKo; // Hindi by rules, no data either

@@ -485,6 +485,8 @@ test('English meanings: under a hard word once the pack is there, with kana or w
   await page.goto('https://www.netflix.com/watch/80000001');
   await at(page, 12.5);
   await expect.poll(() => inShadow(page, '.sub .sw > .gl').then(e => e?.text), {timeout: 20_000}).toBe('悲劇');
+  // the Japanese subtitle at that time (学校で会おう) does not say 悲劇: the meaning is not confirmed, paler
+  await expect.poll(() => inShadow(page, '.sub .sw > .gl').then(e => e?.cls)).toBe('gl unsure');
   expect((await inShadow(page, '.sub .sw > ruby > rt'))!.text).toMatch(/[ァ-ヶ]/);
   await page.locator('[data-ruby-captions]').screenshot({path: test.info().outputPath('gloss-kana.png')});
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, gloss: true, glossLevel: {en: 'b1'}, kana: 'off'}}));
@@ -492,6 +494,20 @@ test('English meanings: under a hard word once the pack is there, with kana or w
   await page.locator('[data-ruby-captions]').screenshot({path: test.info().outputPath('gloss-plain.png')});
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, gloss: false}}));
   await expect.poll(() => inShadow(page, '.sub .sw').then(e => e?.text ?? null)).toBe(null);
+});
+
+// The Japanese subtitle of the title says the word's meaning at that time: the sense it says, not paler.
+test('English meanings: the Japanese subtitle at the same time confirms the sense', async ({context, page, sw}) => {
+  await routeCdn(context);
+  await context.route(CDN + 'ja.vtt', r => r.fulfill({contentType: 'text/vtt', body: JA + '\n4\n00:00:12.000 --> 00:00:14.000\nなんて悲劇だ\n'}));
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
+  const G = PACKS['gloss-en-ja']!;
+  expect(await popup.evaluate(id => chrome.runtime.sendMessage({type: 'ruby-captions:pack', op: 'install', id}), G.id)).toEqual({status: 'ready', rev: G.rev});
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, gloss: true, glossLevel: {en: 'b1'}}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 12.5);
+  await expect.poll(() => inShadow(page, '.sub .sw > .gl').then(e => e && [e.text, e.cls]), {timeout: 20_000}).toEqual(['悲劇', 'gl']);
 });
 
 // The same for Korean: its own pack (gloss-ko-ja) and level; the meaning under the word with its kana, and under the kana-less word.

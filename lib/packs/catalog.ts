@@ -45,39 +45,39 @@ export const PACKS: Record<string, PackDef> = {
   },
   "gloss-en-ja": {
     "id": "gloss-en-ja",
-    "rev": "93b750abcd17",
+    "rev": "7b4c24cfc0e2",
     "dir": "assets/gloss/",
     "files": [
       {
         "name": "en-ja.tsv.gz",
-        "bytes": 295283,
-        "sha256": "00ede6108bfb8040ef903a9227f39c2a2b7296302edd701889c3996fbce7d7a3"
+        "bytes": 464501,
+        "sha256": "902c15a59173b3e0ef03d1fecb5bce3990bdc2331e35ce41563e036ff6377f4c"
       }
     ],
     "license": "licenses/gloss.txt"
   },
   "gloss-ko-ja": {
     "id": "gloss-ko-ja",
-    "rev": "b0da5288b4a3",
+    "rev": "7634d8722a20",
     "dir": "assets/gloss/",
     "files": [
       {
         "name": "ko-ja.tsv.gz",
-        "bytes": 415182,
-        "sha256": "a289d056585c9cdaaa31e0d7f8279d1972fd9397b121df420ce9f3831565939c"
+        "bytes": 593731,
+        "sha256": "3d300d1e5047abe74b9c8ab73ae764e0e2900483577830706e25b71a4a83884a"
       }
     ],
     "license": "licenses/gloss.txt"
   },
   "gloss-zh-ja": {
     "id": "gloss-zh-ja",
-    "rev": "e37374d7482e",
+    "rev": "3ca0b2ef4f49",
     "dir": "assets/gloss/",
     "files": [
       {
         "name": "zh-ja.tsv.gz",
-        "bytes": 186143,
-        "sha256": "97a4b488508f6ec591311e26cf1198bb76d0bac5bf25646bd960dde0e95e52dc"
+        "bytes": 281662,
+        "sha256": "eae4051a3990768b14b047a460d6630e1ba053cc664cecc89db58e2042a7f6da"
       }
     ],
     "license": "licenses/gloss.txt"

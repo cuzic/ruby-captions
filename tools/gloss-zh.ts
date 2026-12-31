@@ -9,12 +9,20 @@
 // first glosses and common words more (吃 to eat → 食べる); the same-looking word (the traditional form in shinjitai, a common JMdict
 // word) gets a vote when its first sense shares an English word with CC-CEDICT's main senses (学生 → 学生), so a word with the same look
 // and another meaning (手纸 toilet paper, 汽车 car) is mostly not taken. At most 2 senses, each with half the votes of the first or more;
-// the kanji, the kana when JMdict writes the word usually in kana.
+// the kanji, the kana when JMdict writes the word usually in kana. Each sense as `pos:gloss|cand|...` (lib/gloss.ts senseRow), cand: the
+// JMdict word's other spellings (its kanji, its kana when it is written in kana or katakana), for the Japanese subtitle to pick the sense with.
 // The words: CC-CEDICT's words (not names) among the 30,000 most frequent subtitle words, each in simplified and traditional.
 // level: by the frequency rank in CEFR-J's sizes (A1 1,100, A2 2,400, B1 4,500, B2 7,000 words), past that 0 (rare); no learner list
 // (HSK's) is used. pos: v for a sense in "to ...", else x (CC-CEDICT has no parts of speech).
+import {registerHooks} from 'node:module';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {gzipSync, gunzipSync} from 'node:zlib';
+
+// lib imports without the .ts the browser build does not need
+registerHooks({resolve(spec, ctx, next) {
+  try { return next(spec, ctx); } catch (e) { if (spec.startsWith('.')) return next(spec + '.ts', ctx); throw e; }
+}});
+const {senseRow} = await import('../lib/gloss.ts');
 
 const TOP = 30000;
 const here = (p: string) => new URL('../' + p, import.meta.url);
@@ -32,13 +40,15 @@ const norm = (g: string) => g.toLowerCase().replace(/\([^)]*\)/g, '').replace(/\
 // a sense JMdict marks humble, honorific, male, slang, old or rare is not the plain word a gloss wants (去 → 行く, not 参る)
 const MARKED = new Set(['hum', 'hon', 'pol', 'male', 'fem', 'sl', 'vulg', 'derog', 'arch', 'obs', 'rare', 'obsc', 'dated', 'joc']);
 type Jm = {kanji: {text: string; common: boolean}[]; kana: {text: string; common: boolean}[]; sense: {gloss: {text: string}[]; misc: string[]}[]};
-const jmFirst = new Map<string, Set<string>>(), byGloss = new Map<string, Map<string, number>>();
+const jmFirst = new Map<string, Set<string>>(), byGloss = new Map<string, Map<string, number>>(), spellings = new Map<string, string[]>();
 for (const e of (JSON.parse(readFileSync(jmdict, 'utf8')) as {words: Jm[]}).words) {
   const common = [...e.kanji, ...e.kana].some(k => k.common);
   if (common) for (const k of e.kanji) if (k.common) jmFirst.set(k.text, words(e.sense[0]!.gloss.map(g => g.text).join(' ')));
   const kana = e.sense[0]?.misc.includes('uk') || !e.kanji.length;
   const ja = (kana ? e.kana : e.kanji).find(k => k.common)?.text ?? (kana ? e.kana : e.kanji)[0]?.text;
   if (!ja) continue;
+  // the kanji of りんご (林檎); the kana of a word written in kanji only in katakana (物 モノ), its readings (がくせい) are not how a line writes it
+  spellings.set(ja, [...spellings.get(ja) ?? [], ...e.kanji.map(k => k.text), ...e.kana.map(k => k.text).filter(k => kana || /^[ァ-ヿ]+$/.test(k))]);
   e.sense.forEach((s, si) => s.gloss.forEach((g, gi) => {
     const marked = s.misc.some(t => MARKED.has(t)) ? 0.3 : 1;
     const m = byGloss.get(norm(g.text)) ?? byGloss.set(norm(g.text), new Map()).get(norm(g.text))!;
@@ -75,8 +85,9 @@ for (const [simp, {trad, gl}] of ce) {
   const isSame = !!look && [...jmFirst.get(look)!].some(w => first.has(w));
   if (isSame) { votes.set(look, (votes.get(look) ?? 0) + 3); if (!pos.has(look)) pos.set(look, /^to /.test(gl[0]!.g) ? 'v' : 'x'); }
   const top = [...votes].sort((a, b) => b[1] - a[1]), best = top[0]?.[1] ?? 0;
-  const senses = top.filter(([, v]) => v >= Math.max(2, best / 2)).slice(0, 2).map(([ja]) => `${pos.get(ja)}:${ja}`);
-  if (senses.length) senses[0]!.slice(2) === look ? same++ : byEn++;
+  const picked = top.filter(([, v]) => v >= Math.max(2, best / 2)).slice(0, 2).map(([ja]) => ja);
+  const senses = picked.map(ja => senseRow(pos.get(ja)!, ja, [ja, ...spellings.get(ja) ?? []]));
+  if (senses.length) picked[0] === look ? same++ : byEn++;
   if (!senses.length) continue;
   for (const w of new Set([simp, trad])) if (!rows.has(w)) rows.set(w, `${w}\t${level(r)}\t${senses.join(';')}`);
 }

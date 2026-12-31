@@ -1,18 +1,20 @@
 // Meanings under hard words (settings.gloss): a short Japanese gloss from the language pack gloss-<lang>-ja (gloss-en-ja: tools/gloss-en.ts),
-// for a word whose CEFR level is the one chosen for its language (settings.glossLevel) or above. The first sense is the default one; picking the sense from the
-// Japanese subtitle comes later (research_notes/meaning-ruby-design.md 5).
+// for a word whose CEFR level is the one chosen for its language (settings.glossLevel) or above. The first sense is the default one; the Japanese subtitle at
+// the same time picks another (pickSense: the sense one of whose Japanese words, its cands, the Japanese line has).
 import {NSUF, PARTS} from './ko-hanja/a';
+import type {Cue} from './vtt';
 
-export interface GlossEntry {level: number; senses: {pos: string; gloss: string}[]} // level 1 A1 .. 6 C2, 0 not in the lists (a rare word)
+// level 1 A1 .. 6 C2, 0 not in the lists (a rare word); cands: the sense's Japanese words as jaCands cuts them, to find in a Japanese line
+export interface GlossEntry {level: number; senses: {pos: string; gloss: string; cands: string[]}[]}
 export type GlossDict = Map<string, GlossEntry>;
 
-/** The pack's text (`lemma TAB level TAB pos:gloss;...`), only the words `want` keeps. */
+/** The pack's text (`lemma TAB level TAB pos:gloss|cand|cand;...`), only the words `want` keeps. */
 export function parseGloss(text: string, want: (lemma: string) => boolean = () => true): GlossDict {
   const d: GlossDict = new Map();
   for (const l of text.split('\n')) {
     const [w, lv, senses] = l.split('\t');
     if (!w || !senses || !want(w)) continue;
-    d.set(w, {level: Number(lv), senses: senses.split(';').map(s => ({pos: s.slice(0, 1), gloss: s.slice(2)}))});
+    d.set(w, {level: Number(lv), senses: senses.split(';').map(s => { const [g, ...cands] = s.slice(2).split('|'); return {pos: s.slice(0, 1), gloss: g!, cands}; })});
   }
   return d;
 }
@@ -73,13 +75,55 @@ export function koLemmas(word: string): string[] {
 const LEMMAS: Record<string, (word: string) => string[]> = {en: enLemmas, ko: koLemmas};
 export const lemmasOf = (lang: string) => LEMMAS[lang] ?? ((w: string) => [w.toLowerCase()]);
 
-/** The gloss to show under the word, or null (not in the dictionary, or not harder than `upTo`, the highest level the viewer knows). */
-export function glossOf(word: string, d: GlossDict, upTo: number, lemmas: (word: string) => string[]): string | null {
+const I_ROW: Record<string, string> = {う: 'い', く: 'き', ぐ: 'ぎ', す: 'し', つ: 'ち', ぬ: 'に', ぶ: 'び', む: 'み', る: 'り'};
+const ONBIN: Record<string, string> = {う: 'っ', つ: 'っ', る: 'っ', く: 'い', ぐ: 'い', ぬ: 'ん', ぶ: 'ん', む: 'ん', す: 'し'};
+/** A Japanese word as the pieces to look for in a line: its stem without the ending that changes (食べる → 食べ, 美しい → 美し, 告訴する → 告訴,
+ * 静かだ → 静か). A stem of one char would be found in other words (高い → 高 in 高校): the word itself, and for a verb its -i and -te stems
+ * (書く → 書く 書き 書い; shortcut: 行く's 行っ is not made, nor 見る's 見た). One kana alone is dropped, and two hiragana (して より):
+ * they are in too many lines. */
+export function jaCands(word: string): string[] {
+  const w = word.replace(/\(.*?\)|[〜~…]/g, '').trim(), m = /^(.+?)(する|だ|な|い|[うくぐすつぬぶむる])$/.exec(w);
+  const out = !m ? [w] : [...m[1]!].length > 1 ? [m[1]!] : I_ROW[m[2]!] ? [w, m[1]! + I_ROW[m[2]!], m[1]! + ONBIN[m[2]!]] : [w];
+  return out.filter(c => /\p{Script=Han}/u.test(c) || c.length > (/^[ぁ-ゟ]+$/.test(c) ? 2 : 1));
+}
+
+/** A sense as the packs write it (tools/gloss-*.ts): `pos:gloss|cand|...`, the cands of its Japanese words but the gloss itself (pickSense looks for it too). */
+export const senseRow = (pos: string, gloss: string, words: string[]) => [`${pos}:${gloss}`, ...new Set(words.flatMap(jaCands))].filter((c, i) => !i || c !== gloss).join('|');
+
+/** Which sense the Japanese lines at the time of the word mean: the only one with its gloss or a cand in `near` (the cues that overlap), else in `wide`
+ * (with the cue before and after, for a line cut elsewhere). -1: none or more than one. */
+export function pickSense(e: GlossEntry, near: string, wide: string): number {
+  for (const t of [near, wide]) {
+    const hit = e.senses.flatMap((s, i) => t.includes(s.gloss.replace(/\(.*?\)/g, '')) || s.cands.some(c => t.includes(c)) ? [i] : []);
+    if (hit.length) return hit.length === 1 ? hit[0]! : -1;
+  }
+  return -1;
+}
+
+export type JaAt = {near: string; wide: string};
+const GAP = 3;
+const text = (c: Cue) => c.lines.map(l => l.map(seg => seg.text ?? seg.base).join('')).join(' ');
+/** For each cue, the Japanese subtitle's lines at its time: near the cues that overlap it, wide those with the last one before and the first one
+ * after, when within GAP seconds (a line cut elsewhere, not one of another scene). */
+export function jaAround(cues: Cue[], ja: Cue[]): WeakMap<Cue, JaAt> {
+  const js = [...ja].sort((a, b) => a.start - b.start);
+  return new WeakMap(cues.map(c => {
+    const over = js.filter(j => j.start < c.end && j.end > c.start), before = js.findLast(j => j.end <= c.start && j.end > c.start - GAP);
+    const after = js.find(j => j.start >= c.end && j.start < c.end + GAP);
+    const near = over.map(text).join(' ');
+    return [c, {near, wide: [before, ...over, after].flatMap(j => j ? [text(j)] : []).join(' ')}];
+  }));
+}
+
+/** The gloss to show under the word, or null (not in the dictionary, or not harder than `upTo`, the highest level the viewer knows).
+ * ja: the Japanese subtitle at the word's time (near, wide as pickSense), if the title has one; sure is then whether it picked the sense. */
+export function glossOf(word: string, d: GlossDict, upTo: number, lemmas: (word: string) => string[], ja?: JaAt): {gloss: string; sure: boolean} | null {
   for (const l of lemmas(word)) {
     const e = d.get(l);
     if (!e) continue;
     if (e.level && e.level <= upTo) return null;
-    return e.senses[0]!.gloss.replace(/\(.*?\)/g, ''); // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
+    const i = ja ? pickSense(e, ja.near, ja.wide) : -1;
+    return {gloss: e.senses[Math.max(i, 0)]!.gloss.replace(/\(.*?\)/g, ''), sure: !ja || i >= 0}; // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
   }
   return null;
 }

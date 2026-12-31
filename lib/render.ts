@@ -33,7 +33,7 @@ export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
   if (!k && s.koHanja && Kana.hanja?.at.has(c)) return koLines(c, s, Kana.hanja, false);
   // kana off: an English or Korean line still shows its meanings. shortcut: a Chinese one does not (its words are cut with zh.bin, loaded
   // only for the pinyin); load it for the meanings too if wanted
-  if (!k && s.gloss && Kana.gloss?.lang === 'en') return wordLines(c, EN_TOK, tok => /^[A-Za-z]/.test(tok), null, undefined, (el, tok) => glossed(el, tok, s));
+  if (!k && s.gloss && Kana.gloss?.lang === 'en') return wordLines(c, EN_TOK, tok => /^[A-Za-z]/.test(tok), null, undefined, (el, tok) => glossed(el, tok, s, c));
   if (!k && s.gloss && Kana.gloss?.lang === 'ko') return koLines(c, s, null, false);
   return c.lines.map(line => {
     const div = document.createElement('div');
@@ -62,7 +62,7 @@ export function kanaLines(cue: Cue, s: Settings, {dict, ranks}: {dict: Dict; ran
     const div = document.createElement('div');
     for (const tok of text.match(EN_TOK) || []) {
       const w = /^[A-Za-z']/.test(tok) ? words[wi++] : null;
-      if (!w || !w.syllables) { div.append(w ? glossed(tok, tok, s) : tok); continue; }
+      if (!w || !w.syllables) { div.append(w ? glossed(tok, tok, s, cue) : tok); continue; }
       const ruby = document.createElement('ruby');
       const rt = document.createElement('rt');
       const top = Math.max(...w.syllables.map(x => x.level));
@@ -74,7 +74,7 @@ export function kanaLines(cue: Cue, s: Settings, {dict, ranks}: {dict: Dict; ran
       }
       ruby.className = `t${top}` + (w.link ? ' lk' : '');
       ruby.append(tok, rt);
-      div.append(glossed(ruby, tok, s));
+      div.append(glossed(ruby, tok, s, cue));
     }
     return div;
   });
@@ -84,12 +84,12 @@ const EN_TOK = /\[[^\]]*\]|[A-Za-z']+|[^A-Za-z'[]+|\[/g;
 // The CEFR level a viewer knows (1 A1 .. 6 C2): the one under the language's settings.glossLevel, from which words get their meaning.
 const KNOWS = {a2: 1, b1: 2, b2: 3, c1: 4, c2: 5} as const;
 // A word (el: it, with its kana ruby or not) with its meaning under it (settings.gloss, gloss.ts): the two stacked in a column (sw),
-// the kana over the word, the meaning (gl) under it.
-function glossed<T extends HTMLElement | string>(el: T, word: string, s: Settings): T | HTMLElement {
-  const G = s.gloss && Kana.gloss, g = G && glossOf(word, G.d, KNOWS[levelOf(s, G.lang)], lemmasOf(G.lang));
+// the kana over the word, the meaning (gl) under it; gl unsure (paler) when the Japanese subtitle did not pick the sense.
+function glossed<T extends HTMLElement | string>(el: T, word: string, s: Settings, cue: Cue): T | HTMLElement {
+  const G = s.gloss && Kana.gloss, g = G && glossOf(word, G.d, KNOWS[levelOf(s, G.lang)], lemmasOf(G.lang), G.ja?.get(cue));
   if (!g) return el;
   const box = span('sw', '');
-  box.append(el, span('gl', g));
+  box.append(el, span(g.sure ? 'gl' : 'gl unsure', g.gloss));
   return box;
 }
 
@@ -120,7 +120,7 @@ function wordLines(cue: Cue, re: RegExp, isWord: (tok: string) => boolean, rt: (
 // hanja (settings.koHanja, lib/ko-hanja/): a syllable the cue's conversion has a hanja for shows it, in the form chosen; the kana stays the Hangul's.
 // kana false: no ruby, the hanja alone (settings.kana 'off'). A word in hanja gets its meaning too (settings.gloss).
 export const koLines = (cue: Cue, s: Settings, hanja: {d: KoHanjaData; at: WeakMap<Cue, HanjaCue>} | null = null, kana = true) => {
-  const h = hanja?.at.get(cue), wrap = (el: HTMLElement, tok: string) => glossed(el, tok, s);
+  const h = hanja?.at.get(cue), wrap = (el: HTMLElement, tok: string) => glossed(el, tok, s, cue);
   return wordLines(cue, /\[[^\]]*\]|[가-힣]+|[^가-힣[]+|\[/g, tok => isHangul(tok[0]!), kana ? tok => koKana(tok, s.koSmall).map(x => span(x.cls, x.kana)) : null,
     !h ? undefined : (tok, line, at) => {
       const b = span('b', '');
@@ -223,7 +223,7 @@ export function zhLines(cue: Cue, s: Settings, data: ZhData): HTMLDivElement[] {
           return [span(`${tone} ${x.cls}`.trim(), x.kana)];
         }));
         ruby.append(w, rt);
-        div.append(glossed(ruby, w, s));
+        div.append(glossed(ruby, w, s, cue));
       });
     }
     return div;

@@ -9,7 +9,7 @@ import {parseCmudict} from 'en-kana';
 import * as Kana from '../lib/kana';
 import {enLemmas, glossOf, koLemmas, parseGloss} from '../lib/gloss';
 
-const enGloss = (w: string, d: ReturnType<typeof parseGloss>, upTo: number) => glossOf(w, d, upTo, enLemmas);
+const enGloss = (w: string, d: ReturnType<typeof parseGloss>, upTo: number) => glossOf(w, d, upTo, enLemmas)?.gloss ?? null;
 import {PACKS} from '../lib/packs/catalog';
 import {fileKey, toB64} from '../lib/packs/store';
 import {cueLines, kanaLines, koLines, zhLines} from '../lib/render';
@@ -93,9 +93,9 @@ test('Korean lemmas: the noun before its particles, the verb or adjective of a f
 
 test('a Korean form is read as a verb before a noun (가는: 가다, not 가 "edge"), as a whole word before a part (사기, not 사다 + 기)', () => {
   const d = parseGloss('가\t5\tn:端\n가다\t1\tv:行く\n주역\t6\tn:主役\n사기\t3\tn:詐欺\n사다\t1\tv:買う\n');
-  assert.equal(glossOf('사기', d, 2, koLemmas), '詐欺');
-  assert.equal(glossOf('가는', d, 2, koLemmas), null);
-  assert.equal(glossOf('주역이', d, 4, koLemmas), '主役');
+  assert.equal(glossOf('사기', d, 2, koLemmas)?.gloss ?? null, '詐欺');
+  assert.equal(glossOf('가는', d, 2, koLemmas)?.gloss ?? null, null);
+  assert.equal(glossOf('주역이', d, 4, koLemmas)?.gloss ?? null, '主役');
 });
 
 const KP = PACKS['gloss-ko-ja']!, koText = gunzipSync(readFileSync(KP.dir + KP.files[0]!.name)).toString();

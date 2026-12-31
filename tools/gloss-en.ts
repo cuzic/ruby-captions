@@ -4,7 +4,8 @@
 //                   octanove-vocabulary-profile-c1c2-1.0.csv)
 //   <ejdict>        a checkout of https://github.com/kujirahand/EJDict (ejdict-hand, CC0: src/*.txt, `word[, variant] TAB sense / sense ...`)
 //   <en_50k.txt>    FrequencyWords' English list (https://github.com/hermitdave/FrequencyWords, content/2018/en/en_50k.txt, `word count`)
-// It writes assets/gloss/en-ja.tsv.gz: `lemma TAB level TAB pos:gloss;...`. The words: ejdict's lower-case one-word headwords among the
+// It writes assets/gloss/en-ja.tsv.gz: `lemma TAB level TAB pos:gloss|cand|...;...` (lib/gloss.ts senseRow), cand: each translation of the sense (ejdict's , and ;) as
+// lib/gloss.ts jaCands cuts it, for the Japanese subtitle to pick the sense with. The words: ejdict's lower-case one-word headwords among the
 // TOP most frequent subtitle words (a form counts for its lemma: dumped for dump) or in the CEFR-J lists; capitalised headwords (names) are
 // left out. The glosses: each sense's first translation (the one ejdict marks 『』 if any) without its notes, at most 3, the key and spoken
 // senses and the part of speech CEFR-J gives the word first; assets/gloss/en-ja.glosses.tsv (written by hand) wins over them. went, children ... ("goの過去") take their
@@ -18,7 +19,7 @@ import {gzipSync, gunzipSync} from 'node:zlib';
 registerHooks({resolve(spec, ctx, next) {
   try { return next(spec, ctx); } catch (e) { if (spec.startsWith('.')) return next(spec + '.ts', ctx); throw e; }
 }});
-const {enLemmas} = await import('../lib/gloss.ts');
+const {enLemmas, senseRow} = await import('../lib/gloss.ts');
 
 const TOP = 40000;
 const here = (p: string) => new URL('../' + p, import.meta.url);
@@ -52,15 +53,20 @@ for (const f of readdirSync(`${ejdict}/src`).filter(f => f.endsWith('.txt')).sor
   }
 
 const TAG: [RegExp, string][] = [[/《(名|C|U)》/, 'n'], [/《(動|他|自)》/, 'v'], [/《形》/, 'a'], [/《副》/, 'b'], [/《間》/, 'i'], [/《前》/, 'p'], [/《接》/, 'c']];
-/** One ejdict sense as `pos:gloss`, or null (nothing short left). */
-function sense(s: string): string | null {
+/** ejdict's translations (all, or the first) as short words without their notes. */
+function translations(t: string, all: boolean): string[] {
+  let g = t.replace(/[『』]/g, '').replace(/〈[^〈〉]*〉/g, '…').replace(/（/g, '(').replace(/）/g, ')');
+  for (let o = ''; o !== g;) [o, g] = [g, g.replace(/\([^()]*\)|\[[^\]]*\]/g, '')];
+  const parts = g.split(/[,;，；]/);
+  return (all ? parts : parts.slice(0, 1)).map(p => p.replace(/^.*\)|\(.*$/, '').replace(/^(…|\.\.\.)+[をにのがとへでは]?/, '').replace(/…|=|\s/g, '')) // 〈人〉を告訴する: 告訴する
+    .filter(g => g && g.length <= 14 && !/[a-zA-Z【】;\t:|]/.test(g));
+}
+/** One ejdict sense: its part of speech, gloss and all its translations, or null (nothing short left). */
+function sense(s: string): {pos: string; g: string; words: string[]} | null {
   const pos = TAG.find(([re]) => re.test(s))?.[1] ?? 'x';
   const t = s.replace(/《[^》]*》|【[^】]*】/g, '');
-  const marked = /『([^』]+)』/.exec(t)?.[1];
-  let g = (marked ?? t).replace(/[『』]/g, '').replace(/〈[^〈〉]*〉/g, '…').replace(/（/g, '(').replace(/）/g, ')');
-  for (let o = ''; o !== g;) [o, g] = [g, g.replace(/\([^()]*\)|\[[^\]]*\]/g, '')];
-  g = g.split(/[,;，；]/)[0]!.replace(/^.*\)|\(.*$/, '').replace(/^(…|\.\.\.)+[をにのがとへでは]?/, '').replace(/…|=|\s/g, ''); // 〈人〉を告訴する: 告訴する
-  return g && g.length <= 14 && !/[a-zA-Z【】;\t:]/.test(g) ? `${pos}:${g}` : null;
+  const g = translations(/『([^』]+)』/.exec(t)?.[1] ?? t, false)[0];
+  return g ? {pos, g, words: translations(t, true)} : null;
 }
 const INFLECTED = /^([a-z]+)の.*(過去|複数|比較級|最上級|分詞|単数|現在)/;
 function senses(w: string): string[] {
@@ -69,9 +75,11 @@ function senses(w: string): string[] {
   if (ref && ej.has(ref) && ref !== w) body = ej.get(ref)!;
   // first the senses ejdict marks key (『』) or spoken (《話》, subtitles talk), then the part of speech CEFR-J lists the word in first
   // (well: the adverb, not the noun "a well"); a stable sort keeps ejdict's order within
-  const p = firstPos.get(ref ?? w), key = (b: string, g: string) => (/『|《話》/.test(b) ? 0 : 2) + (g[0] === p ? 0 : 1);
-  const out = body.map(b => ({g: sense(b), k: 0, b})).filter((x): x is {g: string; k: number; b: string} => !!x.g).map(x => ({...x, k: key(x.b, x.g)}));
-  return [...new Set(out.sort((x, y) => x.k - y.k).map(x => x.g))].slice(0, 3);
+  const p = firstPos.get(ref ?? w), key = (b: string, pos: string) => (/『|《話》/.test(b) ? 0 : 2) + (pos === p ? 0 : 1);
+  const out = body.flatMap(b => { const x = sense(b); return x ? [{...x, k: key(b, x.pos)}] : []; });
+  const byGloss = new Map<string, {pos: string; words: string[]}>(); // one sense per `pos:gloss`, the translations of all of them
+  for (const {pos, g, words} of out.sort((x, y) => x.k - y.k)) { const k = `${pos}:${g}`; byGloss.set(k, {pos, words: [...byGloss.get(k)?.words ?? [], ...words]}); }
+  return [...byGloss].slice(0, 3).map(([k, x]) => senseRow(x.pos, k.slice(2), x.words));
 }
 
 // the rank of a lemma: the first of its forms in the subtitle frequency list
@@ -90,7 +98,7 @@ const hand = new Map(readFileSync(here('assets/gloss/en-ja.glosses.tsv'), 'utf8'
 const words = [...new Set([...hand.keys(), ...[...ej.keys()].filter(w => (rank.get(w) ?? Infinity) <= TOP || level.has(w))])].sort();
 const rows: string[] = [];
 for (const w of words) {
-  const s = hand.get(w) ?? senses(w).join(';');
+  const s = hand.get(w)?.split(';').map(x => senseRow(x[0]!, x.slice(2), [x.slice(2)])).join(';') ?? senses(w).join(';');
   const ref = INFLECTED.exec((ej.get(w)?.[0] ?? '').replace(/《[^》]*》|【[^】]*】/g, ''))?.[1];
   if (s) rows.push(`${w}\t${level.get(w) ?? level.get(ref ?? '') ?? byRank(rank.get(w))}\t${s}`);
 }

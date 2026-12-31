@@ -15,7 +15,7 @@ import {textsOf} from './wanted';
 
 let settings = Settings.DEFAULTS;
 let movieId: string | null = null, video: HTMLVideoElement | null = null, rateVideo: HTMLVideoElement | null = null; // rateVideo: element the default rate was set on
-let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: Netflix's Japanese subtitle (settings.below 'pair', settings.koHanja)
+let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: Netflix's Japanese subtitle (settings.below 'pair', settings.koHanja, settings.gloss)
 let ui: Ui | null = null, visible = true;
 let hanjaPack = false, packs: PackStates | undefined; // the language pack ko-hanja can be read; the state of all (lib/packs/)
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
@@ -153,7 +153,7 @@ function ensureDict() { kanaCtx()?.ensure?.(invalidate, textsOf(cues)); ensureHa
 function ensureGloss() {
   const id = Settings.glossPack(settings.second), on = settings.gloss && !!id && isReady(id, packs);
   if (!on && Kana.gloss) invalidate();
-  Kana.ensureGloss(invalidate, Settings.glossLang(settings.second), on ? cues : []);
+  Kana.ensureGloss(invalidate, Settings.glossLang(settings.second), on ? cues : [], jaCues);
 }
 // a Korean second subtitle with settings.koHanja and the pack: its hanja, once the Japanese subtitle is in too (none for a title without one);
 // with kana off too (render.ts shows them without the kana). The pack deleted: the Hangul again.
@@ -168,4 +168,4 @@ async function load() {
   if (c) { cues = c; ensureDict(); invalidate(); }
 }
 
-function loadJa() { Source.loadJa(movieId, settings, demo, hanjaPack).then(c => { if (c) { jaCues = c; ensureHanja(); invalidate(); } }); }
+function loadJa() { Source.loadJa(movieId, settings, demo, hanjaPack).then(c => { if (c) { jaCues = c; ensureHanja(); ensureGloss(); invalidate(); } }); }

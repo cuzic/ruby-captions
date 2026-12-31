@@ -1,0 +1,77 @@
+// Picking the sense of a meaning (lib/gloss.ts pickSense) from the title's other subtitles: the Japanese one at the same time first.
+import {test, vi} from 'vitest';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {parseHTML} from 'linkedom';
+import * as Kana from '../lib/kana';
+import {enLemmas, glossOf, jaAround, jaCands, parseGloss, pickSense, senseRow} from '../lib/gloss';
+import {PACKS} from '../lib/packs/catalog';
+import {fileKey, toB64} from '../lib/packs/store';
+import {cueLines} from '../lib/render';
+import {DEFAULTS, type Settings} from '../lib/settings';
+import {parseVtt} from '../lib/vtt';
+
+Object.assign(globalThis, {document: parseHTML('<html><body></body></html>').document});
+
+test('Japanese subtitle: the words to look for are the stems, not one kana, not a one-kanji stem', () => {
+  assert.deepEqual(jaCands('食べる'), ['食べ']);
+  assert.deepEqual(jaCands('美しい'), ['美し']);
+  assert.deepEqual(jaCands('告訴する'), ['告訴']);
+  assert.deepEqual(jaCands('親切な'), ['親切']);
+  assert.deepEqual(jaCands('高い'), ['高い'], '高 is in 高校');
+  assert.deepEqual(jaCands('書く'), ['書く', '書き', '書い']);
+  assert.deepEqual(jaCands('振る(恋人を)'), ['振る', '振り', '振っ']);
+  assert.deepEqual(jaCands('男'), ['男']);
+  assert.deepEqual([...jaCands('ね'), ...jaCands('して')], [], 'kana found in every other line');
+  assert.equal(senseRow('n', 'ホステス', ['ホステス', '女主人']), 'n:ホステス|女主人', 'the gloss is looked for without being a cand');
+});
+
+const d = parseGloss('charge\t3\tn:料金|請求;n:非難|告発|告訴\nfire\t3\tn:火|炎;v:解雇する|解雇|クビ\ntragedy\t3\tn:悲劇\n');
+const e = d.get('charge')!;
+test('Japanese subtitle: the one sense whose word is in the line, else in the lines around, else none', () => {
+  assert.equal(pickSense(e, '料金は払った', ''), 0);
+  assert.equal(pickSense(e, '彼を告訴する', ''), 1);
+  assert.equal(pickSense(e, 'それは何だ', '前の行で告発された それは何だ'), 1, 'cut into the line before');
+  assert.equal(pickSense(e, '料金を告訴', '告訴'), -1, 'two senses: none');
+  assert.equal(pickSense(e, '何だ', '何だ'), -1);
+  assert.equal(pickSense(d.get('tragedy')!, 'ひどい悲劇だ', ''), 0, 'a one-sense word is confirmed too');
+});
+
+test('Japanese subtitle: the cues that overlap a cue are near, with the one before and after (within 3 s) wide', () => {
+  const [a, b] = parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHe was fired\n\n00:00:05.000 --> 00:00:06.000\nWhat a tragedy\n');
+  const ja = parseVtt('WEBVTT\n\n00:00:00.000 --> 00:00:01.000\n前\n\n00:00:01.500 --> 00:00:02.500\nクビになった\n\n00:00:02.500 --> 00:00:04.000\n本当に\n\n00:00:07.000 --> 00:00:08.000\n悲劇だ\n\n00:00:20.000 --> 00:00:21.000\n別の場面\n');
+  const at = jaAround([a!, b!], ja);
+  assert.deepEqual(at.get(a!), {near: 'クビになった 本当に', wide: '前 クビになった 本当に'}, '悲劇だ is 4 s after');
+  assert.deepEqual(at.get(b!), {near: '', wide: '本当に 悲劇だ'});
+  assert.deepEqual(glossOf('fired', d, 2, enLemmas, at.get(a!)), {gloss: '解雇する', sure: true});
+  assert.deepEqual(glossOf('tragedy', d, 2, enLemmas, at.get(b!)), {gloss: '悲劇', sure: true});
+  assert.deepEqual(glossOf('fire', d, 2, enLemmas, {near: '', wide: ''}), {gloss: '火', sure: false}, 'not picked: the first, unsure');
+  assert.deepEqual(glossOf('fire', d, 2, enLemmas), {gloss: '火', sure: true}, 'no Japanese subtitle: as before');
+});
+
+test('Japanese subtitle: the packs have each sense\'s words', () => {
+  const rows = (id: string) => { const P = PACKS[id]!; return parseGloss(gunzipSync(readFileSync(P.dir + P.files[0]!.name)).toString()); };
+  const en = rows('gloss-en-ja'), ko = rows('gloss-ko-ja'), zh = rows('gloss-zh-ja');
+  assert.ok(en.get('charge')!.senses.some(s => s.cands.includes('料金')), 'ejdict: the other translations of the sense');
+  assert.ok(ko.get('눈')!.senses[0]!.cands.includes('眼'), 'krdict: every Japanese equivalent');
+  assert.ok(zh.get('东西')!.senses.some(s => s.cands.includes('モノ')), 'JMdict: the word\'s katakana');
+  for (const p of [en, ko, zh]) for (const [, x] of p) for (const s of x.senses) assert.ok(s.cands.every(c => c && !/[;|\t]/.test(c)), s.gloss);
+});
+
+let stored: Record<string, unknown> = {};
+vi.stubGlobal('chrome', {storage: {local: {get: async (ks: string[]) => Object.fromEntries(ks.filter(k => k in stored).map(k => [k, stored[k]]))}}});
+test('Japanese subtitle on screen: the sense it picks, paler the first one it does not', async () => {
+  const P = PACKS['gloss-en-ja']!;
+  stored = {packs: {[P.id]: {status: 'ready', rev: P.rev}}, [fileKey(P.id, P.files[0]!.name)]: toB64(readFileSync(P.dir + P.files[0]!.name))};
+  const en = parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nShe works as a hostess.\n\n00:00:14.000 --> 00:00:15.000\nThe hostess smiled.\n');
+  const ja = parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n夜はクラブのホステス\n\n00:00:14.000 --> 00:00:15.000\n笑った\n');
+  await Kana.ensureGloss(() => {}, 'en', en, ja);
+  const s: Settings = {...DEFAULTS, second: {lang: 'en', cc: false}, gloss: true, glossLevel: {en: 'b1'}};
+  const gl = (i: number) => [...cueLines(en[i]!, s, null)[0]!.querySelectorAll('.gl')].map(g => [g.className, g.textContent]);
+  assert.deepEqual(gl(0), [['gl', 'ホステス']]);
+  assert.deepEqual(gl(1), [['gl unsure', '女主人']]);
+  await Kana.ensureGloss(() => {}, 'en', en, []);
+  assert.deepEqual(gl(1), [['gl', '女主人']], 'no Japanese subtitle: as before');
+  Kana.ensureGloss(() => {}, 'en', []);
+});

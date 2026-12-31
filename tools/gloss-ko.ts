@@ -3,14 +3,22 @@
 //   <data>  ~/src/ko-hanja-spike/data as its fetch.sh gets it: krdict/xml/*.xml (한국어기초사전, 2019-08-02 dump of
 //           https://github.com/spellcheck-ko/korean-dict-nikl-krdict) and freq/ko_full.txt (FrequencyWords)
 //   <unihan>  Unihan_OtherMappings.txt (Unicode 18.0.0), for kJoyoKanji
-// Writes assets/gloss/ko-ja.tsv.gz: `lemma TAB level TAB pos:gloss;...`, one row per headword (its homonyms' senses together, the easier
-// entry first), each sense's Japanese equivalent cut to its first word: of 「よみ【表記】」 the written form, or the reading when the form has a
-// kanji outside the jōyō list (林檎 → りんご).
+// Writes assets/gloss/ko-ja.tsv.gz: `lemma TAB level TAB pos:gloss|cand|...;...` (lib/gloss.ts senseRow), one row per headword (its homonyms'
+// senses together, the easier entry first), each sense's Japanese equivalent cut to its first word: of 「よみ【表記】」 the written form, or the
+// reading when the form has a kanji outside the jōyō list (林檎 → りんご). cand: every word of the equivalent (each written form, the reading
+// of one without), for the Japanese subtitle to pick the sense with.
 // Levels: krdict's own (초급 = TOPIK 1-2, 중급 3-4, 고급 5-6), each split in two by how often the word is seen in subtitles, the more frequent
 // half the lower level: 초급 A1 / A2, 중급 B1 / B2, 고급 C1 / C2. A word krdict gives no level takes the level of the word it is made from
 // with 하다 되다 시키다 스럽다 롭다 히 (사랑하다 that of 사랑), else 0 (rare). A headword in several entries takes its lowest.
+import {registerHooks} from 'node:module';
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {gzipSync, gunzipSync} from 'node:zlib';
+
+// lib imports without the .ts the browser build does not need
+registerHooks({resolve(spec, ctx, next) {
+  try { return next(spec, ctx); } catch (e) { if (spec.startsWith('.')) return next(spec + '.ts', ctx); throw e; }
+}});
+const {senseRow} = await import('../lib/gloss.ts');
 
 const here = (p: string) => new URL('../' + p, import.meta.url);
 const [dir, unihan] = process.argv.slice(2);
@@ -27,22 +35,27 @@ const plain = (s: string) => [...s].every(c => !/\p{Script=Han}/u.test(c) || joy
 const shortJa = (ja: string) => {
   const first = ja.replace(/\t/g, '').trim().split('。')[0]!.trim(), m = first.match(/^([^【]*)【([^】」]*)/);
   const read = (m ? m[1]! : first).split('・')[0]!, form = m?.[2]!.split('・')[0];
-  return (form && plain(form) ? form : read).replace(/[;\t]/g, ',').trim();
+  return (form && plain(form) ? form : read).replace(/[;\t|]/g, ',').trim();
 };
+/** Every word of the equivalent: 「きょういくかてい【教育課程】。きょうかかてい【教科課程】。カリキュラム」 → 教育課程 教科課程 カリキュラム. */
+const allJa = (ja: string) => ja.replace(/\t/g, '').split(/[。、,;|]/).flatMap(x => {
+  const m = x.trim().match(/^([^【]*)【([^】」]*)/);
+  return m ? m[2]!.split('・') : [x.trim()];
+}).filter(Boolean);
 
 const freq = new Map<string, number>();
 for (const l of readFileSync(`${dir}/freq/ko_full.txt`, 'utf8').split('\n')) { const [w, n] = l.split(' '); if (w && n) freq.set(w, +n); }
 
-interface E {w: string; band: number; hom: number; seen: number; senses: string[]}
+interface E {w: string; band: number; hom: number; seen: number; senses: {pos: string; g: string; words: string[]}[]}
 const entries: E[] = [];
 for (const f of readdirSync(`${dir}/krdict/xml/`).filter(f => f.endsWith('.xml'))) for (const e of readFileSync(`${dir}/krdict/xml/${f}`, 'utf8').split('<LexicalEntry ').slice(1)) {
   const head = e.split('<Sense ')[0]!, w = feat(head.split('<Lemma>')[1] ?? '', 'writtenForm'), pos = POS[feat(head, 'partOfSpeech')];
   if (!pos || feat(head, 'lexicalUnit') !== '단어' || !/^[가-힣]+$/.test(w)) continue;
   const forms = [...head.matchAll(/val="활용" \/>\s*<feat att="writtenForm" val="([^"]*)"/g)].map(m => un(m[1]!));
-  const senses = [...new Set(e.split('<Sense ').slice(1).map(s => {
-    const q = s.split('<Equivalent>').find(x => x.includes('val="일본어"'));
-    return q ? shortJa(feat(q, 'lemma')) : '';
-  }).filter(Boolean))].map(g => `${pos}:${g}`);
+  const senses = e.split('<Sense ').slice(1).flatMap(s => {
+    const q = s.split('<Equivalent>').find(x => x.includes('val="일본어"')), ja = q ? feat(q, 'lemma') : '', g = shortJa(ja);
+    return g ? [{pos, g, words: allJa(ja)}] : [];
+  });
   if (!senses.length) continue;
   const seen = Math.max(freq.get(w) ?? 0, ...forms.map(f => freq.get(f) ?? 0), pos === 'v' || pos === 'a' ? freq.get(w.slice(0, -1)) ?? 0 : 0);
   entries.push({w, band: BAND[feat(head, 'vocabularyLevel')] ?? 0, hom: +feat(head, 'homonym_number') || 0, seen, senses});
@@ -61,7 +74,9 @@ const lv = (e: E): number => level.get(e) ?? (DERIVED.test(e.w) ? Math.min(9, ..
 const rows = [...byWord].map(([w, es]) => {
   es.sort((x, y) => lv(x) - lv(y) || y.seen - x.seen || x.hom - y.hom);
   const top = Math.min(...es.map(lv));
-  return `${w}\t${top === 9 ? 0 : top}\t${[...new Set(es.flatMap(e => e.senses))].join(';')}`;
+  const senses = new Map<string, {pos: string; words: string[]}>(); // one sense per `pos:gloss`, the words of all of them
+  for (const {pos, g, words} of es.flatMap(e => e.senses)) { const k = `${pos}:${g}`; senses.set(k, {pos, words: [...senses.get(k)?.words ?? [], ...words]}); }
+  return `${w}\t${top === 9 ? 0 : top}\t${[...senses].map(([k, x]) => senseRow(x.pos, k.slice(2), x.words)).join(';')}`;
 }).sort();
 const text = rows.join('\n') + '\n', gz = gzipSync(text, {level: 9});
 if (gunzipSync(gz).toString() !== text) throw new Error('read back differs');
