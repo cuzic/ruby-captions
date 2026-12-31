@@ -76,7 +76,7 @@ function senses(w: string): string[] {
   if (ref && ej.has(ref) && ref !== w) body = ej.get(ref)!;
   // first the senses ejdict marks key (『』) or spoken (《話》, subtitles talk), then the part of speech CEFR-J lists the word in first
   // (well: the adverb, not the noun "a well"); a stable sort keeps ejdict's order within
-  const p = firstPos.get(ref ?? w), key = (b: string, pos: string) => (/『|《話》/.test(b) ? 0 : 2) + (pos === p ? 0 : 1);
+  const p = firstPos.get(ref ?? w), key = (b: string, pos: string) => (/『|《話》|《俗》/.test(b) ? 0 : 2) + (pos === p ? 0 : 1);
   const out = body.flatMap(b => { const x = sense(b); return x ? [{...x, k: key(b, x.pos)}] : []; });
   const byGloss = new Map<string, {pos: string; words: string[]}>(); // one sense per `pos:gloss`, the translations of all of them
   for (const {pos, g, words} of out.sort((x, y) => x.k - y.k)) { const k = `${pos}:${g}`; byGloss.set(k, {pos, words: [...byGloss.get(k)?.words ?? [], ...words]}); }
