@@ -58,7 +58,7 @@ function koStems(p: string): string[] {
   return out;
 }
 // how what follows a verb stem starts: endings (먹고 먹는 먹어), 시 for respect, and the verbs that help (먹어 봐, 가 버렸다)
-const VERB_NEXT = '긴었았였다고지는니냐네나게기자거던도든면며라러려소구군길래대겠잖더습시셨셔세십어아여요서야음은을으께까죠주줘줬준줄줍봐보봤본볼버있놓놔놨두둬뒀져졌';
+const VERB_NEXT = '진오긴었았였다고지는니냐네나게기자거던도든면며라러려소구군길래대겠잖더습시셨셔세십어아여요서야음은을으께까죠주줘줬준줄줍봐보봤본볼버있놓놔놨두둬뒀져졌';
 /** The dictionary forms a Korean eojeol may be, longest start first, a verb before a noun: the noun before its particles (사람들이 → 사람), the verb or adjective
  * whose form it is (했어요 → 하다). Many are not words: the dictionary keeps those that are. */
 export function koLemmas(word: string): string[] {
@@ -90,6 +90,7 @@ export function headOf(word: string, d: GlossDict, lang: string): string | undef
   const lv = (l: string) => d.get(l)!.level || 9, rare = (l: string) => +(lv(l) === 9 && l.endsWith('다'));
   // a verb is no likelier than the easier noun of its stem (때까진 때 + 까지는, not 때다 to burn)
   const ls2 = ls.filter(l => !(l.endsWith('다') && ls.includes(l.slice(0, -1)) && lv(l.slice(0, -1)) < lv(l)));
+  if (word.length === 2 && word[0] === '하' && ls.includes('하다') && (d.get(word)?.level || 9) >= 5) return '하다'; // 하진 하오 하지: 하다, not 夏至 午後
   return d.get(word)?.level ? word : ls2.sort((a, b) => rare(a) - rare(b))[0]; // a stable sort: koLemmas' order otherwise
 }
 

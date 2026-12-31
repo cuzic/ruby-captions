@@ -113,7 +113,7 @@ test('the Korean pack: krdict headwords, levels from its own, Japanese meanings'
   assert.equal(d.get('사랑하다')?.level, d.get('사랑')?.level, 'a 하다 verb krdict gives no level: its noun\'s');
   assert.equal(d.get('사기')?.senses[0]?.gloss, '詐欺');
   assert.ok(d.get('사과')?.senses.some(x => [x.gloss, ...x.cands].includes('りんご')), 'kana for a kanji outside the jōyō list (林檎; the gloss: リンゴ, as subtitles say)');
-  assert.equal(d.get('사과')?.senses[0]?.gloss, '謝罪', 'the sense subtitles say most first (tools/gloss-prior.ts)');
+  assert.equal(d.get('차')?.senses[0]?.gloss, '車', 'the sense subtitles say most first (tools/gloss-prior.ts)');
 });
 
 test('Korean on screen: under the word with its kana, under its hanja, and with no kana', async () => {

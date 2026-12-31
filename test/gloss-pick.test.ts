@@ -105,14 +105,14 @@ test('the first sense: the one subtitles say most (tools/gloss-prior.ts); a Kore
   assert.ok(en.get('means')!.senses[0]!.gloss.startsWith('意味'));
   assert.equal(en.get('better')!.senses[0]!.gloss === en.get('bet')!.senses[0]!.gloss, false, 'not when the lemma is the harder word');
   assert.ok(en.get('damned')!.senses[0]!.gloss === 'いまわしい', 'a slang sense (《俗》) counts as spoken: comes first');
-  for (const [w, g] of [['수상하다', '怪しい'], ['사과', '謝罪']] as const) assert.equal(ko.get(w)!.senses[0]!.gloss, g, w);
+  for (const [w, g] of [['수상하다', '怪しい'], ['차', '車']] as const) assert.equal(ko.get(w)!.senses[0]!.gloss, g, w);
   // a gloss as subtitles say it, when they say another word of its sense more: stapler 製本機 → ホッチキス, 거짓말 うそ → 嘘
   assert.equal(en.get('stapler')!.senses[0]!.gloss, 'ホッチキス');
   assert.equal(ko.get('거짓말')!.senses[0]!.gloss, '嘘');
   assert.equal(ko.get('사진기')!.senses[0]!.gloss, 'カメラ', 'a kanji gloss Japanese lines do not say (写真機) goes to the word of its sense they do');
   // 우리 we (A1), not 우리다 to steep; 내가 내 + 가, not 내가다; 우린 우리 + 는; 사기 itself (B1), not 사다 + 기
   for (const [w, l] of [['우리', '우리'], ['왜', '왜'], ['내가', '내'], ['우린', '우리'], ['사기', '사기'], ['수상한', '수상하다'],
-    ['미로의', '미로'], ['대해', '대하다'], ['때까진', '때'], ['고양이고', '고양이'], ['연다니', '열다'], ['여기선', '여기'], ['이리와', '이리'], ['왜냐면', '왜냐면'], ["사람이'", '사람']] as const) // a noun of no level is often common: 미로 + 의, not 미 美 + 로의
+    ['미로의', '미로'], ['대해', '대하다'], ['때까진', '때'], ['고양이고', '고양이'], ['연다니', '열다'], ['여기선', '여기'], ['이리와', '이리'], ['왜냐면', '왜냐면'], ["사람이'", '사람'], ['하진', '하다'], ['하오', '하다'], ['있진', '있다']] as const) // a noun of no level is often common: 미로 + 의, not 미 美 + 로의
     assert.equal(headOf(w, ko, 'ko'), l, w);
   for (const w of ['우리', '왜', '난']) assert.equal(glossOf(w, ko, 1, 'ko'), null, `${w}: an A1 word (난: 나 or 나다, not 欄, left out of the pack)`);
   assert.equal(headOf('hated', parseGloss('hat\t1\tn:帽子\nhate\t2\tv:憎む\n'), 'en'), 'hat', 'shortcut: English keeps enLemmas\' order');
