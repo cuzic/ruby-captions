@@ -84,6 +84,7 @@ export const lemmasOf = (lang: string) => LEMMAS[lang] ?? ((w: string) => [w.toL
  * rare verb its form can also be (내가 내 + 가, not 내가다 to take out; 우린 우리 + 는, not 우리다 to steep), but a noun krdict gives no level is
  * often common (미로의 미로 + 의, not 미 美 + 로의). */
 export function headOf(word: string, d: GlossDict, lang: string): string | undefined {
+  if (lang === 'ko') word = word.replace(/['’]/g, ''); // Korean quotes with them: 피해자가' is 피해자 + 가
   const ls = lemmasOf(lang)(word).filter(l => d.has(l));
   if (lang !== 'ko') return ls[0];
   const lv = (l: string) => d.get(l)!.level || 9, rare = (l: string) => +(lv(l) === 9 && l.endsWith('다'));

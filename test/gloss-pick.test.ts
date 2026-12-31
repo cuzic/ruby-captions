@@ -112,7 +112,7 @@ test('the first sense: the one subtitles say most (tools/gloss-prior.ts); a Kore
   assert.equal(ko.get('사진기')!.senses[0]!.gloss, 'カメラ', 'a kanji gloss Japanese lines do not say (写真機) goes to the word of its sense they do');
   // 우리 we (A1), not 우리다 to steep; 내가 내 + 가, not 내가다; 우린 우리 + 는; 사기 itself (B1), not 사다 + 기
   for (const [w, l] of [['우리', '우리'], ['왜', '왜'], ['내가', '내'], ['우린', '우리'], ['사기', '사기'], ['수상한', '수상하다'],
-    ['미로의', '미로'], ['대해', '대하다'], ['때까진', '때'], ['고양이고', '고양이'], ['연다니', '열다'], ['여기선', '여기'], ['이리와', '이리'], ['왜냐면', '왜냐면']] as const) // a noun of no level is often common: 미로 + 의, not 미 美 + 로의
+    ['미로의', '미로'], ['대해', '대하다'], ['때까진', '때'], ['고양이고', '고양이'], ['연다니', '열다'], ['여기선', '여기'], ['이리와', '이리'], ['왜냐면', '왜냐면'], ["사람이'", '사람']] as const) // a noun of no level is often common: 미로 + 의, not 미 美 + 로의
     assert.equal(headOf(w, ko, 'ko'), l, w);
   for (const w of ['우리', '왜', '난']) assert.equal(glossOf(w, ko, 1, 'ko'), null, `${w}: an A1 word (난: 나 or 나다, not 欄, left out of the pack)`);
   assert.equal(headOf('hated', parseGloss('hat\t1\tn:帽子\nhate\t2\tv:憎む\n'), 'en'), 'hat', 'shortcut: English keeps enLemmas\' order');
