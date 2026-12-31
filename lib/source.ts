@@ -1,10 +1,13 @@
 // Where the second subtitle comes from: the tracks main.ts finds in Netflix's manifest, the CDN, or #rc-demo.
 import {glossPack, type Second, type Settings} from './settings';
 import {parseVtt, repeatCues, type Cue} from './vtt';
+import type {Fmt} from './main';
+import {SITES} from './sites';
 
-export interface Track { lang: string; label: string; cc: boolean; forced: boolean; none: boolean; urls: string[] }
-const CDN = /^https:\/\/[a-z0-9.-]+\.oca\.nflxvideo\.net\//;
-const usable = (t: Track) => !t.forced && !t.none && t.urls.length > 0;
+export interface Track { lang: string; label: string; cc: boolean; forced: boolean; none: boolean; fmt: Fmt; urls: string[] }
+const FMTS: readonly Fmt[] = ['vtt', 'ttml', 'hls', 'dash'];
+const cdn = (u: string) => SITES.some(s => s.cdn.test(u));
+const usable = (t: Track) => !t.forced && !t.none && t.fmt === 'vtt' && t.urls.length > 0; // shortcut: WebVTT only until the TTML / HLS / DASH readers come
 
 export const tracksByMovie = new Map<string, Track[]>();
 let loadedFor: string | null = null, jaFor: string | null = null, gen = 0;
@@ -16,7 +19,8 @@ export function reset() { loadedFor = null; jaFor = null; gen++; failed = false;
 // The page can post anything to the content script: keep only well-typed fields and CDN URLs.
 export const cleanTracks = (raw: unknown[]): Track[] => raw.filter((t): t is Record<string, unknown> => !!t && typeof t === 'object').map(t => ({
   lang: String(t.lang || ''), label: String(t.label || ''), cc: !!t.cc, forced: !!t.forced, none: !!t.none,
-  urls: Array.isArray(t.urls) ? t.urls.filter((u): u is string => typeof u === 'string' && CDN.test(u)) : [],
+  fmt: FMTS.find(f => f === t.fmt) ?? 'vtt',
+  urls: Array.isArray(t.urls) ? t.urls.filter((u): u is string => typeof u === 'string' && cdn(u)) : [],
 }));
 
 // What the popup lists: one entry per language and cc.

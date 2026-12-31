@@ -8,6 +8,7 @@
 import {SAYA, type SayaReply, type SayaRequest} from './messages';
 import {act, osd, seek} from './player';
 import * as Settings from './settings';
+import {here, titleIn} from './sites';
 import {NONE, pinchMove, pinchStart, type Pinch, type Zoom} from './zoom';
 
 type Level = 'brightness' | 'volume';
@@ -25,13 +26,13 @@ const pts = new Map<number, {x: number; y: number}>(); // the touches down on th
 let pinch: Pinch | null = null, zoom: Zoom = NONE, zoomed: Element | null = null; // zoomed: the video-canvas the zoom is on
 // Netflix centers the <video> with its own transform, so the zoom goes on the boxes around it, through a variable on video-canvas
 const zoomCss = Object.assign(document.createElement('style'), {
-  textContent: '[data-uia="video-canvas"]>div>div{transform:var(--rc-zoom,none)!important;transform-origin:0 0!important}'});
+  textContent: `${here().zoom}{transform:var(--rc-zoom,none)!important;transform-origin:0 0!important}`});
 const known: Partial<Record<Level, number>> = {}; // last level read or set, per kind: a swipe starts from it
 let enabled = true, taps: Settings.Settings = Settings.DEFAULTS;
 const use = (s: Settings.Settings) => { enabled = s.gestures; taps = s; };
 Settings.load().then(use, () => {});
 chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) use(Settings.clean(ch.settings.newValue)); });
-const player = () => document.querySelector<HTMLElement>('[data-uia="player"]');
+const player = () => document.querySelector<HTMLElement>(here().player);
 const video = () => player()?.querySelector('video');
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -94,9 +95,9 @@ const seekBy = (s: number) => seek({deltaMs: Math.round(s * 1000)});
 const fmt = (s: number) => `${s < 0 ? '−' : '+'}${Math.abs(Math.round(s))} 秒`;
 
 // our speed button and panel live in the overlay host: touches there are not gestures
-const inPlayer = (e: PointerEvent) => e.pointerType === 'touch' && location.pathname.startsWith('/watch/') && !!player()?.contains(e.target as Node) && !(e.target as Element).closest?.('[data-ruby-captions]');
+const inPlayer = (e: PointerEvent) => e.pointerType === 'touch' && titleIn(here(), location.pathname) !== null && !!player()?.contains(e.target as Node) && !(e.target as Element).closest?.('[data-ruby-captions]');
 
-const canvas = () => document.querySelector<HTMLElement>('[data-uia="video-canvas"]');
+const canvas = () => document.querySelector<HTMLElement>(here().canvas);
 const two = () => [...pts.values()] as [{x: number; y: number}, {x: number; y: number}];
 function setZoom(z: Zoom) {
   zoom = z;

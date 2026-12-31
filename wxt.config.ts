@@ -2,6 +2,7 @@ import {defineConfig} from 'wxt';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {PACKS} from './lib/packs/catalog';
+import {MATCHES} from './lib/sites';
 
 const enKana = createRequire(import.meta.url).resolve('en-kana/package.json').replace(/package\.json$/, '');
 // language packs built into the extension instead of downloaded (lib/packs/): RC_BUNDLE_PACKS=ko-hanja pnpm build, for the E2E, pnpm dev and Saya
@@ -15,11 +16,11 @@ export default defineConfig({
     name: 'Ruby Captions',
     description: 'Netflix の再生速度の変更、2 本目の字幕の同時表示、英語字幕へのカタカナ発音フリガナ',
     permissions: ['storage'],
-    host_permissions: ['https://www.netflix.com/*'],
+    host_permissions: MATCHES,
     minimum_chrome_version: '111',
     action: {default_title: 'Ruby Captions', default_icon: {16: 'icons/icon16.png', 32: 'icons/icon32.png'}},
     icons: {128: 'icons/icon128.png', 48: 'icons/icon48.png', 16: 'icons/icon16.png'},
-    web_accessible_resources: [{resources: ['en.bin', 'ngsl.bin', 'ar.bin', 'id.txt', 'th.bin', 'de.bin', 'fr.bin', 'pt.bin', 'zh.bin', 'ja.wasm', 'demo.vtt', 'fonts/*', ...(bundle.length ? ['packs/*'] : [])], matches: ['https://www.netflix.com/*'], use_dynamic_url: true}],
+    web_accessible_resources: [{resources: ['en.bin', 'ngsl.bin', 'ar.bin', 'id.txt', 'th.bin', 'de.bin', 'fr.bin', 'pt.bin', 'zh.bin', 'ja.wasm', 'demo.vtt', 'fonts/*', ...(bundle.length ? ['packs/*'] : [])], matches: MATCHES, use_dynamic_url: true}],
   },
   vite: () => ({define: {__RC_BUNDLE_PACKS__: JSON.stringify(bundle.join(','))}}),
   hooks: {

@@ -1,5 +1,6 @@
 // What the content script's parts (content.ts, gestures.ts) ask of the player: seeking and the OSD.
 import {FROM_ISO, type PlayPost, type SeekPost} from './messages';
+import {here, titleIn} from './sites';
 
 // Netflix seeks through its own player API (setting currentTime breaks playback): main.ts does it in the page
 export function seek(to: {toMs: number} | {deltaMs: number}) {
@@ -15,7 +16,7 @@ export const lineStep = (d: number) => lineHook?.(d);
 
 // The episode before / after this one (across seasons), from Netflix's own metadata; a full page load, as Netflix's own button does
 export async function episode(d: number) {
-  const id = location.pathname.match(/^\/watch\/(\d+)/)?.[1];
+  const id = titleIn(here(), location.pathname);
   if (!id) return;
   try {
     const r = await fetch(`/nq/website/memberapi/release/metadata?movieid=${id}`, {credentials: 'include'});

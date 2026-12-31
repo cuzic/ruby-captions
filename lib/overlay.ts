@@ -3,6 +3,7 @@ import css from './overlay.css?inline';
 import {cueLines, squeeze, type KanaCtx} from './render';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
+import {here} from './sites';
 
 export interface Ui {
   host: HTMLDivElement; box: HTMLDivElement; osd: HTMLDivElement; spd: HTMLButtonElement; panel: HTMLDivElement;
@@ -56,9 +57,10 @@ export function styleBox({box, shade, tr}: Ui, s: Settings) {
   wrap.classList.toggle('side-right', side === 'right');
   wrap.classList.toggle('side-left', side === 'left');
   wrap.style.setProperty('--sidew', `${s.sideWidth}cqw`);
-  pinTop.textContent = (top ? '@media (orientation:portrait){[data-uia="video-canvas"]{bottom:auto!important;height:56.25vw!important}}' : '') +
-    (side ? `@media (min-aspect-ratio:21/10){[data-uia="video-canvas"]{${side === 'right' ? '' : 'left:auto!important;right:0!important;'}width:calc(100vh * 16 / 9)!important}
-      [data-uia="video-canvas"][data-rc-zoomed]{width:100vw!important;overflow:hidden!important}}` : ''); // zoomed: the whole screen, the lines over it
+  const cv = here().canvas;
+  pinTop.textContent = (top ? `@media (orientation:portrait){${cv}{bottom:auto!important;height:56.25vw!important}}` : '') +
+    (side ? `@media (min-aspect-ratio:21/10){${cv}{${side === 'right' ? '' : 'left:auto!important;right:0!important;'}width:calc(100vh * 16 / 9)!important}
+      ${cv}[data-rc-zoomed]{width:100vw!important;overflow:hidden!important}}` : ''); // zoomed: the whole screen, the lines over it
   if (!pinTop.isConnected) document.head.append(pinTop);
   look(box, s, true);
   look(tr, s, false);

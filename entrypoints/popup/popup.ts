@@ -2,6 +2,7 @@ import * as S from '../../lib/settings';
 import type {Second} from '../../lib/settings';
 import {TRACKS, type TracksReply, type TracksRequest} from '../../lib/messages';
 import {askPack, packPress, watchPacks} from '../../lib/packs/ui';
+import {SITES, titleIn} from '../../lib/sites';
 
 const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
 
@@ -28,8 +29,9 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   if (!info || !info.movieId) {
     sel.disabled = true;
     // tab.url is visible because the content script's host permission covers Netflix
-    $('note').textContent = /^https:\/\/www\.netflix\.com\/watch\//.test(tab && tab.url || '')
-      ? 'ページを再読み込みしてください' : 'Netflix の再生ページで開いてください';
+    const url = tab && tab.url || '';
+    $('note').textContent = SITES.some(s => url.startsWith(`https://${s.host}/`) && titleIn(s, new URL(url).pathname) !== null)
+      ? 'ページを再読み込みしてください' : `${SITES.map(s => s.name).join('・')} の再生ページで開いてください`;
   } else {
     if (!info.tracks.length) $('note').textContent = '字幕の一覧を取れていません。ページを再読み込みしてください';
     else if (info.failed) $('note').textContent = '2 本目の字幕を取得できませんでした。ページを再読み込みしてください';

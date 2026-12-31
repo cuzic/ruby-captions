@@ -8,7 +8,9 @@ export const VTT = 'webvtt-lssdh-ios8';
 type Untyped = any;
 declare const netflix: Untyped;
 
-export interface TrackSummary { id: string; lang: string; label: string; cc: boolean; forced: boolean; none: boolean; urls: string[] }
+// fmt: what its urls give (Netflix: always WebVTT; the other sites' formats come with their rounds)
+export type Fmt = 'vtt' | 'ttml' | 'hls' | 'dash';
+export interface TrackSummary { id: string; lang: string; label: string; cc: boolean; forced: boolean; none: boolean; fmt: Fmt; urls: string[] }
 
 // Installs the hooks; called by entrypoints/main.content.ts (tests import only manifestTracks).
 export function install() {
@@ -78,6 +80,7 @@ function summary(t: Untyped): TrackSummary {
     cc: t.rawTrackType === 'closedcaptions',
     forced: !!t.isForcedNarrative,
     none: !!t.isNoneTrack,
+    fmt: 'vtt',
     urls: urls.filter((u: unknown): u is string => typeof u === 'string'),
   };
 }

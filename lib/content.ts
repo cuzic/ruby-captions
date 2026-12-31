@@ -12,6 +12,7 @@ import type {KanaCtx} from './render';
 import {initTranscript, renderTranscript} from './transcript';
 import {activeCues, type Cue} from './vtt';
 import {textsOf} from './wanted';
+import {here, titleIn} from './sites';
 
 let settings = Settings.DEFAULTS;
 let movieId: string | null = null, video: HTMLVideoElement | null = null, rateVideo: HTMLVideoElement | null = null; // rateVideo: element the default rate was set on
@@ -19,6 +20,7 @@ let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: Netflix's Japanese subtitle
 let ui: Ui | null = null, visible = true;
 let hanjaPack = false, packs: PackStates | undefined; // the language pack ko-hanja can be read; the state of all (lib/packs/)
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
+const site = here();
 const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
 // the second subtitle's language with kana on (see langs.ts); the demo uses English
 const kanaCtx = (): KanaCtx => {
@@ -103,7 +105,7 @@ function apply(s: Settings.Settings) {
 
 function tick() {
   requestAnimationFrame(tick);
-  const id = location.pathname.match(/^\/watch\/(\d+)/)?.[1] ?? null;
+  const id = titleIn(site, location.pathname) || null;
   if (id !== movieId) { movieId = id; video = null; reset(); if (id) load(); }
   if (!id) return;
   if (!ui || !ui.host.isConnected) attachUi();
@@ -122,7 +124,7 @@ function tick() {
 }
 
 function attachUi() {
-  const player = document.querySelector('[data-uia="player"]');
+  const player = document.querySelector(site.player);
   if (!player) return;
   ui = attach(player);
   initPanel(ui, {settings: () => settings, setRate, toggleVisible, change, sync: syncSpeed});
@@ -135,7 +137,7 @@ function attachUi() {
 }
 
 function findVideo() {
-  video = document.querySelector<HTMLVideoElement>('[data-uia="player"] video') || document.querySelector('video');
+  video = document.querySelector<HTMLVideoElement>(`${site.player} video`) || document.querySelector('video');
   if (video) video.addEventListener('ratechange', onRate); // same function: re-adding is a no-op
 }
 
