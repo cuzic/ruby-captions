@@ -76,8 +76,9 @@ const rows = text.split('\n').map(row => {
   const ss = senses!.split(';').map(s => s.split('|')); // [pos:gloss, cand, ...]
   const words = (x: string[]) => [x[0]!.slice(2).replace(/\(.*?\)/g, ''), ...x.slice(1)];
   for (const [j, , pe] of got.sort((a, b) => b[1] - a[1]).slice(0, KEEP)) {
-    if (ss.some(x => words(x).some(c => c.includes(j) || j.includes(c)))) continue; // the senses have it already
-    const hj = han(j), to = ss.filter(x => words(x).some(c => [...han(c)].some(ch => hj.has(ch)) || hira(c) === hira(j)));
+    if (ss.some(x => words(x).some(c => j.includes(c)))) continue; // the senses find its lines already (意味 is still learnt beside を意味)
+    const hj = han(j), inside = ss.filter(x => words(x).some(c => c.includes(j))); // 意味 goes to 意味を持つ, not also to 意図 for the 意
+    const to = inside.length ? inside : ss.filter(x => words(x).some(c => [...han(c)].some(ch => hj.has(ch)) || hira(c) === hira(j)));
     if (to.length > 1) continue;
     if (to.length) to[0]!.push(j);
     else if (pe >= PE_OWN) { ss.push([`x:${j}`]); own++; }

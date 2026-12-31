@@ -12,7 +12,7 @@ import {gzipSync, gunzipSync} from 'node:zlib';
 registerHooks({resolve(spec, ctx, next) {
   try { return next(spec, ctx); } catch (e) { if (spec.startsWith('.')) return next(spec + '.ts', ctx); throw e; }
 }});
-const {headOf, parseGloss, pickSense} = await import('../lib/gloss.ts');
+const {enLemmas, headOf, parseGloss, pickSense} = await import('../lib/gloss.ts');
 
 const MIN = 5;
 const here = (p: string) => new URL('../' + p, import.meta.url);
@@ -25,9 +25,14 @@ const pairs: [string, string][] = lang === 'en'
 const file = here(`assets/gloss/${lang}-ja.tsv.gz`), text = gunzipSync(readFileSync(file)).toString(), d = parseGloss(text);
 const hand = lang === 'en' ? new Set(readFileSync(here('assets/gloss/en-ja.glosses.tsv'), 'utf8').split('\n').map(l => l.split('\t')[0])) : new Set();
 
-const picks = new Map<string, number[]>();
+const picks = new Map<string, number[]>(), ownBase = new Map<string, [number, number, string]>();
 for (const [s, ja] of pairs) for (const w of s.match(/[\p{L}\p{M}'’]+/gu) ?? []) {
-  const l = headOf(w, d, lang);
+  const l = headOf(w, d, lang), b = lang === 'en' && l ? enLemmas(w).find(x => x !== l && d.has(x)) : undefined;
+  if (b && (d.get(b)!.level || 9) < (d.get(l!)!.level || 9)) { // trying: its own senses (つらい) or try's?
+    const n = ownBase.get(l!) ?? ownBase.set(l!, [0, 0, b]).get(l!)!;
+    if (pickSense(d.get(l!)!, ja, ja) >= 0) n[0]++;
+    if (pickSense(d.get(b)!, ja, ja) >= 0) n[1]++;
+  }
   if (!l || d.get(l)!.senses.length < 2) continue;
   const i = pickSense(d.get(l)!, ja, ja);
   if (i < 0) continue;
@@ -44,7 +49,18 @@ const rows = text.split('\n').map(row => {
   moved++;
   return `${w}\t${lv}\t${[ss[top], ...ss.filter((_, i) => i !== top)].join(';')}`;
 });
+// a form read as its easier lemma: the lemma's senses go first when the lines pick them at least MIN times and twice as often as its own (trying
+// しようとする not つらい, means 意味する not 方法); its level stays. shortcut: the lemma's level is not taken (a B2 reader knows trying), as the score wants a gloss shown
+const at = new Map(rows.map((r, i) => [r.split('\t')[0]!, i]));
+let based = 0;
+for (const [w, [own, base, b]] of ownBase) {
+  if (base < MIN || base <= 2 * own || hand.has(w) || !at.has(b)) continue;
+  const [, lv, ss] = rows[at.get(w)!]!.split('\t'), bs = rows[at.get(b)!]!.split('\t')[2]!.split(';');
+  const all = [...bs, ...ss!.split(';')], key = (x: string) => x.split('|')[0];
+  rows[at.get(w)!] = `${w}\t${lv}\t${all.filter((x, i) => all.findIndex(y => key(y) === key(x)) === i).join(';')}`; // one per pos:gloss, the first
+  based++;
+}
 const out = rows.join('\n'), gz = gzipSync(out, {level: 9});
 if (gunzipSync(gz).toString() !== out) throw new Error('read back differs');
 writeFileSync(file, gz);
-console.error(`${lang}: ${pairs.length} line pairs, ${picks.size} words picked, ${moved} with another first sense, ${gz.length} B`);
+console.error(`${lang}: ${pairs.length} line pairs, ${picks.size} words picked, ${moved} with another first sense, ${based} read as their lemma, ${gz.length} B`);
