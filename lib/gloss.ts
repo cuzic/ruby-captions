@@ -67,7 +67,8 @@ export function koLemmas(word: string): string[] {
     const p = word.slice(0, i), rest = word.slice(i);
     // the verb first: 가는 is 가다 more likely than 가 "edge" + 는
     // 께 까 follow a verb only as -ㄹ께 -ㄹ까 (할께, not 폐하께서 폐하다), and a stem in 하 is no word alone (폐하 陛下, 하 → 해)
-    const verb = !rest ? !p.endsWith('하') : VERB_NEXT.includes(rest[0]!) && (!'께까'.includes(rest[0]!) || jamo(p.slice(-1))[2] === 8);
+    // 시 is followed by an ending (가시고 가셨다): one that ends the word is a name's (베시 캐시, not 베다 캐다)
+    const verb = !rest ? !p.endsWith('하') : VERB_NEXT.includes(rest[0]!) && rest !== '시' && (!'께까'.includes(rest[0]!) || jamo(p.slice(-1))[2] === 8);
     if (verb) for (const st of koStems(p)) out.push(st + '다'); // 주역이 is not 주다 + 역이
     if (PARTS.has(rest) || NSUF.some(n => rest.startsWith(n) && PARTS.has(rest.slice(n.length)))) out.push(p);
     const [c, v, j] = jamo(p.slice(-1));

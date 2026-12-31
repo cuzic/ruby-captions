@@ -44,8 +44,12 @@ const kSkel = (j: string) => skel([...j].map(c => KS.find(([re]) => re.test(c))?
 const eSkel = (w: string) => skel(w.toLowerCase().replace(/[^a-z]/g, '').replace(/([aeiou])r$|e$/, '$1')
   .replace(/ph/g, 'H').replace(/th|sh|ch|c(?=[eiy])|g(?=[eiy])|[sjz]/g, 'S').replace(/ck|qu|[cgkq]/g, 'K').replace(/x/g, 'KS').replace(/[td]/g, 'T')
   .replace(/^h/, 'H').replace(/f/g, 'H').replace(/[bpv]/g, 'B').replace(/[rl]/g, 'R').replace(/[mn]/g, 'N').replace(/[a-z]/g, ''));
-const sounds = (w: string, j: string) => /^[ァ-ヿ]+$/.test(j) && kSkel(j).length > 1 && kSkel(j) === eSkel(w);
-const ne = new Map<string, number>(), nj = new Map<string, number>(), pair = new Map<string, {k: number; titles: number; last: string; other: number}>();
+// Korean: a hangul word, or its start before the particles, that sounds like a katakana word (아다마가 アダマ, 고든 ゴードン); ㅇ ㅅ as finals are ン ト
+const HI = 'KKNTTRNBBSSxSSSKTBH', HF = 'xKKKNNNTRKNBRTBHNBBTTNSSKTBH';
+const hSkel = (w: string) => skel([...w].map(c => { const x = c.charCodeAt(0) - 0xac00; return x < 0 || x > 11171 ? '' : HI[Math.floor(x / 588)]! + HF[x % 28]!; }).join('').replace(/x/g, ''));
+const sounds = (w: string, j: string) => /^[ァ-ヿ]+$/.test(j) && kSkel(j).length > 1 &&
+  (lang === 'ko' ? [...w].some((_, i) => hSkel(w.slice(0, i + 1)) === kSkel(j)) : kSkel(j) === eSkel(w));
+const ne = new Map<string, number>(), nj = new Map<string, number>(), pair = new Map<string, {k: number; titles: number; last: string; other: number; named: number}>();
 let N = 0;
 pairs.forEach(([s, ja, title], i) => {
   if (hold && i % 10 === 0 || !s || !ja) return;
@@ -56,9 +60,10 @@ pairs.forEach(([s, ja, title], i) => {
   for (const e of hs) {
     ne.set(e, (ne.get(e) ?? 0) + 1);
     for (const j of js) {
-      const p = pair.get(e + '\t' + j) ?? pair.set(e + '\t' + j, {k: 0, titles: 0, last: '', other: 0}).get(e + '\t' + j)!;
+      const p = pair.get(e + '\t' + j) ?? pair.set(e + '\t' + j, {k: 0, titles: 0, last: '', other: 0, named: 0}).get(e + '\t' + j)!;
       p.k++;
       if (hs.some(h => h !== e && says(h, j)) || ws.some(w => headOf(w, d, lang) !== e && sounds(w, j))) p.other++;
+      if (lang === 'ko' && ws.some(w => sounds(w, j))) p.named++;
       if (p.last !== title) { p.titles++; p.last = title; }
     }
   }
@@ -67,13 +72,13 @@ pairs.forEach(([s, ja, title], i) => {
 const xl = (k: number, n: number, p: number) => k * Math.log(Math.max(p, 1e-12)) + (n - k) * Math.log(Math.max(1 - p, 1e-12));
 const llr = (k1: number, n1: number, k2: number, n2: number) =>
   2 * (xl(k1, n1, k1 / n1) + xl(k2, n2, k2 / n2) - xl(k1, n1, (k1 + k2) / (n1 + n2)) - xl(k2, n2, (k1 + k2) / (n1 + n2)));
-const learnt = new Map<string, [string, number, number][]>(); // word, LLR, the share of its lines
-for (const [key, {k, titles, other}] of pair) {
+const learnt = new Map<string, [string, number, number, number][]>(); // word, LLR, the share of its lines, of the pairs a hangul word sounds like it
+for (const [key, {k, titles, other, named}] of pair) {
   if (k < MIN || titles < TITLES || other > OTHER * k) continue;
   const [e, j] = key.split('\t') as [string, string], n1 = ne.get(e)!, n2 = nj.get(j)!;
   if (k / n1 < PJ || k / n2 < PE || k / n1 < LIFT * n2 / N) continue;
   const s = llr(k, n1, n2 - k, N - n1);
-  if (s >= LLR) (learnt.get(e) ?? learnt.set(e, []).get(e)!).push([j, s, k / n2]);
+  if (s >= LLR) (learnt.get(e) ?? learnt.set(e, []).get(e)!).push([j, s, k / n2, named / k]);
 }
 
 const hira = (s: string) => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)); // クズ くず
@@ -84,7 +89,7 @@ const rows = text.split('\n').map(row => {
   if (!got) return row;
   const ss = senses!.split(';').map(s => s.split('|')); // [pos:gloss, cand, ...]
   const words = (x: string[]) => [x[0]!.slice(2).replace(/\(.*?\)/g, ''), ...x.slice(1)];
-  for (const [j, , pe] of got.sort((a, b) => b[1] - a[1]).slice(0, KEEP)) {
+  for (const [j, , pe, named] of got.sort((a, b) => b[1] - a[1]).slice(0, KEEP)) {
     if (ss.some(x => words(x).some(c => j.includes(c)))) continue; // the senses find its lines already (意味 is still learnt beside を意味)
     // a kanji word inside a kanji word of the senses is a piece the segmenter cut from it (売春 of 売春婦, 情報 of 情報員), not a word of its own;
     // Korean only: in English the dictionaries' long glosses hold the word the lines say (paperwork 書類仕事 → 書類; dev en 52.33 → 52.00)
@@ -93,7 +98,8 @@ const rows = text.split('\n').map(row => {
     const to = inside.length ? inside : ss.filter(x => words(x).some(c => [...han(c)].some(ch => hj.has(ch)) || hira(c) === hira(j)));
     if (to.length > 1) continue;
     if (to.length) to[0]!.push(j);
-    else if (pe >= PE_OWN) { ss.push([`x:${j}`]); own++; }
+    // a name (고든 ゴードン read as 고다) is no sense of its own; a loanword that joins one is kept (기린 キリン)
+    else if (pe >= PE_OWN && named <= OTHER) { ss.push([`x:${j}`]); own++; }
     else continue;
     added++;
   }
