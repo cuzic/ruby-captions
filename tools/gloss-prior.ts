@@ -2,7 +2,7 @@
 //   node tools/gloss-prior.ts en <OpenSubtitles.en-ja> [--skip <titles>]   the OPUS files without .en / .ja / .ids, as tools/gloss-learn.ts
 //   node tools/gloss-prior.ts ko <OpenSubtitles.ja-ko> [--skip <titles>]
 // It rewrites assets/gloss/<lang>-ja.tsv.gz: for a word with more than one sense, the sense the Japanese line of a pair picks (lib/gloss.ts
-// pickSense, the line alone) at least MIN times and in more than half of its picks goes first (tire 疲れさせる → タイヤ, 수상하다 受賞する → 怪しい): the
+// pickSense, the line alone) at least MIN times, in SHARE of the word's lines and in more than half of its picks goes first (tire 疲れさせる → タイヤ, 수상하다 受賞する → 怪しい): the
 // first sense is what a line no Japanese subtitle picks for shows. The words written by hand (assets/gloss/en-ja.glosses.tsv) keep their order.
 import {registerHooks} from 'node:module';
 import {readFileSync, writeFileSync} from 'node:fs';
@@ -14,7 +14,8 @@ registerHooks({resolve(spec, ctx, next) {
 const {enLemmas, headOf, parseGloss, pickSense} = await import('../lib/gloss.ts');
 const {readPairs} = await import('./opus.ts');
 
-const MIN = 5;
+// most words have few lines: 5 kept too many on the dictionary's first sense; but 2 of a word's 245 lines are no majority (damned のろわれた)
+const MIN = 2, SHARE = 0.03; // dev ko 53.75 → 55.10, en 50.76 → 51.54
 const here = (p: string) => new URL('../' + p, import.meta.url);
 const [lang, src] = process.argv.slice(2);
 if ((lang !== 'en' && lang !== 'ko') || !src) throw new Error('usage: node tools/gloss-prior.ts en <OpenSubtitles.en-ja> | ko <OpenSubtitles.ja-ko> [--skip <titles>]');
@@ -27,7 +28,7 @@ const hand = lang === 'en' ? new Set(readFileSync(here('assets/gloss/en-ja.gloss
 // cands are whole words (a verb's are stems: 掘り), but for the ones cut like a verb (今すぐ → 今す): a word of the line's (Intl.Segmenter's),
 // and not a piece of the gloss (情報提供者 is no 情報)
 const seg = new Intl.Segmenter('ja', {granularity: 'word'}), WORDY = new Set(['n', 'i']), said = new Map<string, Map<string, number>>();
-const picks = new Map<string, number[]>(), ownBase = new Map<string, [number, number, string]>();
+const lines = new Map<string, number>(), picks = new Map<string, number[]>(), ownBase = new Map<string, [number, number, string]>();
 for (const [s, ja] of pairs) { let jaWords: Set<string> | undefined; for (const w of s.match(/[\p{L}\p{M}'’]+/gu) ?? []) {
   const l = headOf(w, d, lang), b = lang === 'en' && l ? enLemmas(w).find(x => x !== l && d.has(x)) : undefined;
   if (b && (d.get(b)!.level || 9) < (d.get(l!)!.level || 9)) { // trying: its own senses (つらい) or try's?
@@ -41,6 +42,7 @@ for (const [s, ja] of pairs) { let jaWords: Set<string> | undefined; for (const 
     for (const c of [x.gloss, ...x.cands]) if (c === x.gloss ? ja.includes(c) : jaWords.has(c)) n.set(c, (n.get(c) ?? 0) + 1);
   }
   if (!l || d.get(l)!.senses.length < 2) continue;
+  lines.set(l, (lines.get(l) ?? 0) + 1);
   const i = pickSense(d.get(l)!, ja, ja);
   if (i < 0) continue;
   const n = picks.get(l) ?? picks.set(l, []).get(l)!;
@@ -58,7 +60,7 @@ const rows = text.split('\n').map(row => {
   if (w && senses) row = `${w}\t${lv}\t${senses}`;
   if (!n || hand.has(w)) return row;
   const all = n.reduce((a, b) => a + (b ?? 0), 0), top = n.reduce((t, x, i) => (x ?? 0) > (n[t] ?? 0) ? i : t, 0);
-  if (!top || n[top]! < MIN || n[top]! * 2 <= all) return row;
+  if (!top || n[top]! < MIN || n[top]! < SHARE * lines.get(w)! || n[top]! * 2 <= all) return row;
   const ss = senses!.split(';');
   moved++;
   return `${w}\t${lv}\t${[ss[top], ...ss.filter((_, i) => i !== top)].join(';')}`;
