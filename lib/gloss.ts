@@ -26,10 +26,12 @@ export function enLemmas(word: string): string[] {
   const stem = (suf: string, ...adds: string[]) => {
     if (!w.endsWith(suf) || w.length - suf.length < 2) return;
     const b = w.slice(0, -suf.length);
-    for (const a of adds) out.push(b + a);
+    // a one-syllable stem with an undoubled consonant after one vowel is the e-form's (scared scare, hoped hope: scar and hop double it, scarred
+    // hopped); a longer one is not (severed sever, not severe)
+    for (const a of /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(b) ? [...adds].reverse() : adds) out.push(b + a);
     if (CONS.test(b)) out.push(b.slice(0, -1)); // stopped -> stop
   };
-  stem('ies', 'y'); stem('es', ''); if (!/ss$/.test(w)) stem('s', '');
+  stem('ies', 'y'); if (/(s|x|z|ch|sh|o)es$/.test(w)) stem('es', ''); if (!/ss$/.test(w)) stem('s', ''); // boxes box, but hopes is hope's, not hop's
   stem('ied', 'y'); stem('ed', '', 'e');
   stem('ing', '', 'e');
   stem('ier', 'y'); stem('iest', 'y'); stem('er', '', 'e'); stem('est', '', 'e');
