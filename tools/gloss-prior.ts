@@ -27,6 +27,8 @@ const hand = lang === 'en' ? new Set(readFileSync(here('assets/gloss/en-ja.gloss
 // a noun's or interjection's gloss: the word of the sense the lines say most, when MIN times and twice as often as the gloss (놈 奴等 → 奴); its
 // cands are whole words (a verb's are stems: 掘り), but for the ones cut like a verb (今すぐ → 今す): a word of the line's (Intl.Segmenter's),
 // and not a piece of the gloss (情報提供者 is no 情報)
+// a kanji word inside a longer kanji run is no word of the line's (情報 of 情報提供者, 衛生 of 衛生兵)
+const HAN = /^\p{Script=Han}+$/u;
 const seg = new Intl.Segmenter('ja', {granularity: 'word'}), WORDY = new Set(['n', 'i']), said = new Map<string, Map<string, number>>();
 const lines = new Map<string, number>(), picks = new Map<string, number[]>(), ownBase = new Map<string, [number, number, string]>();
 for (const [s, ja] of pairs) { let jaWords: Set<string> | undefined; for (const w of s.match(/[\p{L}\p{M}'’]+/gu) ?? []) {
@@ -38,7 +40,7 @@ for (const [s, ja] of pairs) { let jaWords: Set<string> | undefined; for (const 
   }
   if (l && !hand.has(l)) for (const [i, x] of d.get(l)!.senses.entries()) if (WORDY.has(x.pos)) { // which of a sense's words the lines say
     const n = said.get(`${l}\t${i}`) ?? said.set(`${l}\t${i}`, new Map()).get(`${l}\t${i}`)!;
-    jaWords ??= new Set([...seg.segment(ja)].map(x => x.segment));
+    jaWords ??= new Set([...seg.segment(ja)].filter(x => !(HAN.test(x.segment) && (HAN.test(ja[x.index - 1] ?? '') || HAN.test(ja[x.index + x.segment.length] ?? '')))).map(x => x.segment));
     for (const c of [x.gloss, ...x.cands]) if (c === x.gloss ? ja.includes(c) : jaWords.has(c)) n.set(c, (n.get(c) ?? 0) + 1);
   }
   if (!l || d.get(l)!.senses.length < 2) continue;
