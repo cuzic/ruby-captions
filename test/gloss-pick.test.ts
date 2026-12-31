@@ -122,6 +122,7 @@ test('the first sense: the one subtitles say most (tools/gloss-prior.ts); a Kore
     ['미로의', '미로'], ['대해', '대하다'], ['때까진', '때'], ['고양이고', '고양이'], ['연다니', '열다'], ['여기선', '여기'], ['이리와', '이리'], ['왜냐면', '왜냐면'], ["사람이'", '사람'], ['하진', '하다'], ['하오', '하다'], ['있진', '있다']] as const) // a noun of no level is often common: 미로 + 의, not 미 美 + 로의
     assert.equal(headOf(w, ko, 'ko'), l, w);
   for (const w of ['우리', '왜', '난']) assert.equal(glossOf(w, ko, 1, 'ko'), null, `${w}: an A1 word (난: 나 or 나다, not 欄, left out of the pack)`);
+  assert.equal(headOf('최고책임자', ko, 'ko'), undefined, 'not 최다 最多: a noun in 다 is no verb\'s form');
   assert.equal(headOf('hated', parseGloss('hat\t1\tn:帽子\nhate\t2\tv:憎む\n'), 'en'), 'hat', 'shortcut: English keeps enLemmas\' order');
 });
 

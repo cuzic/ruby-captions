@@ -85,9 +85,10 @@ export const lemmasOf = (lang: string) => LEMMAS[lang] ?? ((w: string) => [w.toL
  * often common (미로의 미로 + 의, not 미 美 + 로의). */
 export function headOf(word: string, d: GlossDict, lang: string): string | undefined {
   if (lang === 'ko') word = word.replace(/['’]/g, ''); // Korean quotes with them: 피해자가' is 피해자 + 가
-  const ls = lemmasOf(lang)(word).filter(l => d.has(l));
-  if (lang !== 'ko') return ls[0];
   const lv = (l: string) => d.get(l)!.level || 9, rare = (l: string) => +(lv(l) === 9 && l.endsWith('다'));
+  // a noun in 다 is no verb's form (최고책임자 is not 최다 最多 + 고책임자, 소도마이트라고 not 소다 曹達)
+  const ls = lemmasOf(lang)(word).filter(l => d.has(l) && !(lang === 'ko' && /[^하]다$/.test(l) && !word.startsWith(l) && d.get(l)!.senses.every(s => s.pos === 'n')));
+  if (lang !== 'ko') return ls[0];
   // a verb is no likelier than the easier noun of its stem (때까진 때 + 까지는, not 때다 to burn)
   const ls2 = ls.filter(l => !(l.endsWith('다') && ls.includes(l.slice(0, -1)) && lv(l.slice(0, -1)) < lv(l)));
   if (word.length === 2 && word[0] === '하' && ls.includes('하다') && (d.get(word)?.level || 9) >= 5) return '하다'; // 하진 하오 하지: 하다, not 夏至 午後
