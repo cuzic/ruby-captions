@@ -45,8 +45,9 @@ function koStems(p: string): string[] {
   const pre = p.slice(0, -1), [c, v, j] = jamo(p.slice(-1)), out = [p];
   const bare = [4, 8, 16, 17, 20].includes(j) ? pre + syl(c, v, 0) : null;
   for (const f of bare ? [p, bare] : [p]) {
-    const [fc, fv] = jamo(f.slice(-1)), fpre = f.slice(0, -1), [pc, pv, pj] = fpre ? jamo(fpre.slice(-1)) : [-1, -1, -1], ppre = fpre.slice(0, -1);
+    const [fc, fv, fj] = jamo(f.slice(-1)), fpre = f.slice(0, -1), [pc, pv, pj] = fpre ? jamo(fpre.slice(-1)) : [-1, -1, -1], ppre = fpre.slice(0, -1);
     if (f !== p) out.push(f);
+    if (fj) continue; // 꽉 is no 꼬 + 았: a contraction ends the syllable
     if (fc === 18 && fv === 1) out.push(fpre + '하'); // 해 → 하
     if (UNCONTRACT[fv] !== undefined) out.push(fpre + syl(fc, UNCONTRACT[fv]!, 0));
     if (fc === 5 && (fv === 0 || fv === 4) && pj === 8) out.push(ppre + syl(pc, pv, 0) + '르'); // 몰라 → 모르
@@ -77,12 +78,14 @@ export function koLemmas(word: string): string[] {
 const LEMMAS: Record<string, (word: string) => string[]> = {en: enLemmas, ko: koLemmas};
 export const lemmasOf = (lang: string) => LEMMAS[lang] ?? ((w: string) => [w.toLowerCase()]);
 /** The headword of a word in the pack: the first of its dictionary forms there. In Korean the word itself unless it is a rare one (사기 fraud,
- * not 사다 + 기; but 난 is 나 + 는, not 난 欄), else the easiest (by level, a rare one last): a common word is more likely than the rare one its
- * form can also be (내가 내 + 가, not 내가다 to take out; 우린 우리 + 는, not 우리다 to steep). */
+ * not 사다 + 기; but 난 is 나 + 는, not 난 欄), else the longest (koLemmas' order) but a rare verb last: a common word is more likely than the
+ * rare verb its form can also be (내가 내 + 가, not 내가다 to take out; 우린 우리 + 는, not 우리다 to steep), but a noun krdict gives no level is
+ * often common (미로의 미로 + 의, not 미 美 + 로의). */
 export function headOf(word: string, d: GlossDict, lang: string): string | undefined {
-  const ls = lemmasOf(lang)(word).filter(l => d.has(l)), lv = (l: string) => d.get(l)!.level || 9;
+  const ls = lemmasOf(lang)(word).filter(l => d.has(l));
   if (lang !== 'ko') return ls[0];
-  return d.get(word)?.level ? word : ls.sort((a, b) => lv(a) - lv(b))[0]; // a stable sort: koLemmas' order for the same level
+  const rare = (l: string) => +(!d.get(l)!.level && l.endsWith('다'));
+  return d.get(word)?.level ? word : ls.sort((a, b) => rare(a) - rare(b))[0]; // a stable sort: koLemmas' order otherwise
 }
 
 const I_ROW: Record<string, string> = {う: 'い', く: 'き', ぐ: 'ぎ', す: 'し', つ: 'ち', ぬ: 'に', ぶ: 'び', む: 'み', る: 'り'};

@@ -107,7 +107,8 @@ test('the first sense: the one subtitles say most (tools/gloss-prior.ts); a Kore
   assert.ok(en.get('damned')!.senses[0]!.gloss === 'いまわしい', 'a slang sense (《俗》) counts as spoken: comes first');
   for (const [w, g] of [['수상하다', '怪しい'], ['사과', '謝罪']] as const) assert.equal(ko.get(w)!.senses[0]!.gloss, g, w);
   // 우리 we (A1), not 우리다 to steep; 내가 내 + 가, not 내가다; 우린 우리 + 는; 사기 itself (B1), not 사다 + 기
-  for (const [w, l] of [['우리', '우리'], ['왜', '왜'], ['내가', '내'], ['우린', '우리'], ['사기', '사기'], ['수상한', '수상하다']] as const)
+  for (const [w, l] of [['우리', '우리'], ['왜', '왜'], ['내가', '내'], ['우린', '우리'], ['사기', '사기'], ['수상한', '수상하다'],
+    ['미로의', '미로'], ['대해', '대하다']] as const) // a noun of no level is often common: 미로 + 의, not 미 美 + 로의
     assert.equal(headOf(w, ko, 'ko'), l, w);
   for (const w of ['우리', '왜', '난']) assert.equal(glossOf(w, ko, 1, 'ko'), null, `${w}: an A1 word (난: 나 or 나다, not 欄, left out of the pack)`);
   assert.equal(headOf('hated', parseGloss('hat\t1\tn:帽子\nhate\t2\tv:憎む\n'), 'en'), 'hat', 'shortcut: English keeps enLemmas\' order');

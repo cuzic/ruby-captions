@@ -88,6 +88,7 @@ test('Korean lemmas: the noun before its particles, the verb or adjective of a f
     ['봐', '보다'], ['써요', '쓰다'], ['몰라', '모르다'], ['도와줘', '돕다'], ['추운', '춥다'], ['들었어', '듣다'], ['아는', '알다'], ['가셨어요', '가다']] as const)
     assert.ok(koLemmas(w).includes(l), `${w} -> ${l}: ${koLemmas(w)}`);
   assert.ok(!koLemmas('주역이').includes('주다'), 'what follows 주 is no ending');
+  assert.ok(!koLemmas('꽉').includes('꼬다'), 'a contraction (꼬 + 았 → 꽈) ends the syllable');
   assert.ok(koLemmas('사람들이').indexOf('사람들') < koLemmas('사람들이').indexOf('사람'), 'the longest first');
 });
 
