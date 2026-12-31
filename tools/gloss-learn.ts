@@ -86,6 +86,9 @@ const rows = text.split('\n').map(row => {
   const words = (x: string[]) => [x[0]!.slice(2).replace(/\(.*?\)/g, ''), ...x.slice(1)];
   for (const [j, , pe] of got.sort((a, b) => b[1] - a[1]).slice(0, KEEP)) {
     if (ss.some(x => words(x).some(c => j.includes(c)))) continue; // the senses find its lines already (意味 is still learnt beside を意味)
+    // a kanji word inside a kanji word of the senses is a piece the segmenter cut from it (売春 of 売春婦, 情報 of 情報員), not a word of its own;
+    // Korean only: in English the dictionaries' long glosses hold the word the lines say (paperwork 書類仕事 → 書類; dev en 52.33 → 52.00)
+    if (lang === 'ko' && /^\p{Script=Han}+$/u.test(j) && ss.some(x => words(x).some(c => /^\p{Script=Han}+$/u.test(c) && c.includes(j)))) continue;
     const hj = han(j), inside = ss.filter(x => words(x).some(c => c.includes(j))); // 意味 goes to 意味を持つ, not also to 意図 for the 意
     const to = inside.length ? inside : ss.filter(x => words(x).some(c => [...han(c)].some(ch => hj.has(ch)) || hira(c) === hira(j)));
     if (to.length > 1) continue;

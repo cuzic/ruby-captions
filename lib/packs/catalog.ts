@@ -58,13 +58,13 @@ export const PACKS: Record<string, PackDef> = {
   },
   "gloss-ko-ja": {
     "id": "gloss-ko-ja",
-    "rev": "954862e4e90a",
+    "rev": "af3f49521685",
     "dir": "assets/gloss/",
     "files": [
       {
         "name": "ko-ja.tsv.gz",
-        "bytes": 604848,
-        "sha256": "275c3df45b9662e62bc838ff0cbfb558d71e628f72c11e6f73f2873c87838262"
+        "bytes": 603921,
+        "sha256": "cccbcd4be4cac7437344c0687728a3f76a368ad6484cc6839800c822a665cc11"
       }
     ],
     "license": "licenses/gloss.txt"
