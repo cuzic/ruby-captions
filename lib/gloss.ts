@@ -54,11 +54,11 @@ function koStems(p: string): string[] {
     if (fc === 11 && (fv === 9 || fv === 14 || fv === 13) && pc >= 0 && pj === 0) out.push(ppre + syl(pc, pv, 17)); // 도와 추워 추우 → 돕 춥
   }
   if (j === 8) out.push(pre + syl(c, v, 7)); // 들 → 듣
-  if (!j) out.push(pre + syl(c, v, 8)); // 아(는) → 알
+  if (!j || j === 4) out.push(pre + syl(c, v, 8)); // 아(는) 연 → 알 열; shortcut: not 압(니다) → 알, 겁(주려고) would be 걸다
   return out;
 }
 // how what follows a verb stem starts: endings (먹고 먹는 먹어), 시 for respect, and the verbs that help (먹어 봐, 가 버렸다)
-const VERB_NEXT = '었았였다고지는니냐네나게기자거던도든면며라러려소구군길래대겠잖더습시셨셔세십어아여요서야음은을으께까죠주줘줬준줄줍봐보봤본볼버있놓놔놨두둬뒀져졌';
+const VERB_NEXT = '긴었았였다고지는니냐네나게기자거던도든면며라러려소구군길래대겠잖더습시셨셔세십어아여요서야음은을으께까죠주줘줬준줄줍봐보봤본볼버있놓놔놨두둬뒀져졌';
 /** The dictionary forms a Korean eojeol may be, longest start first, a verb before a noun: the noun before its particles (사람들이 → 사람), the verb or adjective
  * whose form it is (했어요 → 하다). Many are not words: the dictionary keeps those that are. */
 export function koLemmas(word: string): string[] {
@@ -84,8 +84,10 @@ export const lemmasOf = (lang: string) => LEMMAS[lang] ?? ((w: string) => [w.toL
 export function headOf(word: string, d: GlossDict, lang: string): string | undefined {
   const ls = lemmasOf(lang)(word).filter(l => d.has(l));
   if (lang !== 'ko') return ls[0];
-  const rare = (l: string) => +(!d.get(l)!.level && l.endsWith('다'));
-  return d.get(word)?.level ? word : ls.sort((a, b) => rare(a) - rare(b))[0]; // a stable sort: koLemmas' order otherwise
+  const lv = (l: string) => d.get(l)!.level || 9, rare = (l: string) => +(lv(l) === 9 && l.endsWith('다'));
+  // a verb is no likelier than the easier noun of its stem (때까진 때 + 까지는, not 때다 to burn)
+  const ls2 = ls.filter(l => !(l.endsWith('다') && ls.includes(l.slice(0, -1)) && lv(l.slice(0, -1)) < lv(l)));
+  return d.get(word)?.level ? word : ls2.sort((a, b) => rare(a) - rare(b))[0]; // a stable sort: koLemmas' order otherwise
 }
 
 const I_ROW: Record<string, string> = {う: 'い', く: 'き', ぐ: 'ぎ', す: 'し', つ: 'ち', ぬ: 'に', ぶ: 'び', む: 'み', る: 'り'};

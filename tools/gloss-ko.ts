@@ -58,6 +58,7 @@ for (const f of readdirSync(`${dir}/krdict/xml/`).filter(f => f.endsWith('.xml')
   if (!pos || feat(head, 'lexicalUnit') !== '단어' || !/^[가-힣]+$/.test(w) || MISREAD.has(w)) continue;
   const forms = [...head.matchAll(/val="활용" \/>\s*<feat att="writtenForm" val="([^"]*)"/g)].map(m => un(m[1]!));
   const senses = e.split('<Sense ').slice(1).flatMap(s => {
+    if (/한글 자모 .*의 이름/.test(feat(s, 'definition'))) return []; // 얘 as the letter ㅒ's name イェ: subtitles say it for 이 아이
     const q = s.split('<Equivalent>').find(x => x.includes('val="일본어"')), ja = q ? feat(q, 'lemma') : '', g = shortJa(ja);
     return g ? [{pos, g, words: allJa(ja)}] : [];
   });
@@ -65,6 +66,8 @@ for (const f of readdirSync(`${dir}/krdict/xml/`).filter(f => f.endsWith('.xml')
   const seen = Math.max(freq.get(w) ?? 0, ...forms.map(f => freq.get(f) ?? 0), pos === 'v' || pos === 'a' ? freq.get(w.slice(0, -1)) ?? 0 : 0);
   entries.push({w, band: BAND[feat(head, 'vocabularyLevel')] ?? 0, hom: +feat(head, 'homonym_number') || 0, seen, senses});
 }
+// the contracted pronouns subtitles say all the time, which krdict has no entry for (얘 is only the letter ㅒ there)
+for (const [w, g] of [['얘', 'この子'], ['걔', 'あの子'], ['쟤', 'あの子']]) entries.push({w: w!, band: 1, hom: 0, seen: freq.get(w!) ?? 0, senses: [{pos: 'n', g: g!, words: [g!]}]});
 
 // each band's more frequent half takes the lower level
 const level = new Map<E, number>();
