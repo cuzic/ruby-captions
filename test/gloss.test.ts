@@ -1,4 +1,4 @@
-// Meanings under hard words (English, Korean): the lemmas a word may be, the level filter, the packs' rows, and on screen with and without kana
+// Meanings under hard words (English, Korean, Chinese): the lemmas a word may be, the level filter, the packs' rows, and on screen with and without kana
 // (and Korean hanja).
 import {test, vi} from 'vitest';
 import assert from 'node:assert/strict';
@@ -12,7 +12,8 @@ import {enLemmas, glossOf, koLemmas, parseGloss} from '../lib/gloss';
 const enGloss = (w: string, d: ReturnType<typeof parseGloss>, upTo: number) => glossOf(w, d, upTo, enLemmas);
 import {PACKS} from '../lib/packs/catalog';
 import {fileKey, toB64} from '../lib/packs/store';
-import {cueLines, kanaLines, koLines} from '../lib/render';
+import {cueLines, kanaLines, koLines, zhLines} from '../lib/render';
+import {parseZhData} from '../lib/zh';
 import {DEFAULTS, type Settings} from '../lib/settings';
 import {parseVtt} from '../lib/vtt';
 
@@ -126,4 +127,29 @@ test('Korean on screen: under the word with its kana, under its hanja, and with 
   assert.equal(withHanja[1]!.querySelector('.sw')!.textContent, '詐欺サギ詐欺', 'the hanja word gets its meaning too');
   assert.equal(cueLines(ko, st({kana: 'off'}), null)[1]!.textContent, '- 사기詐欺 당했어遣られる?');
   Kana.ensureGloss(() => {}, 'ko', []);
+});
+
+const ZP = PACKS['gloss-zh-ja']!, zhText = gunzipSync(readFileSync(ZP.dir + ZP.files[0]!.name)).toString();
+test('the Chinese pack: CC-CEDICT words in both scripts, levels by frequency, Japanese by the dictionaries\' English', () => {
+  const d = parseGloss(zhText);
+  assert.ok(d.size > 15_000, `${d.size} rows`);
+  for (const [w, e] of d) assert.ok(/^\p{Script=Han}+$/u.test(w) && e.level >= 0 && e.level <= 4 && e.senses.length && e.senses.every(s => /^[vx]$/.test(s.pos) && s.gloss), w);
+  assert.equal(d.get('医院')?.senses[0]?.gloss, '病院', 'by English: hospital');
+  assert.equal(d.get('汽车')?.senses[0]?.gloss, '自動車', 'not the Japanese 汽車 (a steam train)');
+  assert.deepEqual(d.get('汽車'), d.get('汽车'), 'the traditional form too');
+  assert.equal(d.get('学生')?.senses[0]?.gloss, '学生', 'the same word');
+  assert.equal(d.get('去')?.senses[0]?.gloss, '行く', 'not the humble 参る');
+});
+
+test('Chinese on screen: under the word, its pinyin over it', async () => {
+  const zh = parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n我们坐汽车去吧\n')[0]!;
+  stored = {packs: {[ZP.id]: {status: 'ready', rev: ZP.rev}}, [fileKey(ZP.id, ZP.files[0]!.name)]: toB64(readFileSync(ZP.dir + ZP.files[0]!.name))};
+  await Kana.ensureGloss(() => {}, 'zh', [zh]);
+  const data = parseZhData(readFileSync('assets/cedict/zh.txt', 'utf8'));
+  const st = (over: Partial<Settings>) => s({second: {lang: 'zh', cc: false}, glossLevel: {zh: 'a2'}, ...over}); // a viewer who knows A1
+  const cols = (divs: HTMLDivElement[]) => divs.flatMap(d => [...d.querySelectorAll('.sw')].map(r => [r.firstChild!.firstChild!.textContent, r.lastChild!.textContent]));
+  assert.deepEqual(cols(zhLines(zh, st({}), data)), [['汽车', '自動車']]); // 汽车 is A2 by its frequency, the rest A1
+  assert.ok(zhLines(zh, st({}), data)[0]!.querySelector('.sw > ruby > rt')!.textContent, 'the pinyin stays over the word');
+  assert.deepEqual(cols(zhLines(zh, st({glossLevel: {zh: 'b2'}}), data)), []);
+  Kana.ensureGloss(() => {}, 'zh', []);
 });

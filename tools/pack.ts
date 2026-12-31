@@ -16,6 +16,8 @@ const SOURCES = [
   {id: 'gloss-en-ja', dir: 'assets/gloss/', files: ['en-ja.tsv.gz'], license: 'licenses/gloss.txt'},
   // the meanings under hard Korean words (tools/gloss-ko.ts)
   {id: 'gloss-ko-ja', dir: 'assets/gloss/', files: ['ko-ja.tsv.gz'], license: 'licenses/gloss.txt'},
+  // the meanings under hard Chinese words (tools/gloss-zh.ts)
+  {id: 'gloss-zh-ja', dir: 'assets/gloss/', files: ['zh-ja.tsv.gz'], license: 'licenses/gloss.txt'},
 ];
 const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
 

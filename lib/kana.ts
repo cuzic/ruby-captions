@@ -109,7 +109,8 @@ export function ensureGloss(onLoad: () => void, lang: string, cues: Cue[]): Prom
   if (!cues.length) return Promise.resolve();
   return (async () => {
     const lemmasOfWord = lemmasOf(lang), lemmas = new Set(textsOf(cues).flatMap(t => (t.match(/[\p{L}\p{M}'’]+/gu) ?? []).flatMap(lemmasOfWord)));
-    const d = parseGloss(await gunzipText(await read(`gloss-${lang}-ja`, `${lang}-ja.tsv.gz`)), w => lemmas.has(w));
+    // Chinese has no spaces between its words (render.ts cuts them with CC-CEDICT): the whole pack, about 20,000 rows
+    const d = parseGloss(await gunzipText(await read(`gloss-${lang}-ja`, `${lang}-ja.tsv.gz`)), w => lang === 'zh' || lemmas.has(w));
     if (n !== glossGen) return;
     gloss = {lang, d};
     onLoad();

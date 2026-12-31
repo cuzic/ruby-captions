@@ -1,5 +1,5 @@
-en-ja.tsv.gz, ko-ja.tsv.gz: the English and Korean words Ruby Captions gives a short Japanese meaning under (lib/gloss.ts; built by
-tools/gloss-en.ts and tools/gloss-ko.ts). Each part is under the license of what it is made from; the rest of Ruby Captions stays under its own
+en-ja.tsv.gz, ko-ja.tsv.gz, zh-ja.tsv.gz: the English, Korean and Chinese words Ruby Captions gives a short Japanese meaning under (lib/gloss.ts; built by
+tools/gloss-en.ts, tools/gloss-ko.ts and tools/gloss-zh.ts). Each part is under the license of what it is made from; the rest of Ruby Captions stays under its own
 license (MIT).
 
 en-ja.tsv.gz (the English meanings):
@@ -39,3 +39,17 @@ ko-ja.tsv.gz (the Korean meanings):
 
 6. Which kanji are jōyō is from Unihan (Unicode 18.0.0, Unihan_OtherMappings.txt: kJoyoKanji), © 2026 Unicode, Inc., under the Unicode
    License v3 (https://www.unicode.org/license.txt). No Unihan data is kept.
+
+zh-ja.tsv.gz (the Chinese meanings):
+
+7. The headwords and their English are from CC-CEDICT (https://www.mdbg.net/chinese/dictionary?page=cedict), licensed under Creative
+   Commons Attribution-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-sa/4.0/). Changes: names left out; the
+   English is used only to choose the Japanese and is not kept.
+
+8. The Japanese words are from JMdict (https://www.edrdg.org/jmdict/j_jmdict.html) of the Electronic Dictionary Research and Development
+   Group, used in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html), CC BY-SA 4.0, as JSON from
+   jmdict-simplified 3.6.2 (https://github.com/scriptin/jmdict-simplified). Changes: a Chinese word gets the JMdict words whose English
+   matches its CC-CEDICT English (tools/gloss-zh.ts); only the words are kept. zh-ja.tsv.gz is shared under CC BY-SA 4.0.
+
+9. Which words are kept, and their levels, are from the frequency ranks of FrequencyWords (as in 5, content/2018/zh_cn/zh_cn_50k.txt).
+   No counts are kept. The old → new kanji table that finds the Japanese form of a traditional character is Ruby Captions' own.

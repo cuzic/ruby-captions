@@ -31,7 +31,8 @@ export function cueLines(c: Cue, s: Settings, k: KanaCtx): HTMLDivElement[] {
   if (l) return l;
   // kana off: a Korean line still shows its hanja (they are for the meaning, the kana for the sound)
   if (!k && s.koHanja && Kana.hanja?.at.has(c)) return koLines(c, s, Kana.hanja, false);
-  // kana off: an English or Korean line still shows its meanings
+  // kana off: an English or Korean line still shows its meanings. shortcut: a Chinese one does not (its words are cut with zh.bin, loaded
+  // only for the pinyin); load it for the meanings too if wanted
   if (!k && s.gloss && Kana.gloss?.lang === 'en') return wordLines(c, EN_TOK, tok => /^[A-Za-z]/.test(tok), null, undefined, (el, tok) => glossed(el, tok, s));
   if (!k && s.gloss && Kana.gloss?.lang === 'ko') return koLines(c, s, null, false);
   return c.lines.map(line => {
@@ -222,7 +223,7 @@ export function zhLines(cue: Cue, s: Settings, data: ZhData): HTMLDivElement[] {
           return [span(`${tone} ${x.cls}`.trim(), x.kana)];
         }));
         ruby.append(w, rt);
-        div.append(ruby);
+        div.append(glossed(ruby, w, s));
       });
     }
     return div;
