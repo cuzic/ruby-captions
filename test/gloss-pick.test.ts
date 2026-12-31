@@ -85,6 +85,10 @@ test('the first sense: the one subtitles say most (tools/gloss-prior.ts); a Kore
   const en = rows('gloss-en-ja'), ko = rows('gloss-ko-ja');
   for (const [w, g] of [['tire', 'タイヤ'], ['cuff', '手錠'], ['aim', '目的']] as const) assert.equal(en.get(w)!.senses[0]!.gloss, g, w);
   assert.equal(en.get('guy')!.senses[0]!.gloss, '男', 'a word written by hand keeps its order');
+  // tools/gloss-learn.ts: the words parallel subtitles say, as a sense of their own (chip チップ, then first by gloss-prior.ts) or a sense's cand
+  assert.equal(en.get('chip')!.senses[0]!.gloss, 'チップ');
+  assert.ok(en.get('tire')!.senses.some(x => x.gloss === 'パンク'));
+  assert.ok(en.get('accomplice')!.senses.some(x => x.cands.includes('共犯') || x.gloss.includes('共犯')));
   for (const [w, g] of [['수상하다', '怪しい'], ['사과', '謝罪']] as const) assert.equal(ko.get(w)!.senses[0]!.gloss, g, w);
   // 우리 we (A1), not 우리다 to steep; 내가 내 + 가, not 내가다; 우린 우리 + 는; 사기 itself (B1), not 사다 + 기
   for (const [w, l] of [['우리', '우리'], ['왜', '왜'], ['내가', '내'], ['우린', '우리'], ['사기', '사기'], ['수상한', '수상하다']] as const)

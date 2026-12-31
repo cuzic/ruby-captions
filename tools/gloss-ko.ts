@@ -3,7 +3,7 @@
 //   <data>  ~/src/ko-hanja-spike/data as its fetch.sh gets it: krdict/xml/*.xml (한국어기초사전, 2019-08-02 dump of
 //           https://github.com/spellcheck-ko/korean-dict-nikl-krdict) and freq/ko_full.txt (FrequencyWords)
 //   <unihan>  Unihan_OtherMappings.txt (Unicode 18.0.0), for kJoyoKanji
-// Then tools/gloss-prior.ts puts first the sense subtitles say most.
+// Then tools/gloss-learn.ts adds the words subtitles say, and tools/gloss-prior.ts puts first the sense they say most.
 // Writes assets/gloss/ko-ja.tsv.gz: `lemma TAB level TAB pos:gloss|cand|...;...` (lib/gloss.ts senseRow), one row per headword (its homonyms'
 // senses together, the easier entry first), each sense's Japanese equivalent cut to its first word: of 「よみ【表記】」 the written form, or the
 // reading when the form has a kanji outside the jōyō list (林檎 → りんご). cand: every word of the equivalent (each written form, the reading

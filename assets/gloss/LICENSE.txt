@@ -15,7 +15,8 @@ en-ja.tsv.gz (the English meanings):
 
 1b. Which sense comes first is from counts over OPUS OpenSubtitles en-ja line pairs (http://www.opensubtitles.org, via
    https://opus.nlpl.eu/OpenSubtitles.php; P. Lison and J. Tiedemann, OpenSubtitles2016, LREC 2016): the sense the Japanese line says
-   most (tools/gloss-prior.ts). No text or counts are kept, only the order.
+   most (tools/gloss-prior.ts), and the Japanese words added to a sense or as a sense of their own (チップ for chip): those the Japanese lines
+   of the pairs say with the word (tools/gloss-learn.ts). No line and no counts are kept, only the order and those words.
 
 2. The word levels are from: The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from
    https://github.com/openlanguageprofiles/olp-en-cefrj (the list of http://www.cefr-j.org/download.html) on 31/12/26.
@@ -40,7 +41,8 @@ ko-ja.tsv.gz (the Korean meanings):
 5. Each krdict level (초급, 중급, 고급) is split into its more and less frequent halves by counts from FrequencyWords
    (https://github.com/hermitdave/FrequencyWords, content/2018/ko/ko_full.txt, OpenSubtitles 2018, by Hermit Dave; its README puts the
    content under CC BY-SA 4.0, its LICENSE file is MIT). No counts are kept.
-   Which sense comes first is from counts over OPUS OpenSubtitles ja-ko line pairs (as 1b above); no text or counts are kept.
+   Which sense comes first, and the Japanese words learnt for a sense, are from OPUS OpenSubtitles ja-ko line pairs (as 1b above); no line
+   and no counts are kept.
 
 6. Which kanji are jōyō is from Unihan (Unicode 18.0.0, Unihan_OtherMappings.txt: kJoyoKanji), © 2026 Unicode, Inc., under the Unicode
    License v3 (https://www.unicode.org/license.txt). No Unihan data is kept.

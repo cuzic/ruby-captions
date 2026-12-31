@@ -1,9 +1,9 @@
-// The first sense of a meaning pack's words, by subtitles: run after tools/gloss-en.ts or tools/gloss-ko.ts, with node:
+// The first sense of a meaning pack's words, by subtitles: run after tools/gloss-en.ts or tools/gloss-ko.ts and tools/gloss-learn.ts, with node:
 //   node tools/gloss-prior.ts en <en-ja.json>      OPUS OpenSubtitles en-ja line pairs as JSON lines {"text": English, "output": Japanese}
 //                                                   (~/src/meaning-ruby-spike/data/opus-hf/en-ja.head.json)
 //   node tools/gloss-prior.ts ko <OpenSubtitles.ja-ko>   the OPUS ja-ko files without their .ko / .ja ending (~/src/ko-hanja-spike/data/opus/)
 // It rewrites assets/gloss/<lang>-ja.tsv.gz: for a word with more than one sense, the sense the Japanese line of a pair picks (lib/gloss.ts
-// pickSense, the line alone) at least MIN times and in more than half of its picks goes first (perspective 遠近法 → 観点, 전력 全力 → 電力): the
+// pickSense, the line alone) at least MIN times and in more than half of its picks goes first (tire 疲れさせる → タイヤ, 수상하다 受賞する → 怪しい): the
 // first sense is what a line no Japanese subtitle picks for shows. The words written by hand (assets/gloss/en-ja.glosses.tsv) keep their order.
 import {registerHooks} from 'node:module';
 import {readFileSync, writeFileSync} from 'node:fs';
