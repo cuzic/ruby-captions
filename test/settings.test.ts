@@ -109,3 +109,17 @@ test('ptNasal: false is kept', () => assert.equal(clean({ptNasal: false}).ptNasa
 test('hiAsp: false is kept', () => assert.equal(clean({hiAsp: false}).hiAsp, false));
 
 test('arThroat: false is kept', () => assert.equal(clean({arThroat: false}).arThroat, false));
+
+test('meanings: a level per subtitle language, the pack of that language', async () => {
+  const {glossLang, glossPack, levelOf, packsOn} = await import('../lib/settings');
+  const s = clean({gloss: true, glossLevel: {en: 'b1', ko: 'zz', 'x-y': 'a2', zh: 'c1'}, second: {lang: 'en-GB'}});
+  assert.deepEqual(s.glossLevel, {en: 'b1', zh: 'c1'}); // an unknown level or language code is dropped
+  assert.equal(levelOf(s, 'en'), 'b1');
+  assert.equal(levelOf(s, 'ko'), 'b2'); // the default
+  assert.equal(glossLang({lang: 'zh-Hant', cc: false}), 'zh');
+  assert.equal(glossLang(null), 'en');
+  assert.equal(glossPack({lang: 'en', cc: true}), 'gloss-en-ja');
+  assert.equal(glossPack({lang: 'xx', cc: false}), null); // no pack for that language yet
+  assert.deepEqual(packsOn(s), ['gloss-en-ja']);
+  assert.deepEqual(packsOn({...s, second: {lang: 'xx', cc: false}, koHanja: true}), ['ko-hanja']);
+});

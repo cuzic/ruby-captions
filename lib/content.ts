@@ -17,7 +17,7 @@ let settings = Settings.DEFAULTS;
 let movieId: string | null = null, video: HTMLVideoElement | null = null, rateVideo: HTMLVideoElement | null = null; // rateVideo: element the default rate was set on
 let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: Netflix's Japanese subtitle (settings.below 'pair', settings.koHanja)
 let ui: Ui | null = null, visible = true;
-let hanjaPack = false; // the language pack ko-hanja can be read (lib/packs/)
+let hanjaPack = false, packs: PackStates | undefined; // the language pack ko-hanja can be read; the state of all (lib/packs/)
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
 const demo = location.hash.includes('rc-demo'); // read at load: Netflix rewrites the URL later
 // the second subtitle's language with kana on (see langs.ts); the demo uses English
@@ -32,6 +32,8 @@ function invalidate() { shown = null; trKey = null; }
 export function install() {
   Settings.load().then(apply, e => console.debug('ruby-captions: settings', e));
   const onPacks = (p: unknown) => {
+    packs = p as PackStates | undefined;
+    ensureGloss(); // the meanings may be readable now, or gone
     if (hanjaPack === (hanjaPack = isReady('ko-hanja', p as PackStates | undefined))) return; // progress only (the panel shows it itself)
     loadJa(); ensureHanja(); invalidate(); // its Japanese subtitle is wanted now, or its hanja are gone
   };
@@ -146,7 +148,13 @@ function setRate(r: number) { if (video) video.playbackRate = Math.min(3, Math.m
 function syncSpeed() { if (ui) syncPanel(ui, settings, video ? video.playbackRate : 1, visible); }
 function spdOn() { if (ui) showSpd(ui.spd, ui.panel, settings, syncSpeed); }
 
-function ensureDict() { kanaCtx()?.ensure?.(invalidate, textsOf(cues)); ensureHanja(); }
+function ensureDict() { kanaCtx()?.ensure?.(invalidate, textsOf(cues)); ensureHanja(); ensureGloss(); }
+// a second subtitle with settings.gloss and its language's pack: the meanings of its hard words, with kana off too. The pack deleted: none.
+function ensureGloss() {
+  const id = Settings.glossPack(settings.second), on = settings.gloss && !!id && isReady(id, packs);
+  if (!on && Kana.gloss) invalidate();
+  Kana.ensureGloss(invalidate, Settings.glossLang(settings.second), on ? cues : []);
+}
 // a Korean second subtitle with settings.koHanja and the pack: its hanja, once the Japanese subtitle is in too (none for a title without one);
 // with kana off too (render.ts shows them without the kana). The pack deleted: the Hangul again.
 function ensureHanja() { Kana.ensureKoHanja(invalidate, settings.koHanja && hanjaPack && langFor(settings.second?.lang)?.code === 'ko' ? cues : [], jaCues); }

@@ -4,7 +4,9 @@ import {pua} from './pua';
 import {touching} from './touching';
 import {arWanted, enWanted, koWanted, lettersWanted, textsOf, thWanted} from './wanted';
 import type {Cue} from './vtt';
-import {loadKoHanjaTexts, parseKoHanja, type KoHanjaData} from './ko-hanja/data';
+import {gunzipText, loadKoHanjaTexts, parseKoHanja, type KoHanjaData} from './ko-hanja/data';
+import {lemmasOf, parseGloss, type GlossDict} from './gloss';
+import {read} from './packs/store';
 import {convertCues, type HanjaCue} from './ko-hanja/convert';
 import {OVERRIDES, type Dict} from 'en-kana';
 import {SEG, decodeDictSliced} from './en-dict';
@@ -95,6 +97,23 @@ export function ensureKoHanja(onLoad: () => void, ko: Cue[], ja: Cue[]): Promise
     hanja = {d, at: new WeakMap(ko.map((c, i) => [c, out[i]!]))};
     onLoad();
   })().catch(e => { if (n === hanjaGen) hanjaFor = [[], []]; console.debug('ruby-captions: hanja', e); }); // no pack: the Hangul stays
+}
+// Meanings (settings.gloss): the pack gloss-<lang>-ja of the subtitle's language, only the lemmas its words can be, kept for render.ts
+export let gloss: {lang: string; d: GlossDict} | null = null;
+let glossFor: Cue[] = [], glossGen = 0;
+/** cues: the subtitle in `lang` (empty: no meanings, the data is dropped). Again with the same cues after a failure (the pack not installed yet) tries again. */
+export function ensureGloss(onLoad: () => void, lang: string, cues: Cue[]): Promise<void> {
+  if (glossFor === cues) return Promise.resolve();
+  glossFor = cues; gloss = null;
+  const n = ++glossGen;
+  if (!cues.length) return Promise.resolve();
+  return (async () => {
+    const lemmasOfWord = lemmasOf(lang), lemmas = new Set(textsOf(cues).flatMap(t => (t.match(/[\p{L}\p{M}'’]+/gu) ?? []).flatMap(lemmasOfWord)));
+    const d = parseGloss(await gunzipText(await read(`gloss-${lang}-ja`, `${lang}-ja.tsv.gz`)), w => lemmas.has(w));
+    if (n !== glossGen) return;
+    gloss = {lang, d};
+    onLoad();
+  })().catch(e => { if (n === glossGen) glossFor = []; console.debug('ruby-captions: gloss', e); }); // no pack: no meanings
 }
 export const ensureIt = ensureKo; // Italian by rules, no data either
 export const ensureHi = ensureKo; // Hindi by rules, no data either

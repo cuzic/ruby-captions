@@ -23,6 +23,10 @@ Let's get out of here.
 4
 00:00:07.500 --> 00:00:09.000
 The hanger is here.
+
+5
+00:00:12.000 --> 00:00:14.000
+What a tragedy.
 `;
 const DE = `WEBVTT
 
@@ -464,6 +468,26 @@ test('Korean hanja: shown once the pack is there, in the form chosen, not when o
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'ko', cc: false}, koHanja: false}}));
   await expect.poll(hj).toEqual([]);
   expect((await inShadow(page, '.sub'))!.text).toContain('학교에서');
+});
+
+// settings.gloss with an English second subtitle: the meaning of a hard word under it, its kana still over it; with kana off too.
+test('English meanings: under a hard word once the pack is there, with kana or without', async ({context, page, sw}) => {
+  await routeCdn(context);
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
+  const G = PACKS['gloss-en-ja']!;
+  expect(await popup.evaluate(id => chrome.runtime.sendMessage({type: 'ruby-captions:pack', op: 'install', id}), G.id)).toEqual({status: 'ready', rev: G.rev});
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, gloss: true, glossLevel: {en: 'b1'}}}));
+  await page.goto('https://www.netflix.com/watch/80000001');
+  await at(page, 12.5);
+  await expect.poll(() => inShadow(page, '.sub .sw > .gl').then(e => e?.text), {timeout: 20_000}).toBe('悲劇');
+  expect((await inShadow(page, '.sub .sw > ruby > rt'))!.text).toMatch(/[ァ-ヶ]/);
+  await page.locator('[data-ruby-captions]').screenshot({path: test.info().outputPath('gloss-kana.png')});
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, gloss: true, glossLevel: {en: 'b1'}, kana: 'off'}}));
+  await expect.poll(() => inShadow(page, '.sub').then(e => e?.text)).toBe('What a tragedy悲劇.');
+  await page.locator('[data-ruby-captions]').screenshot({path: test.info().outputPath('gloss-plain.png')});
+  await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, gloss: false}}));
+  await expect.poll(() => inShadow(page, '.sub .sw').then(e => e?.text ?? null)).toBe(null);
 });
 
 // The pack's line in the popup: the checkbox downloads the pack; a failure offers a retry; the pack can be deleted (turning the feature off keeps it).

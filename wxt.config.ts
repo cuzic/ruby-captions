@@ -51,6 +51,7 @@ export default defineConfig({
       add('assets/ko/LICENSE.txt', 'licenses/ko.txt'); // the Korean hanja pack's attribution, there before the download
       add('assets/ja/pronpack_ja.wasm', 'ja.wasm'); // the Japanese engine (tools/ja-wasm.sh): code is never downloaded, only its dictionary (the pack ja-accent)
       add('assets/ja/LICENSE.txt', 'licenses/ja.txt');
+      add('assets/gloss/LICENSE.txt', 'licenses/gloss.txt'); // the English meanings pack's attribution
       for (const id of bundle) for (const f of PACKS[id]!.files) add(PACKS[id]!.dir + f.name, `packs/${id}/${f.name}`);
     },
   },

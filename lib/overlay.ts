@@ -78,7 +78,7 @@ export function showLines({box, shade}: Ui, now: Cue[], s: Settings, k: KanaCtx)
   box.classList.toggle('k', !!k);
   box.replaceChildren(...now.flatMap(c => cueLines(c, s, k)));
   shade.classList.toggle('on', s.shade && now.length > 0);
-  if (k) squeeze(box);
+  if (k || s.gloss) squeeze(box); // the meanings under the words too
 }
 
 export function showOsd({osd}: Ui, text: string) {

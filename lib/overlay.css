@@ -31,7 +31,7 @@ ruby>.b{display:inline-block} /* Chrome spreads a base under a wider rt and pull
 .k ruby.u .m.h{border-top-style:dashed}
 /* Spanish: the Spain-only θ (z, ce, ci), as for German's um but dashed */
 .k .th{border-bottom:.1em dashed currentColor}
-.k .sq{display:inline-block;transform-origin:center}
+:is(.k,.sub,.tr) .sq{display:inline-block;transform-origin:center}
 .k ruby.lk{position:relative}
 .k ruby.lk::after{content:'';position:absolute;left:calc(100% + .26em);bottom:-.08em;width:.8em;height:.32em;transform:translateX(-50%);
   border:solid #8fd3ff;border-width:0 .09em .09em;border-radius:0 0 .5em .5em / 0 0 .32em .32em} /* liaison: a big arc in the gap to the next word, unlike ツ̯'s small U+032F */
@@ -42,6 +42,12 @@ ruby>.b{display:inline-block} /* Chrome spreads a base under a wider rt and pull
 .bgkana.k rt{padding:0 .15em;border-radius:.25em;background:rgba(0,0,0,.65)}
 .kc-white.k rt{color:#fff}.kc-cyan.k rt{color:#9ff3ff}
 .kbold.k rt{font-weight:700}
+/* English meanings under the hard words (render.ts glossed): the word (with its kana over it) and its meaning stacked in a column, the line's
+   baseline kept on the word (an inline-flex box takes its first item's); green, apart from the kana's colors */
+.sw{display:inline-flex;flex-direction:column;align-items:center}
+.sw>.gl{font-family:system-ui,sans-serif;font-size:.5em;font-weight:400;line-height:1.2;color:#a8f0b0;white-space:nowrap}
+/* the word's line keeps the half-leading of the line height under it: taken back, so the meaning sits just under the word, clear of its descenders (gl's em is half the word's) */
+.sw>.gl{margin-top:calc((1.4 - 1.4 * var(--lh, 1)) * 1em)}.k .sw>.gl{margin-top:calc((1.4 - (1.4 + 1.5 * var(--kscale, 1)) * var(--lh, 1)) * 1em)}
 .shade{position:absolute;left:0;right:0;top:var(--vtop);height:calc(var(--vh) * .4);background:linear-gradient(rgba(0,0,0,.65),transparent);opacity:0;transition:opacity .3s}
 .shade.bottom{top:auto;bottom:var(--vtop);background:linear-gradient(transparent,rgba(0,0,0,.65))}
 .shade.on{opacity:1}

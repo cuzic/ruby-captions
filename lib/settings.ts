@@ -1,4 +1,5 @@
 // Settings shared by the popup and the content script, stored as "settings" in storage.local.
+import {PACKS} from './packs/catalog';
 
 // What a tap does (player.ts act); 'controls': Netflix's own tap (shows its buttons)
 const TAP = [['controls', '操作ボタン', 'Netflix の操作ボタンを出す'], ['toggle', '停止/再開', '停止・再開'], ['back', '−10 秒', '10 秒戻る'],
@@ -16,6 +17,10 @@ export const CHOICES = {
   edge: [['stroke', 'くっきり', 'くっきり（黒い線）'], ['shadow', 'ぼかし', 'ぼかし（影）']],
   subBg: [['none', 'なし', 'なし'], ['kana', 'カナだけ', 'カナだけ暗い帯'], ['line', '行ごと', '行ごと暗い帯']],
   kanaColor: [['yellow', '黄', '黄'], ['white', '白', '白'], ['cyan', '水色', '水色']],
+  // the CEFR level from which words get their meaning, per subtitle language (a word not in the lists counts as above C2). English's are CEFR-J's:
+  // A1+A2 is about junior high school's words, B1 high school's
+  glossLevel: [['a2', 'A2 から', 'A2 以上（英語なら中学で習う程度から）'], ['b1', 'B1 から', 'B1 以上（英語なら高校で習う程度から）'], ['b2', 'B2 から', 'B2 以上（英語なら高校までの範囲より上）'],
+    ['c1', 'C1 から', 'C1 以上'], ['c2', 'C2 から', 'C2 以上と、リストにない語']],
   hanjaGlyph: [['jp', '日本', '日本の新字体（学・会）'], ['hans', '簡体字', '簡体字（学・会）'], ['hant', '繁体字', '台湾の繁体字（學・會）']],
   side: [['right', '右', '動画の右'], ['left', '左', '動画の左'], ['off', 'なし', '出さない']],
   tapL: TAP, tapC: TAP, tapR: TAP, dblL: TAP, dblC: TAP, dblR: TAP, // a tap / double tap on the left, middle, right third of the player
@@ -35,12 +40,12 @@ export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
   below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
-  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; enCasualT: boolean; enAccent: Of<'enAccent'>; koSmall: boolean; koHanja: boolean; hanjaGlyph: Of<'hanjaGlyph'>; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; jaAccent: boolean; lineHeight: number;
+  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; enCasualT: boolean; enAccent: Of<'enAccent'>; koSmall: boolean; koHanja: boolean; hanjaGlyph: Of<'hanjaGlyph'>; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; jaAccent: boolean; gloss: boolean; glossLevel: Partial<Record<string, Of<'glossLevel'>>>; lineHeight: number;
   tapL: Of<'tapL'>; tapC: Of<'tapC'>; tapR: Of<'tapR'>; dblL: Of<'dblL'>; dblC: Of<'dblC'>; dblR: Of<'dblR'>;
 }
 
 export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'kana', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, enCasualT: true, enAccent: 'us', below: 'lines', side: 'right', sideWidth: 40, koSmall: false, koHanja: false, hanjaGlyph: 'jp', esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', jaAccent: false, lineHeight: 80,
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, enCasualT: true, enAccent: 'us', below: 'lines', side: 'right', sideWidth: 40, koSmall: false, koHanja: false, hanjaGlyph: 'jp', esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', jaAccent: false, gloss: false, glossLevel: {}, lineHeight: 80,
   tapL: 'controls', tapC: 'toggle', tapR: 'controls', dblL: 'back', dblC: 'none', dblR: 'fwd'};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
@@ -83,6 +88,9 @@ export function clean(raw: unknown): Settings {
     ...Object.fromEntries((['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const).map(k => [k, pick(s[k], values(k), DEFAULTS[k])])) as Pick<Settings, 'tapL' | 'tapC' | 'tapR' | 'dblL' | 'dblC' | 'dblR'>,
     zhRuby: pick(s.zhRuby, values('zhRuby'), DEFAULTS.zhRuby), // Chinese ruby: pinyin, or kana with tone lines
     zhTone: s.zhTone !== false, // Chinese pinyin colored by tone
+    gloss: s.gloss === true, // a short Japanese meaning under the hard words (gloss.ts); off by default, its dictionary (one per subtitle language) is a download (packFor)
+    glossLevel: Object.fromEntries(Object.entries(s.glossLevel && typeof s.glossLevel === 'object' ? s.glossLevel : {}) // language -> meanings from this CEFR level up
+      .filter(([k, v]) => /^[a-z]{2,3}$/.test(k) && values('glossLevel').includes(v as never))) as Settings['glossLevel'],
     jaAccent: s.jaAccent === true, // Japanese: the reading and the pitch line (ja.ts); off by default, its dictionary is a download (PACK_OF)
     itVoiced: s.itVoiced !== false, // Italian s between vowels as ザ行 (dictionary style); off: サ行
     frNasal: s.frNasal !== false, // French nasal vowels (ン) in their own color
@@ -100,7 +108,20 @@ export function clean(raw: unknown): Settings {
 }
 
 // a setting whose feature needs a language pack (lib/packs/): turning it on asks for the pack, and the settings UIs show the pack's line
-export const PACK_OF: Partial<Record<keyof Settings, string>> = {koHanja: 'ko-hanja', jaAccent: 'ja-accent'};
+const PACK_OF: Partial<Record<keyof Settings, string>> = {koHanja: 'ko-hanja', jaAccent: 'ja-accent'};
+
+// Meanings (settings.gloss): one pack per pair of the subtitle's language and the meanings' (Japanese for now), gloss-<from>-ja.
+/** The language a second subtitle's meanings are looked up in (en for none, as the demo). */
+export const glossLang = (second: Second | null) => second ? second.lang.split('-')[0]!.toLowerCase() : 'en';
+/** The meanings' pack for that subtitle; null: no meanings for its language yet. */
+export const glossPack = (second: Second | null) => { const id = `gloss-${glossLang(second)}-ja`; return PACKS[id] ? id : null; };
+/** The languages with a meanings pack (the class of their settings items). */
+export const GLOSS_LANGS = Object.keys(PACKS).flatMap(id => id.match(/^gloss-([a-z]+)-ja$/)?.[1] ?? []);
+export const levelOf = (s: Settings, lang: string) => s.glossLevel[lang] ?? 'b2';
+/** The pack a setting needs with these settings (the meanings': the one of the second subtitle's language). */
+export const packFor = (key: string, s: Settings) => key === 'gloss' ? glossPack(s.second) : PACK_OF[key as keyof Settings] ?? null;
+/** The packs whose features are on. */
+export const packsOn = (s: Settings) => [...Object.keys(PACK_OF), 'gloss'].flatMap(k => s[k as keyof Settings] && packFor(k, s) || []);
 
 export const load = async () => clean((await chrome.storage.local.get('settings')).settings);
 export const save = (s: unknown) => chrome.storage.local.set({settings: clean(s)});

@@ -42,5 +42,18 @@ export const PACKS: Record<string, PackDef> = {
       }
     ],
     "license": "licenses/ja.txt"
+  },
+  "gloss-en-ja": {
+    "id": "gloss-en-ja",
+    "rev": "7a64a9afc113",
+    "dir": "assets/gloss/",
+    "files": [
+      {
+        "name": "en-ja.tsv.gz",
+        "bytes": 3452,
+        "sha256": "bd50ad460cb31b89a3acd41553032ca252cafec9036953322d8129d019752438"
+      }
+    ],
+    "license": "licenses/gloss.txt"
   }
 };

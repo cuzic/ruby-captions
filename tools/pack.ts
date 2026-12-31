@@ -12,6 +12,8 @@ const SOURCES = [
   {id: 'ko-hanja', dir: 'assets/ko/', files: ['ko.tsv.gz', 'hj.tsv.gz', 'freq.tsv.gz', 'chars.tsv.gz'], license: 'licenses/ko.txt'},
   // the Japanese dictionary (pronpack's tools/ja-pack.sh); the engine that reads it, assets/ja/pronpack_ja.wasm, is in the extension, not in the pack
   {id: 'ja-accent', dir: 'assets/ja/', files: ['ja.bin'], license: 'licenses/ja.txt'},
+  // the meanings under hard English words (tools/gloss-en.ts)
+  {id: 'gloss-en-ja', dir: 'assets/gloss/', files: ['en-ja.tsv.gz'], license: 'licenses/gloss.txt'},
 ];
 const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
 

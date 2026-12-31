@@ -37,6 +37,7 @@ export function watchPacks(root: ParentNode, on: (id: string) => boolean): () =>
     if (!loaded) return;
     for (const e of root.querySelectorAll<HTMLElement>('[data-pack]')) {
       const id = e.dataset.pack!;
+      if (e.dataset.shown !== id) { e.replaceChildren(); e.dataset.shown = id; } // the meanings' line changes pack with the subtitle language
       if (!PACKS[id]) continue;
       if (!e.firstChild) e.innerHTML = `<span role="status"></span> <button type="button" data-op="install"></button> <button type="button" data-op="remove">辞書を削除</button>`
         + (page ? ` <a href="/${PACKS[id]!.license}" target="_blank">出典</a>` : '');

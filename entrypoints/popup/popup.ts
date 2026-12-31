@@ -9,7 +9,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   // every id below is an <input> or <select>: value / checked are all we touch
   const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
   // the lists come from Settings.CHOICES, as the panel on the player does
-  for (const k of ['kana', 'enAccent', 'skip', 'zhRuby', 'hanjaGlyph', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const)
+  for (const k of ['kana', 'enAccent', 'skip', 'glossLevel', 'zhRuby', 'hanjaGlyph', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const)
     for (const [v, , label] of S.CHOICES[k]) (document.getElementById(k) as HTMLSelectElement).add(new Option(label, String(v)));
   let s = await S.load();
   const key = (t: Second) => t.lang + (t.cc ? ':cc' : '');
@@ -50,7 +50,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   $('enAccent').value = s.enAccent;
   $('skip').value = String(s.skip);
   for (const k of ['zhRuby', 'hanjaGlyph', 'edge', 'subBg', 'kanaColor', 'side', ...TAPS] as const) $(k).value = s[k];
-  for (const k of ['link', 'enCasualT', 'koSmall', 'koHanja', 'esTrill', 'frNasal', 'ptNasal', 'hiAsp', 'idSchwa', 'viTone', 'thTone', 'arThroat', 'itVoiced', 'zhTone', 'jaAccent', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
+  for (const k of ['link', 'enCasualT', 'koSmall', 'koHanja', 'esTrill', 'frNasal', 'ptNasal', 'hiAsp', 'idSchwa', 'viTone', 'thTone', 'arThroat', 'itVoiced', 'zhTone', 'jaAccent', 'gloss', 'prep', 'rhythm', 'gestures', 'speedButton', 'transcript', 'kanaBold', 'shade', 'outside'] as const) $(k).checked = s[k];
   $('kanaScale').value = String(s.kanaScale);
   $('lineHeight').value = String(s.lineHeight);
   $('lineHeightOut').textContent = `${s.lineHeight}%`;
@@ -58,10 +58,12 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   $('sideWidthOut').textContent = `${s.sideWidth}%`;
   $('kanaScaleOut').textContent = `${s.kanaScale}%`;
 
+  // the second subtitle as chosen in the list (the stored one while the list cannot say)
+  const chosen = (): Second | null => { const v = sel.value; return sel.disabled || missing ? s.second : v ? {lang: v.replace(/:cc$/, ''), cc: v.endsWith(':cc')} : null; };
   const save = async () => {
-    const v = sel.value;
+    const second = chosen();
     s = S.clean({
-      second: sel.disabled || missing ? s.second : v ? {lang: v.replace(/:cc$/, ''), cc: v.endsWith(':cc')} : null,
+      second,
       position: document.querySelector<HTMLInputElement>('input[name=position]:checked')!.value,
       fontScale: $('fontScale').value,
       offsetMs: $('offsetMs').value,
@@ -69,7 +71,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
       kana: $('kana').value,
       enAccent: $('enAccent').value,
       skip: Number($('skip').value),
-      link: $('link').checked, enCasualT: $('enCasualT').checked, koSmall: $('koSmall').checked, koHanja: $('koHanja').checked, hanjaGlyph: $('hanjaGlyph').value, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, ptNasal: $('ptNasal').checked, hiAsp: $('hiAsp').checked, idSchwa: $('idSchwa').checked, viTone: $('viTone').checked, thTone: $('thTone').checked, arThroat: $('arThroat').checked, itVoiced: $('itVoiced').checked, zhTone: $('zhTone').checked, zhRuby: $('zhRuby').value, jaAccent: $('jaAccent').checked,
+      link: $('link').checked, enCasualT: $('enCasualT').checked, koSmall: $('koSmall').checked, koHanja: $('koHanja').checked, hanjaGlyph: $('hanjaGlyph').value, esTrill: $('esTrill').checked, frNasal: $('frNasal').checked, ptNasal: $('ptNasal').checked, hiAsp: $('hiAsp').checked, idSchwa: $('idSchwa').checked, viTone: $('viTone').checked, thTone: $('thTone').checked, arThroat: $('arThroat').checked, itVoiced: $('itVoiced').checked, zhTone: $('zhTone').checked, zhRuby: $('zhRuby').value, jaAccent: $('jaAccent').checked, gloss: $('gloss').checked, glossLevel: {...s.glossLevel, [S.glossLang(second)]: $('glossLevel').value},
       prep: $('prep').checked,
       rhythm: $('rhythm').checked,
       gestures: $('gestures').checked,
@@ -89,8 +91,13 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   };
   // only the chosen language's kana rules: English's (liaison, weak words ...) or Korean's (small finals)
   const rules = () => {
-    const v = sel.value, r = S.rulesFor(sel.disabled || missing ? s.second : v ? {lang: v.replace(/:cc$/, ''), cc: false} : null);
+    const r = S.rulesFor(chosen());
     for (const e of document.querySelectorAll<HTMLElement>(S.RULE_SELECTOR)) e.hidden = !e.classList.contains(r ?? '-');
+    // the meanings: the chosen language's level and pack, hidden for a language without one
+    const second = chosen(), pack = S.glossPack(second);
+    for (const e of document.querySelectorAll<HTMLElement>('.gl')) e.hidden = !pack;
+    $('glossLevel').value = S.levelOf(s, S.glossLang(second));
+    $('glPack').dataset.pack = pack ?? '';
   };
   rules();
   sel.addEventListener('change', () => { missing = false; $('note').textContent = ''; rules(); }, true);
@@ -98,11 +105,12 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   document.body.addEventListener('change', save);
 
   // language packs (lib/packs/ui.ts): turning a feature on downloads its pack if it is not there, turning it off keeps it
-  const packOn = (id: string) => Object.entries(S.PACK_OF).some(([k, p]) => p === id && $(k).checked);
+  const packOn = (id: string) => S.packsOn(s).includes(id);
   const paintPacks = watchPacks(document, packOn);
   document.body.addEventListener('change', e => {
-    const p = S.PACK_OF[(e.target as HTMLElement).id as keyof S.Settings];
-    if (p) { if (packOn(p)) askPack('install', p); paintPacks(); }
+    const p = S.packFor((e.target as HTMLElement).id, s);
+    if (p && packOn(p)) askPack('install', p);
+    paintPacks(); // a feature turned on, or another subtitle language (another meanings pack)
   });
   document.body.addEventListener('click', e => packPress(e.target as Element));
 })();
