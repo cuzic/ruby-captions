@@ -23,23 +23,39 @@ const pairs = readPairs(lang, src, process.argv.includes('--skip') ? process.arg
 const file = here(`assets/gloss/${lang}-ja.tsv.gz`), text = gunzipSync(readFileSync(file)).toString(), d = parseGloss(text);
 const hand = lang === 'en' ? new Set(readFileSync(here('assets/gloss/en-ja.glosses.tsv'), 'utf8').split('\n').map(l => l.split('\t')[0])) : new Set();
 
+// a noun's or interjection's gloss: the word of the sense the lines say most, when MIN times and twice as often as the gloss (놈 奴等 → 奴); its
+// cands are whole words (a verb's are stems: 掘り), but for the ones cut like a verb (今すぐ → 今す): a word of the line's (Intl.Segmenter's),
+// and not a piece of the gloss (情報提供者 is no 情報)
+const seg = new Intl.Segmenter('ja', {granularity: 'word'}), WORDY = new Set(['n', 'i']), said = new Map<string, Map<string, number>>();
 const picks = new Map<string, number[]>(), ownBase = new Map<string, [number, number, string]>();
-for (const [s, ja] of pairs) for (const w of s.match(/[\p{L}\p{M}'’]+/gu) ?? []) {
+for (const [s, ja] of pairs) { let jaWords: Set<string> | undefined; for (const w of s.match(/[\p{L}\p{M}'’]+/gu) ?? []) {
   const l = headOf(w, d, lang), b = lang === 'en' && l ? enLemmas(w).find(x => x !== l && d.has(x)) : undefined;
   if (b && (d.get(b)!.level || 9) < (d.get(l!)!.level || 9)) { // trying: its own senses (つらい) or try's?
     const n = ownBase.get(l!) ?? ownBase.set(l!, [0, 0, b]).get(l!)!;
     if (pickSense(d.get(l!)!, ja, ja) >= 0) n[0]++;
     if (pickSense(d.get(b)!, ja, ja) >= 0) n[1]++;
   }
+  if (l && !hand.has(l)) for (const [i, x] of d.get(l)!.senses.entries()) if (WORDY.has(x.pos)) { // which of a sense's words the lines say
+    const n = said.get(`${l}\t${i}`) ?? said.set(`${l}\t${i}`, new Map()).get(`${l}\t${i}`)!;
+    jaWords ??= new Set([...seg.segment(ja)].map(x => x.segment));
+    for (const c of [x.gloss, ...x.cands]) if (c === x.gloss ? ja.includes(c) : jaWords.has(c)) n.set(c, (n.get(c) ?? 0) + 1);
+  }
   if (!l || d.get(l)!.senses.length < 2) continue;
   const i = pickSense(d.get(l)!, ja, ja);
   if (i < 0) continue;
   const n = picks.get(l) ?? picks.set(l, []).get(l)!;
   n[i] = (n[i] ?? 0) + 1;
-}
-let moved = 0;
+} }
+let moved = 0, renamed = 0;
 const rows = text.split('\n').map(row => {
-  const [w, lv, senses] = row.split('\t'), n = w && picks.get(w);
+  const [w, lv] = row.split('\t'), senses = row.split('\t')[2]?.split(';').map((x, i) => {
+    const n = said.get(`${w}\t${i}`), [g, ...cs] = x.slice(2).split('|');
+    const [c, k] = [...n ?? []].filter(([c]) => !g!.includes(c)).sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+    if (k < MIN || k <= 2 * (n!.get(g!) ?? 0)) return x;
+    renamed++;
+    return `${x.slice(0, 2)}${c}|${[g, ...cs.filter(y => y !== c)].join('|')}`;
+  }).join(';'), n = w && picks.get(w);
+  if (w && senses) row = `${w}\t${lv}\t${senses}`;
   if (!n || hand.has(w)) return row;
   const all = n.reduce((a, b) => a + (b ?? 0), 0), top = n.reduce((t, x, i) => (x ?? 0) > (n[t] ?? 0) ? i : t, 0);
   if (!top || n[top]! < MIN || n[top]! * 2 <= all) return row;
@@ -61,4 +77,4 @@ for (const [w, [own, base, b]] of ownBase) {
 const out = rows.join('\n'), gz = gzipSync(out, {level: 9});
 if (gunzipSync(gz).toString() !== out) throw new Error('read back differs');
 writeFileSync(file, gz);
-console.error(`${lang}: ${pairs.length} line pairs, ${picks.size} words picked, ${moved} with another first sense, ${based} read as their lemma, ${gz.length} B`);
+console.error(`${lang}: ${pairs.length} line pairs, ${picks.size} words picked, ${moved} with another first sense, ${renamed} glosses renamed, ${based} read as their lemma, ${gz.length} B`);

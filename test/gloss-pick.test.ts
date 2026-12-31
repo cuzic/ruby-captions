@@ -53,7 +53,7 @@ test('Japanese subtitle: the cues that overlap a cue are near, with the one befo
 test('Japanese subtitle: the packs have each sense\'s words', () => {
   const rows = (id: string) => { const P = PACKS[id]!; return parseGloss(gunzipSync(readFileSync(P.dir + P.files[0]!.name)).toString()); };
   const en = rows('gloss-en-ja'), ko = rows('gloss-ko-ja'), zh = rows('gloss-zh-ja');
-  assert.ok(en.get('charge')!.senses.some(s => s.cands.includes('料金')), 'ejdict: the other translations of the sense');
+  assert.ok(en.get('charge')!.senses.some(s => s.gloss === '料金' || s.cands.includes('料金')), 'ejdict: the other translations of the sense');
   assert.ok(ko.get('눈')!.senses[0]!.cands.includes('眼'), 'krdict: every Japanese equivalent');
   assert.ok(zh.get('东西')!.senses.some(s => s.cands.includes('モノ')), 'JMdict: the word\'s katakana');
   for (const p of [en, ko, zh]) for (const [, x] of p) for (const s of x.senses) assert.ok(s.cands.every(c => c && !/[;|\t]/.test(c)), s.gloss);
@@ -106,6 +106,9 @@ test('the first sense: the one subtitles say most (tools/gloss-prior.ts); a Kore
   assert.equal(en.get('better')!.senses[0]!.gloss === en.get('bet')!.senses[0]!.gloss, false, 'not when the lemma is the harder word');
   assert.ok(en.get('damned')!.senses[0]!.gloss === 'いまわしい', 'a slang sense (《俗》) counts as spoken: comes first');
   for (const [w, g] of [['수상하다', '怪しい'], ['사과', '謝罪']] as const) assert.equal(ko.get(w)!.senses[0]!.gloss, g, w);
+  // a gloss as subtitles say it, when they say another word of its sense more: stapler 製本機 → ホッチキス, 거짓말 うそ → 嘘
+  assert.equal(en.get('stapler')!.senses[0]!.gloss, 'ホッチキス');
+  assert.equal(ko.get('거짓말')!.senses[0]!.gloss, '嘘');
   // 우리 we (A1), not 우리다 to steep; 내가 내 + 가, not 내가다; 우린 우리 + 는; 사기 itself (B1), not 사다 + 기
   for (const [w, l] of [['우리', '우리'], ['왜', '왜'], ['내가', '내'], ['우린', '우리'], ['사기', '사기'], ['수상한', '수상하다'],
     ['미로의', '미로'], ['대해', '대하다']] as const) // a noun of no level is often common: 미로 + 의, not 미 美 + 로의
