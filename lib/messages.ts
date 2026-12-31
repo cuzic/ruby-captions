@@ -20,6 +20,8 @@ export type PackReply = PackState | undefined; // remove: undefined
 
 export const FROM_MAIN = 'ruby-captions-main', FROM_ISO = 'ruby-captions-iso';
 export type TracksPost = {source: typeof FROM_MAIN; type: 'tracks'; movieId: string; tracks: TrackSummary[]; span?: number};
+// Disney+: its <video>'s time less the title's, in seconds
+export type GapPost = {source: typeof FROM_MAIN; type: 'gap'; gap: number};
 // toMs: a line under the video was picked; deltaMs: a gesture
 export type SeekPost = {source: typeof FROM_ISO; type: 'seek'} & ({toMs: number} | {deltaMs: number});
 export type PlayPost = {source: typeof FROM_ISO; type: 'play' | 'pause' | 'toggle'};

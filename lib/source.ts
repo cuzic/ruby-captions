@@ -2,14 +2,21 @@
 import {glossPack, type Second, type Settings} from './settings';
 import {parseVtt, repeatCues, type Cue} from './vtt';
 import {parseTtml} from './ttml';
+import {hlsSegments, joinCues} from './hls';
 import type {Fmt} from './main';
 import {SITES} from './sites';
 
 export interface Track { lang: string; label: string; cc: boolean; forced: boolean; none: boolean; fmt: Fmt; urls: string[] }
 const FMTS: readonly Fmt[] = ['vtt', 'ttml', 'hls', 'dash'];
 const cdn = (u: string) => SITES.some(s => s.cdn.test(u));
-const usable = (t: Track) => !t.forced && !t.none && (t.fmt === 'vtt' || t.fmt === 'ttml') && t.urls.length > 0; // shortcut: no HLS / DASH until their readers come
-const parse = (t: Track, text: string) => t.fmt === 'ttml' ? parseTtml(text) : parseVtt(text);
+const usable = (t: Track) => !t.forced && !t.none && t.fmt !== 'dash' && t.urls.length > 0; // shortcut: no DASH until its reader comes
+// A track's cues. HLS: its urls are the rendition's playlist, whose segments are read as one subtitle
+async function read(t: Track): Promise<Cue[]> {
+  const text = await fetchFirst(t.urls);
+  if (t.fmt === 'ttml') return parseTtml(text);
+  if (t.fmt !== 'hls') return parseVtt(text);
+  return joinCues(await Promise.all(hlsSegments(text, t.urls[0]!).filter(cdn).map(u => fetchFirst([u]))));
+}
 
 export const tracksByMovie = new Map<string, Track[]>();
 let loadedFor: string | null = null, jaFor: string | null = null, gen = 0;
@@ -42,10 +49,9 @@ export async function loadSecond(movieId: string, want: Second | null, demo: boo
   loadedFor = movieId;
   const myGen = gen;
   try {
-    const text = await fetchFirst(pick.urls);
+    const cues = await read(pick);
     if (myGen !== gen) return null;
     failed = false;
-    const cues = parse(pick, text);
     console.debug('ruby-captions: second subtitle', pick.lang, pick.label, cues.length, 'cues');
     return cues;
   } catch { if (myGen === gen) { loadedFor = null; failed = true; } return null; }
@@ -62,8 +68,8 @@ export async function loadJa(movieId: string | null, s: Settings, demo: boolean,
   jaFor = movieId;
   const myGen = gen;
   try {
-    const text = await fetchFirst(ja.urls);
-    return myGen === gen ? parse(ja, text) : null;
+    const cues = await read(ja);
+    return myGen === gen ? cues : null;
   } catch { if (myGen === gen) jaFor = null; return null; }
 }
 

@@ -8,7 +8,7 @@
 import {SAYA, type SayaReply, type SayaRequest} from './messages';
 import {act, osd, seek} from './player';
 import * as Settings from './settings';
-import {here, titleIn} from './sites';
+import {here, titleIn, videoOf} from './sites';
 import {NONE, pinchMove, pinchStart, type Pinch, type Zoom} from './zoom';
 
 type Level = 'brightness' | 'volume';
@@ -33,7 +33,7 @@ const use = (s: Settings.Settings) => { enabled = s.gestures; taps = s; };
 Settings.load().then(use, () => {});
 chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && ch.settings) use(Settings.clean(ch.settings.newValue)); });
 const player = () => document.querySelector<HTMLElement>(here().player);
-const video = () => player()?.querySelector('video');
+const video = () => videoOf(here());
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 

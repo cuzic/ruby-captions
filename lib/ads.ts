@@ -15,10 +15,14 @@ export class AdGap {
     this.last = text;
     if (!prev || !text || clock(text) - clock(prev) !== 1) return; // shown, hidden or a seek: not a tick
     const g = t - clock(text);
-    if (this.gap === null || this.at !== duration || g < this.gap || g - this.gap > 1) { this.gap = g; this.at = duration; }
+    if (this.at !== duration || nextGap(this.gap, g) !== this.gap) { this.gap = g; this.at = duration; }
   }
   // seconds (span: the title's seconds, 0 unknown)
   get(duration: number, span: number) {
     return this.gap !== null && this.at === duration ? this.gap : span > 0 && duration > span ? duration - span : 0;
   }
 }
+
+// A clock that is only ever late gives the video's time less it as the gap or more: the smallest is the truest, one over a second
+// larger a new gap (an ad break, a seek). Prime's seekbar clock above, Disney+'s player time (main.ts).
+export const nextGap = (gap: number | null, g: number) => gap === null || g < gap || g - gap > 1 ? g : gap;

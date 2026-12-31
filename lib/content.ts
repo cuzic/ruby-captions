@@ -12,7 +12,7 @@ import type {KanaCtx} from './render';
 import {initTranscript, renderTranscript} from './transcript';
 import {activeCues, type Cue} from './vtt';
 import {textsOf} from './wanted';
-import {here, titleIn} from './sites';
+import {here, titleIn, videoOf} from './sites';
 import {AdGap} from './ads';
 
 let settings = Settings.DEFAULTS;
@@ -21,6 +21,7 @@ let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: Netflix's Japanese subtitle
 let ui: Ui | null = null, visible = true;
 let hanjaPack = false, packs: PackStates | undefined; // the language pack ko-hanja can be read; the state of all (lib/packs/)
 let ads = new AdGap(), span = 0; // the ads stitched into the video before now, the title's seconds (Prime)
+let gap = 0; // Disney+: its <video>'s time less the title's (main.ts measures it)
 let lastTracks: string | null = null; // the title of the last track list: the id of a site's play page that has none in its path
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
 const site = here();
@@ -31,8 +32,8 @@ const kanaCtx = (): KanaCtx => {
   return l && (l.on?.(settings) ?? true) ? l : null;
 };
 
-// How far the video's time is ahead of the subtitles': the setting, and the ads stitched in before now
-const shift = () => settings.offsetMs / 1000 + (site.ads && video ? ads.get(video.duration, span) : 0);
+// How far the video's time is ahead of the subtitles': the setting, the ads stitched in before now, and a site's own gap
+const shift = () => settings.offsetMs / 1000 + (site.ads && video ? ads.get(video.duration, span) : 0) + gap;
 
 // Something the overlay or the transcript shows has changed: both redraw on the next frame.
 function invalidate() { shown = null; trKey = null; }
@@ -59,7 +60,9 @@ export function install() {
 
   window.addEventListener('message', e => {
     const d = e.data;
-    if (e.source !== window || !d || d.source !== FROM_MAIN || d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
+    if (e.source !== window || !d || d.source !== FROM_MAIN) return;
+    if (d.type === 'gap' && Number.isFinite(d.gap)) { gap = d.gap; return; }
+    if (d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
     Source.tracksByMovie.set(lastTracks = String(d.movieId), Source.cleanTracks(d.tracks));
     span = Number(d.span) || 0; // the title of the last track list is the one playing (titleIn ''), as for its id
     if (String(d.movieId) === movieId) load();
@@ -145,7 +148,7 @@ function attachUi() {
 }
 
 function findVideo() {
-  video = document.querySelector<HTMLVideoElement>(`${site.player} video`) || document.querySelector('video');
+  video = videoOf(site);
   if (video) video.addEventListener('ratechange', onRate); // same function: re-adding is a no-op
 }
 

@@ -1,7 +1,9 @@
 // Runs in the page (MAIN world) at document_start: asks Netflix for WebVTT subtitles
-// and hands the subtitle track list to content.ts (Netflix's manifest, Prime Video's playback resources). Never changes what the site gets back.
-import {FROM_ISO, FROM_MAIN, type TracksPost} from './messages';
-import {here, NETFLIX, PRIME} from './sites';
+// and hands the subtitle track list to content.ts (Netflix's manifest, Prime Video's playback resources, Disney+'s master playlist). Never changes what the site gets back.
+import {FROM_ISO, FROM_MAIN, type GapPost, type TracksPost} from './messages';
+import {DISNEY, here, NETFLIX, PRIME, videoOf} from './sites';
+import {hlsTracks} from './hls';
+import {nextGap} from './ads';
 
 export const VTT = 'webvtt-lssdh-ios8';
 
@@ -13,6 +15,9 @@ declare const netflix: Untyped;
 export type Fmt = 'vtt' | 'ttml' | 'hls' | 'dash';
 type Found = {movieId: string; tracks: TrackSummary[]; span?: number}; // span: the title's seconds without the ads stitched in (Prime)
 export interface TrackSummary { id: string; lang: string; label: string; cc: boolean; forced: boolean; none: boolean; fmt: Fmt; urls: string[] }
+
+// Disney+'s player (<disney-web-player>.mediaPlayer): seek(ms), play(), pause(), and the title's time in timeline.info.playheadPositionMs
+const dPlayer = (): Untyped => (document.querySelector('disney-web-player') as Untyped)?.mediaPlayer;
 
 // Installs the hooks; called by entrypoints/main.content.ts (tests import only manifestTracks and primeTracks).
 export function install() {
@@ -32,6 +37,27 @@ export function install() {
     };
   }
 
+  let gap = 0; // Disney+: how far its <video>'s time is ahead of the title's
+  if (site === DISNEY) {
+    let master = '';
+    const seen = (v: Untyped) => {
+      const url = disneyMaster(v);
+      if (!url || url === master) return;
+      master = url; gap = NaN;
+      fetch(url, {cache: 'no-store'}).then(r => r.text()).then(t => post({movieId: new URL(url).pathname, tracks: hlsTracks(t, url)}), e => console.debug('ruby-captions: master playlist', e));
+    };
+    const parse = JSON.parse, json = Response.prototype.json; // its playback answer may come either way
+    JSON.parse = function (this: unknown, ...args: Parameters<typeof parse>) { const v = parse.apply(this, args); try { seen(v); } catch { /* not ours */ } return v; };
+    Response.prototype.json = function (this: Response) { return json.call(this).then(v => { try { seen(v); } catch { /* not ours */ } return v; }); };
+    // its time moves in steps of about 0.27 s: the video's time less it is the gap or more (lib/ads.ts nextGap)
+    setInterval(() => {
+      const ms = dPlayer()?.timeline?.info?.playheadPositionMs, v = videoOf(site);
+      if (!v || typeof ms !== 'number' || !Number.isFinite(ms)) return;
+      const g = nextGap(Number.isNaN(gap) ? null : gap, v.currentTime - ms / 1000);
+      if (g !== gap) window.postMessage({source: FROM_MAIN, type: 'gap', gap: gap = g} satisfies GapPost, location.origin);
+    }, 250);
+  }
+
   // content scripts ask for seeks and play / pause here: Netflix's player API lives in the page; elsewhere the <video> element
   const nfPlayer = () => {
     const vp = netflix.appContext.state.playerApp.getAPI().videoPlayer;
@@ -41,6 +67,11 @@ export function install() {
   window.addEventListener('message', e => {
     const d = e.data;
     if (e.source !== window || !d || d.source !== FROM_ISO || !['play', 'pause', 'toggle'].includes(d.type)) return;
+    if (site === DISNEY) {
+      const p = dPlayer(), v = videoOf(site);
+      if (p && v) d.type === 'play' || d.type === 'toggle' && v.paused ? p.play() : p.pause();
+      return;
+    }
     try {
       const p = nfPlayer();
       if (d.type === 'play' || d.type === 'toggle' && p.isPaused()) p.play(); else p.pause();
@@ -54,8 +85,9 @@ export function install() {
     const d = e.data;
     if (e.source !== window || !d || d.source !== FROM_ISO || d.type !== 'seek' || !(Number.isFinite(d.toMs) || Number.isFinite(d.deltaMs))) return;
     if (site !== NETFLIX) { // setting currentTime breaks Netflix's playback, not the others'
-      const v = document.querySelector<HTMLVideoElement>(`${site.player} video`) ?? document.querySelector('video');
-      if (v) v.currentTime = Math.max(0, Math.min(v.duration || Infinity, Number.isFinite(d.toMs) ? d.toMs / 1000 : v.currentTime + d.deltaMs / 1000));
+      const v = videoOf(site), p = site === DISNEY && dPlayer();
+      if (v && p) p.seek(Math.max(0, Number.isFinite(d.toMs) ? d.toMs - (gap || 0) * 1000 : p.timeline.info.playheadPositionMs + d.deltaMs)); // in the title's time
+      else if (v) v.currentTime = Math.max(0, Math.min(v.duration || Infinity, Number.isFinite(d.toMs) ? d.toMs / 1000 : v.currentTime + d.deltaMs / 1000));
       return;
     }
     try {
@@ -107,6 +139,12 @@ export function primeTracks(value: Untyped, titleId: string | null): Found | nul
   const list = (k: string) => Array.isArray(t[k]) ? t[k] : [];
   const span = Number(value.vodPlaylistedPlaybackUrls?.result?.playbackUrls?.fullTitleDurationMs) / 1000 || undefined;
   return {movieId: titleId, span, tracks: [...list('subtitleUrls').map((s: Untyped) => one(s, false)), ...list('forcedNarrativeUrls').map((s: Untyped) => one(s, true))]};
+}
+
+// The master playlist's URL in Disney+'s playback answer (stream.sources), else null.
+export function disneyMaster(value: Untyped): string | null {
+  const u = value && value.stream && Array.isArray(value.stream.sources) && value.stream.sources[0]?.complete?.url;
+  return typeof u === 'string' ? u : null;
 }
 
 function summary(t: Untyped): TrackSummary {
