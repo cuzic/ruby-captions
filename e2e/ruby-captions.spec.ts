@@ -485,8 +485,8 @@ test('English meanings: under a hard word once the pack is there, with kana or w
   await page.goto('https://www.netflix.com/watch/80000001');
   await at(page, 12.5);
   await expect.poll(() => inShadow(page, '.sub .sw > .gl').then(e => e?.text), {timeout: 20_000}).toBe('悲劇');
-  // the Japanese subtitle at that time (学校で会おう) does not say 悲劇: the meaning is not confirmed, paler
-  await expect.poll(() => inShadow(page, '.sub .sw > .gl').then(e => e?.cls)).toBe('gl unsure');
+  // the Japanese subtitle at that time (学校で会おう) does not say 悲劇, but tragedy has two senses at most: sure all the same
+  await expect.poll(() => inShadow(page, '.sub .sw > .gl').then(e => e?.cls)).toBe('gl');
   expect((await inShadow(page, '.sub .sw > ruby > rt'))!.text).toMatch(/[ァ-ヶ]/);
   await page.locator('[data-ruby-captions]').screenshot({path: test.info().outputPath('gloss-kana.png')});
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, gloss: true, glossLevel: {en: 'b1'}, kana: 'off'}}));

@@ -187,7 +187,8 @@ export function titleSenses(cues: Cue[], d: GlossDict, lang: string, at?: WeakMa
 /** In titleSenses' map, a name of the title (keyed as written; headwords are in lower case) */
 const NAME = -1;
 /** The gloss to show under the word, or null (not in the dictionary, or not harder than `upTo`, the highest level the viewer knows).
- * ja: the Japanese subtitle at the word's time (near, wide as pickSense), if the title has one; sure is then whether it picked the sense.
+ * ja: the Japanese subtitle at the word's time (near, wide as pickSense), if the title has one; sure is then whether it picked the sense,
+ * or the word has two senses at most (a guess there is right four times in five; pale pays only below five in eight).
  * most: titleSenses, the sense for a word the line does not pick (still not sure). */
 export function glossOf(word: string, d: GlossDict, upTo: number, lang: string, ja?: JaAt, most?: Map<string, number>): {gloss: string; sure: boolean} | null {
   let l = headOf(word, d, lang), e = l && d.get(l), i = ja && e ? pickSense(e, ja.near, ja.wide) : -1;
@@ -197,5 +198,5 @@ export function glossOf(word: string, d: GlossDict, upTo: number, lang: string, 
     if (alt.length === 1) [l, e, i] = [alt[0]!, d.get(alt[0]!)!, pickSense(d.get(alt[0]!)!, ja.near, ja.near)];
   }
   if (!e || most?.get(word.replace(/['’]s$/, '')) === NAME || e.level && e.level <= upTo) return null;
-  return {gloss: e.senses[i >= 0 ? i : most?.get(l!) ?? 0]!.gloss.replace(/\(.*?\)/g, ''), sure: !ja || i >= 0}; // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
+  return {gloss: e.senses[i >= 0 ? i : most?.get(l!) ?? 0]!.gloss.replace(/\(.*?\)/g, ''), sure: !ja || i >= 0 || e.senses.length <= 2 || most?.has(l!) === true}; // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
 }

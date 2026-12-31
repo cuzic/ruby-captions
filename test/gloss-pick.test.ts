@@ -28,7 +28,7 @@ test('Japanese subtitle: the words to look for are the stems, not one kana, not 
   assert.equal(senseRow('n', 'ホステス', ['ホステス', '女主人']), 'n:ホステス|女主人', 'the gloss is looked for without being a cand');
 });
 
-const d = parseGloss('charge\t3\tn:料金|請求;n:非難|告発|告訴\nfire\t3\tn:火|炎;v:解雇する|解雇|クビ\ntragedy\t3\tn:悲劇\n');
+const d = parseGloss('charge\t3\tn:料金|請求;n:非難|告発|告訴\nfire\t3\tn:火|炎;v:解雇する|解雇|クビ;v:発砲する\ntragedy\t3\tn:悲劇\n');
 const e = d.get('charge')!;
 test('Japanese subtitle: the one sense whose word is in the line, else in the lines around, else none', () => {
   assert.equal(pickSense(e, '料金は払った', ''), 0);
@@ -48,13 +48,14 @@ test('Japanese subtitle: the cues that overlap a cue are near, with the one befo
   assert.deepEqual(glossOf('fired', d, 2, 'en', at.get(a!)), {gloss: '解雇する', sure: true});
   assert.deepEqual(glossOf('tragedy', d, 2, 'en', at.get(b!)), {gloss: '悲劇', sure: true});
   assert.deepEqual(glossOf('fire', d, 2, 'en', {near: '', wide: ''}), {gloss: '火', sure: false}, 'not picked: the first, unsure');
+  assert.deepEqual(glossOf('tragedy', d, 2, 'en', {near: '', wide: ''}), {gloss: '悲劇', sure: true}, 'not picked, but two senses at most: sure');
   assert.deepEqual(glossOf('fire', d, 2, 'en'), {gloss: '火', sure: true}, 'no Japanese subtitle: as before');
 });
 
 test('Japanese subtitle: a line that says another form\'s sense, not the head\'s, gives that form', () => {
   const k = parseGloss('분해\t5\tn:分解\n분하다\t5\ta:悔しい\n');
   assert.deepEqual(glossOf('분해', k, 2, 'ko', {near: '悔しいの？', wide: ''}), {gloss: '悔しい', sure: true});
-  assert.deepEqual(glossOf('분해', k, 2, 'ko', {near: '何だ', wide: '悔しい'}), {gloss: '分解', sure: false}, 'near only');
+  assert.deepEqual(glossOf('분해', k, 2, 'ko', {near: '何だ', wide: '悔しい'}), {gloss: '分解', sure: true}, 'near only (one sense: sure)');
 });
 
 test('Japanese subtitle: the packs have each sense\'s words', () => {
@@ -72,7 +73,7 @@ test('whole title: the sense its Japanese subtitle picks most, for the lines it 
   const ja = vtt('彼をクビにした', 'またクビだ', '解雇された', '撃て！', '火事だ 火も');
   const at = jaAround(en, ja), most = titleSenses(en, d, 'en', at);
   assert.deepEqual([...most], [['fire', 1]], '解雇する in 3 of the 4 picks (撃て picks none)');
-  assert.deepEqual(glossOf('Fire', d, 2, 'en', at.get(en[3]!), most), {gloss: '解雇する', sure: false}, 'the title\'s, still not sure');
+  assert.deepEqual(glossOf('Fire', d, 2, 'en', at.get(en[3]!), most), {gloss: '解雇する', sure: true}, 'the title\'s: sure');
   assert.deepEqual(glossOf('fire', d, 2, 'en', at.get(en[4]!), most), {gloss: '火', sure: true}, 'the line\'s own first');
   const once = titleSenses(en.slice(0, 1), d, 'en', at);
   assert.equal(once.size, 0, 'once is not enough');
