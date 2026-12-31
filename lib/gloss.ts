@@ -115,15 +115,46 @@ export function jaAround(cues: Cue[], ja: Cue[]): WeakMap<Cue, JaAt> {
   }));
 }
 
+/** The headwords of a line that have more than one sense: each word's first lemma in the pack; Chinese, without spaces, by the longest pack word
+ * from each place (shortcut: not zh.ts's cut, which needs zh.bin; near enough to count with). */
+function headwords(t: string, d: GlossDict, lang: string): string[] {
+  const out: string[] = [];
+  if (lang === 'zh') for (let i = 0; i < t.length;) {
+    let n = 5;
+    while (n > 1 && !d.has(t.slice(i, i + n))) n--;
+    if (d.has(t.slice(i, i + n))) out.push(t.slice(i, i + n));
+    i += n;
+  }
+  else for (const w of t.match(/[\p{L}\p{M}'’]+/gu) ?? []) { const l = lemmasOf(lang)(w).find(l => d.has(l)); if (l) out.push(l); }
+  return out.filter(l => d.get(l)!.senses.length > 1);
+}
+/** Over the whole title, the sense the Japanese subtitle picks for each headword most: picked at least twice, and in more than half of its picks. */
+export function titleSenses(cues: Cue[], d: GlossDict, lang: string, at: WeakMap<Cue, JaAt>): Map<string, number> {
+  const picks = new Map<string, number[]>();
+  for (const c of cues) for (const l of headwords(text(c), d, lang)) {
+    const j = at.get(c)!, i = pickSense(d.get(l)!, j.near, j.wide);
+    if (i < 0) continue;
+    const n = picks.get(l) ?? picks.set(l, []).get(l)!;
+    n[i] = (n[i] ?? 0) + 1;
+  }
+  const most = new Map<string, number>();
+  for (const [l, n] of picks) {
+    const all = n.reduce((a, b) => a + (b ?? 0), 0), top = n.reduce((t, x, i) => (x ?? 0) > (n[t] ?? 0) ? i : t, 0);
+    if (n[top]! >= 2 && n[top]! * 2 > all) most.set(l, top);
+  }
+  return most;
+}
+
 /** The gloss to show under the word, or null (not in the dictionary, or not harder than `upTo`, the highest level the viewer knows).
- * ja: the Japanese subtitle at the word's time (near, wide as pickSense), if the title has one; sure is then whether it picked the sense. */
-export function glossOf(word: string, d: GlossDict, upTo: number, lemmas: (word: string) => string[], ja?: JaAt): {gloss: string; sure: boolean} | null {
+ * ja: the Japanese subtitle at the word's time (near, wide as pickSense), if the title has one; sure is then whether it picked the sense.
+ * most: titleSenses, the sense for a word the line does not pick (still not sure). */
+export function glossOf(word: string, d: GlossDict, upTo: number, lemmas: (word: string) => string[], ja?: JaAt, most?: Map<string, number>): {gloss: string; sure: boolean} | null {
   for (const l of lemmas(word)) {
     const e = d.get(l);
     if (!e) continue;
     if (e.level && e.level <= upTo) return null;
     const i = ja ? pickSense(e, ja.near, ja.wide) : -1;
-    return {gloss: e.senses[Math.max(i, 0)]!.gloss.replace(/\(.*?\)/g, ''), sure: !ja || i >= 0}; // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
+    return {gloss: e.senses[i >= 0 ? i : most?.get(l) ?? 0]!.gloss.replace(/\(.*?\)/g, ''), sure: !ja || i >= 0}; // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
   }
   return null;
 }

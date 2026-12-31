@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {parseHTML} from 'linkedom';
 import * as Kana from '../lib/kana';
-import {enLemmas, glossOf, jaAround, jaCands, parseGloss, pickSense, senseRow} from '../lib/gloss';
+import {enLemmas, glossOf, jaAround, jaCands, parseGloss, pickSense, senseRow, titleSenses} from '../lib/gloss';
 import {PACKS} from '../lib/packs/catalog';
 import {fileKey, toB64} from '../lib/packs/store';
 import {cueLines} from '../lib/render';
@@ -57,6 +57,27 @@ test('Japanese subtitle: the packs have each sense\'s words', () => {
   assert.ok(ko.get('눈')!.senses[0]!.cands.includes('眼'), 'krdict: every Japanese equivalent');
   assert.ok(zh.get('东西')!.senses.some(s => s.cands.includes('モノ')), 'JMdict: the word\'s katakana');
   for (const p of [en, ko, zh]) for (const [, x] of p) for (const s of x.senses) assert.ok(s.cands.every(c => c && !/[;|\t]/.test(c)), s.gloss);
+});
+
+const vtt = (...ls: string[]) => parseVtt('WEBVTT\n\n' + ls.map((l, i) => `00:00:${String(i * 10).padStart(2, '0')}.000 --> 00:00:${String(i * 10 + 5).padStart(2, '0')}.000\n${l}\n`).join('\n'));
+test('whole title: the sense its Japanese subtitle picks most, for the lines it picks none in', () => {
+  const en = vtt('They fired him.', 'Fired again!', 'She got fired.', 'Fire!', 'What a fire.');
+  const ja = vtt('彼をクビにした', 'またクビだ', '解雇された', '撃て！', '火事だ 火も');
+  const at = jaAround(en, ja), most = titleSenses(en, d, 'en', at);
+  assert.deepEqual([...most], [['fire', 1]], '解雇する in 3 of the 4 picks (撃て picks none)');
+  assert.deepEqual(glossOf('Fire', d, 2, enLemmas, at.get(en[3]!), most), {gloss: '解雇する', sure: false}, 'the title\'s, still not sure');
+  assert.deepEqual(glossOf('fire', d, 2, enLemmas, at.get(en[4]!), most), {gloss: '火', sure: true}, 'the line\'s own first');
+  const once = titleSenses(en.slice(0, 1), d, 'en', at);
+  assert.equal(once.size, 0, 'once is not enough');
+  const split = titleSenses(en, d, 'en', jaAround(en, vtt('クビ', 'クビ', '火', '火', '炎')));
+  assert.equal(split.get('fire'), 0, '3 of 5 for 火');
+  assert.equal(titleSenses(en, d, 'en', jaAround(en, vtt('クビ', 'クビ', '火', '火', 'x'))).size, 0, 'half is not more than half');
+});
+
+test('whole title: Chinese words found without spaces', () => {
+  const zd = parseGloss('东西\t1\tx:東西;x:物|モノ\n东\t1\tx:東\n');
+  const zh = vtt('买东西', '这个东西', '东边');
+  assert.deepEqual([...titleSenses(zh, zd, 'zh', jaAround(zh, vtt('物を買う', 'このモノ', '東')))], [['东西', 1]]);
 });
 
 let stored: Record<string, unknown> = {};
