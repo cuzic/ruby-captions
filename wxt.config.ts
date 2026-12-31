@@ -14,7 +14,7 @@ export default defineConfig({
   outDirTemplate: 'extension{{modeSuffix}}', // build: dist/extension (Saya packs this path), dev: dist/extension-dev
   manifest: {
     name: 'Ruby Captions',
-    description: 'Netflix の再生速度の変更、2 本目の字幕の同時表示、英語字幕へのカタカナ発音フリガナ',
+    description: 'Netflix・Prime Video・Disney+ の再生速度の変更、2 本目の字幕の同時表示、英語字幕へのカタカナ発音フリガナ',
     permissions: ['storage'],
     host_permissions: MATCHES,
     minimum_chrome_version: '111',

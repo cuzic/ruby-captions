@@ -2,7 +2,7 @@
 import {PACKS} from './packs/catalog';
 
 // What a tap does (player.ts act); 'controls': Netflix's own tap (shows its buttons)
-const TAP = [['controls', '操作ボタン', 'Netflix の操作ボタンを出す'], ['toggle', '停止/再開', '停止・再開'], ['back', '−10 秒', '10 秒戻る'],
+const TAP = [['controls', '操作ボタン', 'サイトの操作ボタンを出す'], ['toggle', '停止/再開', '停止・再開'], ['back', '−10 秒', '10 秒戻る'],
   ['fwd', '+10 秒', '10 秒進む'], ['prevLine', '前の行', '前の字幕の行へ'], ['nextLine', '次の行', '次の字幕の行へ'],
   ['prevEp', '前の話', '前のエピソード'], ['nextEp', '次の話', '次のエピソード'], ['none', 'なし', 'なにもしない']] as const;
 

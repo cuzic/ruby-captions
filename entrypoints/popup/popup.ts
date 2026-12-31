@@ -15,20 +15,20 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
   let s = await S.load();
   const key = (t: Second) => t.lang + (t.cc ? ':cc' : '');
 
-  // Language list comes from the open Netflix tab (only it knows the current movie's tracks).
+  // Language list comes from the open player's tab (only it knows the current movie's tracks).
   let info: TracksReply | null = null, tab: chrome.tabs.Tab | undefined;
   try {
     // Saya (Android Chrome shell) has no toolbar and opens the popup as a tab, naming the page's tab in ?tab=
     const asked = Number(new URLSearchParams(location.search).get('tab'));
     tab = asked ? await chrome.tabs.get(asked) : (await chrome.tabs.query({active: true, currentWindow: true}))[0];
     info = await chrome.tabs.sendMessage(tab!.id!, {type: TRACKS} satisfies TracksRequest);
-  } catch (e) { /* not a Netflix tab, or a tab opened before the extension was installed */ }
+  } catch (e) { /* not a player's tab, or a tab opened before the extension was installed */ }
 
   const sel = document.getElementById('second') as HTMLSelectElement;
   let missing = false; // remembered language absent from this movie: keep it unless the user picks another
   if (!info || !info.movieId) {
     sel.disabled = true;
-    // tab.url is visible because the content script's host permission covers Netflix
+    // tab.url is visible because the content script's host permission covers every site
     const url = tab && tab.url || '';
     $('note').textContent = SITES.some(s => url.startsWith(`https://${s.host}/`) && titleIn(s, new URL(url).pathname) !== null)
       ? 'ページを再読み込みしてください' : `${SITES.map(s => s.name).join('・')} の再生ページで開いてください`;
