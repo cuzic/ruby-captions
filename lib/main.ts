@@ -11,7 +11,7 @@ declare const netflix: Untyped;
 
 // fmt: what its urls give (Netflix: WebVTT; Prime Video: TTML; Disney+ and hulu.jp come with their rounds)
 export type Fmt = 'vtt' | 'ttml' | 'hls' | 'dash';
-type Found = {movieId: string; tracks: TrackSummary[]};
+type Found = {movieId: string; tracks: TrackSummary[]; span?: number}; // span: the title's seconds without the ads stitched in (Prime)
 export interface TrackSummary { id: string; lang: string; label: string; cc: boolean; forced: boolean; none: boolean; fmt: Fmt; urls: string[] }
 
 // Installs the hooks; called by entrypoints/main.content.ts (tests import only manifestTracks and primeTracks).
@@ -105,7 +105,8 @@ export function primeTracks(value: Untyped, titleId: string | null): Found | nul
     urls: typeof s.url === 'string' ? [s.url] : [],
   });
   const list = (k: string) => Array.isArray(t[k]) ? t[k] : [];
-  return {movieId: titleId, tracks: [...list('subtitleUrls').map((s: Untyped) => one(s, false)), ...list('forcedNarrativeUrls').map((s: Untyped) => one(s, true))]};
+  const span = Number(value.vodPlaylistedPlaybackUrls?.result?.playbackUrls?.fullTitleDurationMs) / 1000 || undefined;
+  return {movieId: titleId, span, tracks: [...list('subtitleUrls').map((s: Untyped) => one(s, false)), ...list('forcedNarrativeUrls').map((s: Untyped) => one(s, true))]};
 }
 
 function summary(t: Untyped): TrackSummary {

@@ -13,12 +13,14 @@ import {initTranscript, renderTranscript} from './transcript';
 import {activeCues, type Cue} from './vtt';
 import {textsOf} from './wanted';
 import {here, titleIn} from './sites';
+import {AdGap} from './ads';
 
 let settings = Settings.DEFAULTS;
 let movieId: string | null = null, video: HTMLVideoElement | null = null, rateVideo: HTMLVideoElement | null = null; // rateVideo: element the default rate was set on
 let cues: Cue[] = [], jaCues: Cue[] = []; // jaCues: Netflix's Japanese subtitle (settings.below 'pair', settings.koHanja, settings.gloss)
 let ui: Ui | null = null, visible = true;
 let hanjaPack = false, packs: PackStates | undefined; // the language pack ko-hanja can be read; the state of all (lib/packs/)
+let ads = new AdGap(), span = 0; // the ads stitched into the video before now, the title's seconds (Prime)
 let lastTracks: string | null = null; // the title of the last track list: the id of a site's play page that has none in its path
 let shown: string | null = null, trKey: number | null = null; // what the overlay and the transcript last drew; null: redraw
 const site = here();
@@ -28,6 +30,9 @@ const kanaCtx = (): KanaCtx => {
   const l = settings.kana === 'off' ? null : langFor(settings.second?.lang) ?? (demo ? EN : null);
   return l && (l.on?.(settings) ?? true) ? l : null;
 };
+
+// How far the video's time is ahead of the subtitles': the setting, and the ads stitched in before now
+const shift = () => settings.offsetMs / 1000 + (site.ads && video ? ads.get(video.duration, span) : 0);
 
 // Something the overlay or the transcript shows has changed: both redraw on the next frame.
 function invalidate() { shown = null; trKey = null; }
@@ -56,6 +61,7 @@ export function install() {
     const d = e.data;
     if (e.source !== window || !d || d.source !== FROM_MAIN || d.type !== 'tracks' || !Array.isArray(d.tracks)) return;
     Source.tracksByMovie.set(lastTracks = String(d.movieId), Source.cleanTracks(d.tracks));
+    span = Number(d.span) || 0; // the title of the last track list is the one playing (titleIn ''), as for its id
     if (String(d.movieId) === movieId) load();
   });
 
@@ -85,9 +91,9 @@ export function install() {
   // a tap or a key for the line before / after: back goes to the start of this line first, unless it just began
   setLineStep(d => {
     if (!video || !cues.length) return;
-    const t = video.currentTime - settings.offsetMs / 1000, i = cues.findLastIndex(c => c.start <= t);
+    const t = video.currentTime - shift(), i = cues.findLastIndex(c => c.start <= t);
     const to = cues[d > 0 ? i + 1 : i >= 0 && t - cues[i]!.start > 1 ? i : i - 1];
-    if (to) seek({toMs: Math.round(to.start * 1000 + settings.offsetMs)});
+    if (to) seek({toMs: Math.round((to.start + shift()) * 1000)});
   });
   mediaKeys();
   requestAnimationFrame(tick);
@@ -107,14 +113,15 @@ function apply(s: Settings.Settings) {
 function tick() {
   requestAnimationFrame(tick);
   const p = titleIn(site, location.pathname), id = p === '' ? lastTracks : p;
-  if (id !== movieId) { movieId = id; video = null; reset(); if (id) load(); }
+  if (id !== movieId) { movieId = id; video = null; ads = new AdGap(); reset(); if (id) load(); }
   if (!id) return;
   if (!ui || !ui.host.isConnected) attachUi();
   if (!video || !video.isConnected) findVideo();
   if (!video || !ui) return;
   // a new movie or a replaced <video> starts at 1.0, so set the default rate again
   if (rateVideo !== video && video.readyState >= 1) { rateVideo = video; video.playbackRate = settings.defaultRate; }
-  const t = video.currentTime - settings.offsetMs / 1000;
+  if (site.ads) ads.see(document.querySelector(`${site.player} ${site.ads}`)?.getAttribute('aria-valuetext') ?? '', video.currentTime, video.duration);
+  const t = video.currentTime - shift();
   const now = visible ? activeCues(cues, t) : [];
   const key = now.map(c => c.start).join();
   if (key !== shown) { shown = key; trKey = null; showLines(ui, now, settings, kanaCtx()); }
@@ -131,7 +138,7 @@ function attachUi() {
   initPanel(ui, {settings: () => settings, setRate, toggleVisible, change, sync: syncSpeed});
   initTranscript(ui.tr, () => trKey, i => {
     const c = cues[i];
-    if (c) seek({toMs: Math.round(c.start * 1000 + settings.offsetMs)});
+    if (c) seek({toMs: Math.round((c.start + shift()) * 1000)});
   });
   styleBox(ui, settings);
   invalidate();

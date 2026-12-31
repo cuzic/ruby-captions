@@ -8,6 +8,7 @@ export interface Site {
   zoom: string;   // what a pinch zoom transforms (the site may transform the <video> itself)
   cdn: RegExp;    // where its subtitle files are: the only URLs the page may hand the content script
   next?: string;  // its button to the next episode, on a site whose episode list we do not read
+  ads?: string;   // in the player, its seekbar whose aria-valuetext is the title's time ("0:29:12"), on a site that stitches its ads into the video (lib/ads.ts)
 }
 
 export const NETFLIX: Site = {
@@ -21,6 +22,7 @@ export const PRIME: Site = {
   name: 'Prime Video', host: 'www.amazon.co.jp', watch: /^\/(?:gp\/video\/detail|(?:[^/]+\/)?dp)\//,
   player: '#dv-web-player', canvas: '.atvwebplayersdk-video-surface', zoom: '.atvwebplayersdk-video-surface>div',
   cdn: /^https:\/\/[a-z0-9.-]+\.pv-cdn\.net\//, next: '.atvwebplayersdk-nexttitle-button',
+  ads: 'input[type=range][aria-valuetext]',
 };
 
 export const SITES = [NETFLIX, PRIME];

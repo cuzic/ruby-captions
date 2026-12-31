@@ -52,8 +52,14 @@ test('reads tracks from Prime Video playback resources', () => {
   assert.equal(m!.movieId, 'amzn1.dv.gti.0000');
   assert.deepEqual(m!.tracks[0], {id: 'g1', lang: 'ja-jp', label: '日本語', cc: false, forced: false, none: false, fmt: 'ttml',
     urls: ['https://cf-timedtext.aux.pv-cdn.net/0000/aaaa/x.ttml2']});
+  assert.equal(m!.span, undefined);
   assert.deepEqual([m!.tracks[1]!.cc, m!.tracks[1]!.fmt, m!.tracks[2]!.forced], [true, 'ttml', true]);
   assert.equal(primeTracks({timedTextUrls: {result: {}}}, null), null); // no titleId: nothing to file it under
   assert.equal(primeTracks({playbackData: {}}, 'amzn1.dv.gti.0000'), null);
   assert.deepEqual(cleanTracks(m!.tracks)[0]!.urls, m!.tracks[0]!.urls); // its CDN is one the content script takes
+});
+
+test("Prime: the title's length without its ads", () => {
+  const m = primeTracks({timedTextUrls: {result: {subtitleUrls: []}}, vodPlaylistedPlaybackUrls: {result: {playbackUrls: {fullTitleDurationMs: 6452000}}}}, 'amzn1.dv.gti.0000');
+  assert.equal(m!.span, 6452);
 });
