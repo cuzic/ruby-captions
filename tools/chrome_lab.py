@@ -16,7 +16,9 @@ chrome = subprocess.Popen([
     "google-chrome", "--no-sandbox",  # the container cannot create the sandbox namespaces
     "--user-data-dir=/config/chrome-profile", "--remote-debugging-pipe", "--remote-debugging-port=9222",
     "--enable-unsafe-extension-debugging", "--ozone-platform=wayland", "--no-first-run",
-    "--no-default-browser-check", "--lang=ja", url,
+    "--no-default-browser-check", "--lang=ja",
+    "--disable-blink-features=AutomationControlled",  # navigator.webdriver stays false: hulu.jp's Akamai refuses its login page otherwise
+    url,
 ], preexec_fn=child_fds, pass_fds=(3, 4), stdout=open("/tmp/chrome.log", "w"), stderr=subprocess.STDOUT)
 os.close(to_chrome_r); os.close(from_chrome_w)
 
