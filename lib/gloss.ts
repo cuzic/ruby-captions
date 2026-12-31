@@ -181,8 +181,12 @@ const NAME = -1;
  * ja: the Japanese subtitle at the word's time (near, wide as pickSense), if the title has one; sure is then whether it picked the sense.
  * most: titleSenses, the sense for a word the line does not pick (still not sure). */
 export function glossOf(word: string, d: GlossDict, upTo: number, lang: string, ja?: JaAt, most?: Map<string, number>): {gloss: string; sure: boolean} | null {
-  const l = headOf(word, d, lang), e = l && d.get(l);
+  let l = headOf(word, d, lang), e = l && d.get(l), i = ja && e ? pickSense(e, ja.near, ja.wide) : -1;
+  // the line says another form's sense and not the head's: that form (분해 悔しい 분하다, not 分解; 캔 缶, not 캐다)
+  if (ja && e && i < 0) {
+    const alt = lemmasOf(lang)(word).filter(x => x !== l && d.has(x) && pickSense(d.get(x)!, ja.near, ja.near) >= 0);
+    if (alt.length === 1) [l, e, i] = [alt[0]!, d.get(alt[0]!)!, pickSense(d.get(alt[0]!)!, ja.near, ja.near)];
+  }
   if (!e || most?.get(word.replace(/['’]s$/, '')) === NAME || e.level && e.level <= upTo) return null;
-  const i = ja ? pickSense(e, ja.near, ja.wide) : -1;
-  return {gloss: e.senses[i >= 0 ? i : most?.get(l) ?? 0]!.gloss.replace(/\(.*?\)/g, ''), sure: !ja || i >= 0}; // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
+  return {gloss: e.senses[i >= 0 ? i : most?.get(l!) ?? 0]!.gloss.replace(/\(.*?\)/g, ''), sure: !ja || i >= 0}; // the note in brackets (振る(恋人を)) is for the full entry, not the ruby
 }

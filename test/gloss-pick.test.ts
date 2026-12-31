@@ -51,6 +51,12 @@ test('Japanese subtitle: the cues that overlap a cue are near, with the one befo
   assert.deepEqual(glossOf('fire', d, 2, 'en'), {gloss: '火', sure: true}, 'no Japanese subtitle: as before');
 });
 
+test('Japanese subtitle: a line that says another form\'s sense, not the head\'s, gives that form', () => {
+  const k = parseGloss('분해\t5\tn:分解\n분하다\t5\ta:悔しい\n');
+  assert.deepEqual(glossOf('분해', k, 2, 'ko', {near: '悔しいの？', wide: ''}), {gloss: '悔しい', sure: true});
+  assert.deepEqual(glossOf('분해', k, 2, 'ko', {near: '何だ', wide: '悔しい'}), {gloss: '分解', sure: false}, 'near only');
+});
+
 test('Japanese subtitle: the packs have each sense\'s words', () => {
   const rows = (id: string) => { const P = PACKS[id]!; return parseGloss(gunzipSync(readFileSync(P.dir + P.files[0]!.name)).toString()); };
   const en = rows('gloss-en-ja'), ko = rows('gloss-ko-ja'), zh = rows('gloss-zh-ja');
