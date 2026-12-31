@@ -4,7 +4,14 @@ license (MIT).
 
 en-ja.tsv.gz (the English meanings):
 
-1. The Japanese meanings (assets/gloss/en-ja.glosses.tsv) were written for Ruby Captions with the help of an AI model (Claude, Anthropic).
+1. The Japanese meanings of 220 words (assets/gloss/en-ja.glosses.tsv) were written for Ruby Captions with the help of an AI model
+   (Claude, Anthropic). The others are from ejdict-hand (https://github.com/kujirahand/EJDict, by kujirahand, retrieved 31/12/26),
+   dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Changes: each sense cut to its
+   first translation without its notes, at most 3 senses, reordered.
+
+1a. Which words are kept, and the levels of the words not in the lists below, are from the frequency ranks of FrequencyWords
+   (https://github.com/hermitdave/FrequencyWords, content/2018/en/en_50k.txt, OpenSubtitles 2018, by Hermit Dave; its README puts the
+   content under CC BY-SA 4.0, its LICENSE file is MIT). No counts are kept.
 
 2. The word levels are from: The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from
    https://github.com/openlanguageprofiles/olp-en-cefrj (the list of http://www.cefr-j.org/download.html) on 31/12/26.

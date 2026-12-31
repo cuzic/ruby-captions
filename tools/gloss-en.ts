@@ -1,36 +1,100 @@
 // The English → Japanese meaning dictionary (the language pack gloss-en-ja, read by lib/gloss.ts). Run with node:
-//   node tools/gloss-en.ts <olp-en-cefrj>
+//   node tools/gloss-en.ts <olp-en-cefrj> <ejdict> <en_50k.txt>
 //   <olp-en-cefrj>  a checkout of https://github.com/openlanguageprofiles/olp-en-cefrj (cefrj-vocabulary-profile-1.5.csv,
 //                   octanove-vocabulary-profile-c1c2-1.0.csv)
-// From assets/gloss/en-ja.glosses.tsv (`lemma TAB pos:gloss;pos:gloss`, the senses in the order subtitles use them) it writes
-// assets/gloss/en-ja.tsv.gz: `lemma TAB level TAB pos:gloss;...`, level the word's CEFR-J level (1 A1 .. 6 C2, 0 not in the lists;
-// a word in several parts of speech takes its lowest). The levels stand for the Japanese school years: A1+A2 is about what junior high
-// school leaves (2,356 words), B1 what high school adds (4,530 in all).
-import {readFileSync, writeFileSync} from 'node:fs';
+//   <ejdict>        a checkout of https://github.com/kujirahand/EJDict (ejdict-hand, CC0: src/*.txt, `word[, variant] TAB sense / sense ...`)
+//   <en_50k.txt>    FrequencyWords' English list (https://github.com/hermitdave/FrequencyWords, content/2018/en/en_50k.txt, `word count`)
+// It writes assets/gloss/en-ja.tsv.gz: `lemma TAB level TAB pos:gloss;...`. The words: ejdict's lower-case one-word headwords among the
+// TOP most frequent subtitle words (a form counts for its lemma: dumped for dump) or in the CEFR-J lists; capitalised headwords (names) are
+// left out. The glosses: each sense's first translation (the one ejdict marks 『』 if any) without its notes, at most 3, the key and spoken
+// senses and the part of speech CEFR-J gives the word first; assets/gloss/en-ja.glosses.tsv (written by hand) wins over them. went, children ... ("goの過去") take their
+// lemma's senses. level: the word's CEFR-J level (1 A1 .. 6 C2; the lowest of its parts of speech); a word not in the lists takes the level
+// its frequency rank would have in CEFR-J's sizes (A1 1,100, A2 2,400, B1 4,500, B2 7,000 words), past that 0 (rare).
+import {registerHooks} from 'node:module';
+import {readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {gzipSync, gunzipSync} from 'node:zlib';
 
+// lib imports without the .ts the browser build does not need
+registerHooks({resolve(spec, ctx, next) {
+  try { return next(spec, ctx); } catch (e) { if (spec.startsWith('.')) return next(spec + '.ts', ctx); throw e; }
+}});
+const {enLemmas} = await import('../lib/gloss.ts');
+
+const TOP = 40000;
 const here = (p: string) => new URL('../' + p, import.meta.url);
-const dir = process.argv[2];
-if (!dir) throw new Error('usage: node tools/gloss-en.ts <olp-en-cefrj>');
+const [olp, ejdict, freq] = process.argv.slice(2);
+if (!olp || !ejdict || !freq) throw new Error('usage: node tools/gloss-en.ts <olp-en-cefrj> <ejdict> <en_50k.txt>');
 
 const LV: Record<string, number> = {A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6};
-const level = new Map<string, number>();
+const POS: Record<string, string> = {noun: 'n', verb: 'v', adjective: 'a', adverb: 'b', interjection: 'i', preposition: 'p', conjunction: 'c'};
+const level = new Map<string, number>(), firstPos = new Map<string, string>();
 for (const f of ['cefrj-vocabulary-profile-1.5.csv', 'octanove-vocabulary-profile-c1c2-1.0.csv']) {
-  const [head, ...rows] = readFileSync(`${dir}/${f}`, 'utf8').trim().split('\n');
-  const col = head!.split(',').indexOf('CEFR');
+  const [head, ...rows] = readFileSync(`${olp}/${f}`, 'utf8').trim().split('\n');
+  const cols = head!.split(','), col = cols.indexOf('CEFR'), pc = cols.indexOf('pos');
   for (const r of rows) {
-    const cells = r.split(','), lv = LV[cells[col]!]; // the headword and level columns have no quoted commas
+    const cells = r.split(','), lv = LV[cells[col]!]; // the headword, pos and level columns have no quoted commas
     if (!lv) throw new Error(`${f}: no level in ${r}`);
-    for (const w of cells[0]!.split('/').map(w => w.trim().toLowerCase())) if (w) level.set(w, Math.min(level.get(w) ?? 9, lv));
+    for (const w of cells[0]!.split('/').map(w => w.trim().toLowerCase())) {
+      if (!w || (level.get(w) ?? 9) <= lv) continue;
+      level.set(w, lv);
+      firstPos.set(w, POS[cells[pc]!] ?? 'x');
+    }
   }
 }
 
-const rows = readFileSync(here('assets/gloss/en-ja.glosses.tsv'), 'utf8').trim().split('\n').map(l => {
-  const [w, senses, ...rest] = l.split('\t');
-  if (!w || !senses || rest.length || !senses.split(';').every(s => /^[nvaibpcx]:\S/.test(s))) throw new Error(`bad row: ${l}`);
-  return `${w}\t${level.get(w) ?? 0}\t${senses}`;
+// ejdict: headword → senses as written
+const ej = new Map<string, string[]>();
+for (const f of readdirSync(`${ejdict}/src`).filter(f => f.endsWith('.txt')).sort())
+  for (const l of readFileSync(`${ejdict}/src/${f}`, 'utf8').split('\n')) {
+    const [hw, body] = l.split('\t');
+    if (!hw || !body) continue;
+    for (const w of hw.split(',').map(w => w.trim())) if (/^[a-z][a-z'-]*$/.test(w) && !ej.has(w)) ej.set(w, body.split(' / '));
+  }
+
+const TAG: [RegExp, string][] = [[/《(名|C|U)》/, 'n'], [/《(動|他|自)》/, 'v'], [/《形》/, 'a'], [/《副》/, 'b'], [/《間》/, 'i'], [/《前》/, 'p'], [/《接》/, 'c']];
+/** One ejdict sense as `pos:gloss`, or null (nothing short left). */
+function sense(s: string): string | null {
+  const pos = TAG.find(([re]) => re.test(s))?.[1] ?? 'x';
+  const t = s.replace(/《[^》]*》|【[^】]*】/g, '');
+  const marked = /『([^』]+)』/.exec(t)?.[1];
+  let g = (marked ?? t).replace(/[『』]/g, '').replace(/〈[^〈〉]*〉/g, '…').replace(/（/g, '(').replace(/）/g, ')');
+  for (let o = ''; o !== g;) [o, g] = [g, g.replace(/\([^()]*\)|\[[^\]]*\]/g, '')];
+  g = g.split(/[,;，；]/)[0]!.replace(/^.*\)|\(.*$/, '').replace(/^(…|\.\.\.)+[をにのがとへでは]?/, '').replace(/…|=|\s/g, ''); // 〈人〉を告訴する: 告訴する
+  return g && g.length <= 14 && !/[a-zA-Z【】;\t:]/.test(g) ? `${pos}:${g}` : null;
+}
+const INFLECTED = /^([a-z]+)の.*(過去|複数|比較級|最上級|分詞|単数|現在)/;
+function senses(w: string): string[] {
+  let body = ej.get(w)!;
+  const ref = INFLECTED.exec(body[0]!.replace(/《[^》]*》|【[^】]*】/g, ''))?.[1];
+  if (ref && ej.has(ref) && ref !== w) body = ej.get(ref)!;
+  // first the senses ejdict marks key (『』) or spoken (《話》, subtitles talk), then the part of speech CEFR-J lists the word in first
+  // (well: the adverb, not the noun "a well"); a stable sort keeps ejdict's order within
+  const p = firstPos.get(ref ?? w), key = (b: string, g: string) => (/『|《話》/.test(b) ? 0 : 2) + (g[0] === p ? 0 : 1);
+  const out = body.map(b => ({g: sense(b), k: 0, b})).filter((x): x is {g: string; k: number; b: string} => !!x.g).map(x => ({...x, k: key(x.b, x.g)}));
+  return [...new Set(out.sort((x, y) => x.k - y.k).map(x => x.g))].slice(0, 3);
+}
+
+// the rank of a lemma: the first of its forms in the subtitle frequency list
+const rank = new Map<string, number>();
+readFileSync(freq, 'utf8').split('\n').forEach((l, i) => {
+  const l1 = enLemmas(l.split(' ')[0]!).find(c => ej.has(c));
+  if (l1 && !rank.has(l1)) rank.set(l1, i + 1);
 });
+const byRank = (r: number | undefined) => r === undefined ? 0 : r <= 1100 ? 1 : r <= 2400 ? 2 : r <= 4500 ? 3 : r <= 7000 ? 4 : 0;
+
+const hand = new Map(readFileSync(here('assets/gloss/en-ja.glosses.tsv'), 'utf8').trim().split('\n').map(l => {
+  const [w, s, ...rest] = l.split('\t');
+  if (!w || !s || rest.length || !s.split(';').every(s => /^[nvaibpcx]:\S/.test(s))) throw new Error(`bad row: ${l}`);
+  return [w, s] as const;
+}));
+const words = [...new Set([...hand.keys(), ...[...ej.keys()].filter(w => (rank.get(w) ?? Infinity) <= TOP || level.has(w))])].sort();
+const rows: string[] = [];
+for (const w of words) {
+  const s = hand.get(w) ?? senses(w).join(';');
+  const ref = INFLECTED.exec((ej.get(w)?.[0] ?? '').replace(/《[^》]*》|【[^】]*】/g, ''))?.[1];
+  if (s) rows.push(`${w}\t${level.get(w) ?? level.get(ref ?? '') ?? byRank(rank.get(w))}\t${s}`);
+}
 const text = rows.join('\n') + '\n', gz = gzipSync(text, {level: 9});
 if (gunzipSync(gz).toString() !== text) throw new Error('read back differs');
 writeFileSync(here('assets/gloss/en-ja.tsv.gz'), gz);
-console.error(`${rows.length} words, ${gz.length} B`);
+console.error(`${rows.length} words (${hand.size} by hand), ${gz.length} B`);

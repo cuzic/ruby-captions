@@ -45,13 +45,13 @@ export const PACKS: Record<string, PackDef> = {
   },
   "gloss-en-ja": {
     "id": "gloss-en-ja",
-    "rev": "7a64a9afc113",
+    "rev": "93b750abcd17",
     "dir": "assets/gloss/",
     "files": [
       {
         "name": "en-ja.tsv.gz",
-        "bytes": 3452,
-        "sha256": "bd50ad460cb31b89a3acd41553032ca252cafec9036953322d8129d019752438"
+        "bytes": 295283,
+        "sha256": "00ede6108bfb8040ef903a9227f39c2a2b7296302edd701889c3996fbce7d7a3"
       }
     ],
     "license": "licenses/gloss.txt"

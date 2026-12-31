@@ -33,10 +33,15 @@ test('the pack: every row a lemma, a CEFR-J level and senses', () => {
   assert.equal(d.size, text.trim().split('\n').length);
   for (const [w, e] of d) {
     assert.match(w, /^[a-z][a-z' -]*$/);
-    assert.ok(e.level >= 0 && e.level <= 6 && e.senses.length && e.senses.every(s => /^[nvaibpcx]$/.test(s.pos) && s.gloss), w);
+    assert.ok(e.level >= 0 && e.level <= 6 && e.senses.length && e.senses.every(s => /^[nvaibpcx]$/.test(s.pos) && s.gloss && !/[()（）〈〉…【】;\t]/.test(s.gloss.replace(/\([^()]+\)$/, ''))), w);
   }
+  assert.ok(d.size >= 15000, `${d.size} words`);
   assert.equal(d.get('tragedy')?.level, 3); // B1
   assert.equal(d.get('subpoena')?.level, 0); // not in the lists: rare
+  assert.equal(d.get('sue')?.senses[0]?.gloss, '告訴する', 'ejdict\'s 〈人〉を cut');
+  assert.equal(d.get('guy')?.senses[0]?.gloss, '男', 'the spoken sense first');
+  assert.equal(d.get('went')?.senses[0]?.gloss, '行く', 'an irregular form takes its lemma\'s senses');
+  assert.ok(!d.has('michael') && !d.has('sarah'), 'no names');
 });
 
 test('only words harder than what the viewer knows; the note in brackets left for later', () => {
