@@ -33,7 +33,7 @@ const TAPS = ['tapL', 'tapC', 'tapR', 'dblL', 'dblC', 'dblR'] as const;
     $('note').textContent = SITES.some(s => url.startsWith(`https://${s.host}/`) && titleIn(s, new URL(url).pathname) !== null)
       ? 'ページを再読み込みしてください' : `${SITES.map(s => s.name).join('・')} の再生ページで開いてください`;
   } else {
-    if (!info.tracks.length) $('note').textContent = '字幕の一覧を取れていません。ページを再読み込みしてください';
+    if (!info.tracks.length) $('note').textContent = info.listed ? 'この動画には読める字幕がありません（映像に焼き込まれた字幕は読めません）' : '字幕の一覧を取れていません。ページを再読み込みしてください';
     else if (info.failed) $('note').textContent = '2 本目の字幕を取得できませんでした。ページを再読み込みしてください';
     for (const t of info.tracks.sort((a, b) => a.label.localeCompare(b.label))) sel.add(new Option((t.label || t.lang) + (t.cc ? ' (CC)' : ''), key(t)));
     if (s.second && !info.tracks.some(t => key(t) === key(s.second!))) {

@@ -57,9 +57,9 @@ export function styleBox({box, shade, tr}: Ui, s: Settings) {
   wrap.classList.toggle('side-right', side === 'right');
   wrap.classList.toggle('side-left', side === 'left');
   wrap.style.setProperty('--sidew', `${s.sideWidth}cqw`);
-  const cv = `:is(${here().canvas})`;
-  pinTop.textContent = (top ? `@media (orientation:portrait){${cv}{bottom:auto!important;height:56.25vw!important}}` : '') +
-    (side ? `@media (min-aspect-ratio:21/10){${cv}{${side === 'right' ? '' : 'left:auto!important;right:0!important;'}width:calc(100vh * 16 / 9)!important}
+  const cv = `:is(${here().canvas})`, fix = here().inPage ? `${here().player}{position:fixed!important;inset:0!important;margin:0!important;z-index:2147483000!important;background:#000!important}` : '';
+  pinTop.textContent = (top ? `@media (orientation:portrait){${fix}${cv}{bottom:auto!important;height:56.25vw!important}}` : '') +
+    (side ? `@media (min-aspect-ratio:21/10){${fix}${cv}{${side === 'right' ? '' : 'left:auto!important;right:0!important;'}width:calc(100vh * 16 / 9)!important}
       ${cv}[data-rc-zoomed]{width:100vw!important;overflow:hidden!important}}` : ''); // zoomed: the whole screen, the lines over it
   if (!pinTop.isConnected) document.head.append(pinTop);
   look(box, s, true);

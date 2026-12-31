@@ -55,7 +55,7 @@ export function install() {
   // Popup asks for the current movie's languages; only what the popup needs leaves this script.
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== TRACKS) return;
-    sendResponse({movieId, tracks: Source.popupTracks(movieId), failed: Source.failed} satisfies TracksReply); // Chrome ignores a returned Promise here
+    sendResponse({movieId, tracks: Source.popupTracks(movieId), failed: Source.failed, listed: Source.tracksByMovie.has(movieId ?? '')} satisfies TracksReply); // Chrome ignores a returned Promise here
   });
 
   window.addEventListener('message', e => {

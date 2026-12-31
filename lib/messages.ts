@@ -9,7 +9,8 @@ import type {PackState} from './packs/store';
 
 export const TRACKS = 'ruby-captions:tracks', SAYA = 'ruby-captions:saya', PACK = 'ruby-captions:pack';
 export type TracksRequest = {type: typeof TRACKS};
-export interface TracksReply { movieId: string | null; tracks: {lang: string; cc: boolean; label: string}[]; failed: boolean }
+// listed: the page's track list came (an empty one: the title has no subtitle files, as hulu.jp's with subtitles burnt into the picture)
+export interface TracksReply { movieId: string | null; tracks: {lang: string; cc: boolean; label: string}[]; failed: boolean; listed: boolean }
 
 export const SAYA_OPS = ['saya.hello', 'display.brightness', 'audio.volume', 'display.keepOn'] as const;
 export type SayaRequest = {type: typeof SAYA; op: (typeof SAYA_OPS)[number]; args?: object};

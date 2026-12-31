@@ -8,6 +8,7 @@ export interface Site {
   zoom: string;   // what a pinch zoom transforms (the site may transform the <video> itself)
   cdn: RegExp;    // where its subtitle files are: the only URLs the page may hand the content script
   next?: string;  // its button to the next episode, on a site whose episode list we do not read
+  inPage?: true;  // its player is a box in the page, not the whole screen: the transcript layouts make it the whole screen
   ads?: string;   // in the player, its seekbar whose aria-valuetext is the title's time ("0:29:12"), on a site that stitches its ads into the video (lib/ads.ts)
 }
 
@@ -34,10 +35,11 @@ export const DISNEY: Site = {
   cdn: /^https:\/\/[a-z0-9.-]+\.media\.dssott\.com\//,
 };
 
-// Plays in the page, not over it (video.js). Its own subtitles (#vtt-overlay) are in the video's box; its Japanese one may be images.
+// Plays in the page, not over it (video.js). Its own subtitles (#vtt-overlay), poster and controls are boxes beside the video's, in the player:
+// the transcript layouts move them all. Its Japanese subtitle may be images.
 export const HULU: Site = {
   name: 'Hulu', host: 'www.hulu.jp', watch: /^\/watch\/(\d+)/,
-  player: '.hulu-player', canvas: '.hulu-player-container', zoom: '.vjs-tech',
+  player: '.hulu-player', canvas: '.hulu-player > :not([data-ruby-captions])', zoom: '.vjs-tech', inPage: true,
   cdn: /^https:\/\/s3\.happyon\.jp\/uploads\//, next: 'button[name=playNextBtn]',
 };
 

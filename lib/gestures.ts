@@ -97,7 +97,8 @@ const fmt = (s: number) => `${s < 0 ? '−' : '+'}${Math.abs(Math.round(s))} 秒
 // our speed button and panel live in the overlay host: touches there are not gestures
 const inPlayer = (e: PointerEvent) => e.pointerType === 'touch' && titleIn(here(), location.pathname) !== null && !!player()?.contains(e.target as Node) && !(e.target as Element).closest?.('[data-ruby-captions]');
 
-const canvas = () => document.querySelector<HTMLElement>(here().canvas);
+// the one around what the zoom transforms: the variable reaches only its descendants (canvas may name boxes beside it too)
+const canvas = () => [...document.querySelectorAll<HTMLElement>(here().canvas)].find(c => c.querySelector(here().zoom)) ?? null;
 const two = () => [...pts.values()] as [{x: number; y: number}, {x: number; y: number}];
 function setZoom(z: Zoom) {
   zoom = z;
