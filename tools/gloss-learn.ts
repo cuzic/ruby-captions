@@ -36,6 +36,15 @@ const heads = (t: string) => [...new Set((t.match(/[\p{L}\p{M}'’]+/gu) ?? []).
 
 // a word another headword of the line says (blunt force trauma 鈍的外傷: trauma's 外傷, not blunt's), by the dictionaries' senses
 const said = new Map<string, string[]>(), says = (h: string, j: string) => (said.get(h) ?? said.set(h, d.get(h)!.senses.flatMap(x => [x.gloss.replace(/\(.*?\)/g, ''), ...x.cands]).filter(c => c.length > 1)).get(h)!).some(c => j.includes(c));
+// a katakana word that sounds like another word of the line is that word's (Umbrella Corporation アンブレラ: umbrella's, not corporation's;
+// license ライセンス), by their consonants: k g, s z j ch sh th, t d, n m, h f, b p v, r l
+const KS: [RegExp, string][] = [[/[カ-ゴ]/, 'K'], [/[サ-ゾチヂツヅ]/, 'S'], [/[タダテデトド]/, 'T'], [/[ナ-ノマ-モン]/, 'N'], [/[バビブベボパピプペポヴ]/, 'B'], [/[ハ-ホフ]/, 'H'], [/[ラ-ロ]/, 'R']];
+const skel = (s: string) => s.replace(/(.)\1+/g, '$1');
+const kSkel = (j: string) => skel([...j].map(c => KS.find(([re]) => re.test(c))?.[1] ?? '').join(''));
+const eSkel = (w: string) => skel(w.toLowerCase().replace(/[^a-z]/g, '').replace(/([aeiou])r$|e$/, '$1')
+  .replace(/ph/g, 'H').replace(/th|sh|ch|c(?=[eiy])|g(?=[eiy])|[sjz]/g, 'S').replace(/ck|qu|[cgkq]/g, 'K').replace(/x/g, 'KS').replace(/[td]/g, 'T')
+  .replace(/^h/, 'H').replace(/f/g, 'H').replace(/[bpv]/g, 'B').replace(/[rl]/g, 'R').replace(/[mn]/g, 'N').replace(/[a-z]/g, ''));
+const sounds = (w: string, j: string) => /^[ァ-ヿ]+$/.test(j) && kSkel(j).length > 1 && kSkel(j) === eSkel(w);
 const ne = new Map<string, number>(), nj = new Map<string, number>(), pair = new Map<string, {k: number; titles: number; last: string; other: number}>();
 let N = 0;
 pairs.forEach(([s, ja, title], i) => {
@@ -43,13 +52,13 @@ pairs.forEach(([s, ja, title], i) => {
   N++;
   const js = jaWords(ja);
   for (const j of js) nj.set(j, (nj.get(j) ?? 0) + 1);
-  const hs = heads(s);
+  const hs = heads(s), ws = s.match(/[\p{L}\p{M}'’]+/gu) ?? [];
   for (const e of hs) {
     ne.set(e, (ne.get(e) ?? 0) + 1);
     for (const j of js) {
       const p = pair.get(e + '\t' + j) ?? pair.set(e + '\t' + j, {k: 0, titles: 0, last: '', other: 0}).get(e + '\t' + j)!;
       p.k++;
-      if (hs.some(h => h !== e && says(h, j))) p.other++;
+      if (hs.some(h => h !== e && says(h, j)) || ws.some(w => headOf(w, d, lang) !== e && sounds(w, j))) p.other++;
       if (p.last !== title) { p.titles++; p.last = title; }
     }
   }
