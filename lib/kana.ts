@@ -100,7 +100,7 @@ export function ensureKoHanja(onLoad: () => void, ko: Cue[], ja: Cue[]): Promise
 }
 // Meanings (settings.gloss): the pack gloss-<lang>-ja of the subtitle's language, only the lemmas its words can be, kept for render.ts;
 // ja: each cue's Japanese lines (gloss.ts jaAround) when the title has a Japanese subtitle, to pick the sense with; most: the sense it picks most
-// in the title for each word (titleSenses), for the lines it does not pick in
+// in the title for each word (titleSenses), for the lines it does not pick in, and the title's names (no meaning)
 export let gloss: {lang: string; d: GlossDict; ja: WeakMap<Cue, JaAt> | null; most: Map<string, number>} | null = null;
 let glossFor: [Cue[], Cue[]] = [[], []], glossGen = 0;
 /** cues: the subtitle in `lang` (empty: no meanings, the data is dropped); ja: the Japanese one (empty: none). Again with the same cues after a
@@ -116,7 +116,7 @@ export function ensureGloss(onLoad: () => void, lang: string, cues: Cue[], ja: C
     const d = parseGloss(await gunzipText(await read(`gloss-${lang}-ja`, `${lang}-ja.tsv.gz`)), w => lang === 'zh' || lemmas.has(w));
     if (n !== glossGen) return;
     const at = ja.length ? jaAround(cues, ja) : null;
-    gloss = {lang, d, ja: at, most: at ? titleSenses(cues, d, lang, at) : new Map()};
+    gloss = {lang, d, ja: at, most: titleSenses(cues, d, lang, at)};
     onLoad();
   })().catch(e => { if (n === glossGen) glossFor = [[], []]; console.debug('ruby-captions: gloss', e); }); // no pack: no meanings
 }

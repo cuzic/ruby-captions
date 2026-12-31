@@ -74,6 +74,16 @@ test('whole title: the sense its Japanese subtitle picks most, for the lines it 
   assert.equal(titleSenses(en, d, 'en', jaAround(en, vtt('クビ', 'クビ', '火', '火', 'x'))).size, 0, 'half is not more than half');
 });
 
+test('whole title: a name (capitalised in mid-sentence, never in lower case) gets no meaning, without a Japanese subtitle too', () => {
+  const nd = parseGloss('stark\t5\ta:全くの\nwalker\t5\tn:歩行者\ngod\t5\tn:神\nfinch\t5\tn:フィンチ\n');
+  const en = vtt('This killed Stark.', 'Walker, come.', 'I met Mr. Finch.', 'Oh, my God.', 'Finch!', 'a walker', 'STARK');
+  const most = titleSenses(en, nd, 'en');
+  assert.equal(glossOf('Stark', nd, 2, 'en', undefined, most), null);
+  assert.equal(glossOf('Finch', nd, 2, 'en', undefined, most), null, 'after Mr., and so at the start of a line too');
+  assert.ok(glossOf('Walker', nd, 2, 'en', undefined, most), 'walker in lower case: a word');
+  assert.ok(glossOf('God', nd, 2, 'en', undefined, most), 'capitalised by custom');
+});
+
 test('whole title: Chinese words found without spaces', () => {
   const zd = parseGloss('东西\t1\tx:東西;x:物|モノ\n东\t1\tx:東\n');
   const zh = vtt('买东西', '这个东西', '东边');
