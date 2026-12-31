@@ -119,13 +119,13 @@ test('Japanese subtitle on screen: the sense it picks, paler the first one it do
   const P = PACKS['gloss-en-ja']!;
   stored = {packs: {[P.id]: {status: 'ready', rev: P.rev}}, [fileKey(P.id, P.files[0]!.name)]: toB64(readFileSync(P.dir + P.files[0]!.name))};
   const en = parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nShe works as a hostess.\n\n00:00:14.000 --> 00:00:15.000\nThe hostess smiled.\n');
-  const ja = parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n夜はクラブのホステス\n\n00:00:14.000 --> 00:00:15.000\n笑った\n');
+  const ja = parseVtt('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\n宿のおかみ\n\n00:00:14.000 --> 00:00:15.000\n笑った\n');
   await Kana.ensureGloss(() => {}, 'en', en, ja);
   const s: Settings = {...DEFAULTS, second: {lang: 'en', cc: false}, gloss: true, glossLevel: {en: 'b1'}};
   const gl = (i: number) => [...cueLines(en[i]!, s, null)[0]!.querySelectorAll('.gl')].map(g => [g.className, g.textContent]);
-  assert.deepEqual(gl(0), [['gl', 'ホステス']]);
-  assert.deepEqual(gl(1), [['gl unsure', '女主人']]);
+  assert.deepEqual(gl(0), [['gl', '女主人']]);
+  assert.deepEqual(gl(1), [['gl unsure', 'ホステス']]);
   await Kana.ensureGloss(() => {}, 'en', en, []);
-  assert.deepEqual(gl(1), [['gl', '女主人']], 'no Japanese subtitle: as before');
+  assert.deepEqual(gl(1), [['gl', 'ホステス']], 'no Japanese subtitle: as before');
   Kana.ensureGloss(() => {}, 'en', []);
 });

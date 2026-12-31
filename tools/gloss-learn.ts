@@ -1,8 +1,8 @@
 // The Japanese words subtitles say for a meaning pack's words, learnt from parallel subtitles: run after tools/gloss-en.ts or tools/gloss-ko.ts
 // and before tools/gloss-prior.ts, with node:
-//   node tools/gloss-learn.ts en <en-ja.json> [--hold]            OPUS OpenSubtitles en-ja pairs, JSON lines {"text": English, "output": Japanese}
-//   node tools/gloss-learn.ts ko <OpenSubtitles.ja-ko> [--hold]   the OPUS ja-ko files without .ko / .ja / .ids
-//   --hold: leave out every 10th pair (the ones a test of the pack is run on)
+//   node tools/gloss-learn.ts en <OpenSubtitles.en-ja> [--hold] [--skip <titles>]   the OPUS files without .en / .ja / .ids (or tools/opus.ts' .json)
+//   node tools/gloss-learn.ts ko <OpenSubtitles.ja-ko> [--hold] [--skip <titles>]
+//   --hold: leave out every 10th pair (the ones a test of the pack is run on); --skip: leave out these titles (tools/opus.ts)
 // The dictionaries miss how subtitles say a word (scum クズ, chip チップ, offshore 海外): a Japanese word (Intl.Segmenter's, as in the browser) is
 // learnt for a headword (lib/gloss.ts headOf) when their lines go together: in at least MIN pairs of at least TITLES titles (a name of one film
 // is not a translation; the en-ja pairs have no titles, each 1,000 lines counts as one), in PJ of the headword's lines, in PE of the word's,
@@ -19,19 +19,14 @@ registerHooks({resolve(spec, ctx, next) {
   try { return next(spec, ctx); } catch (e) { if (spec.startsWith('.')) return next(spec + '.ts', ctx); throw e; }
 }});
 const {headOf, parseGloss} = await import('../lib/gloss.ts');
+const {readPairs} = await import('./opus.ts');
 
 const MIN = 4, TITLES = 3, PJ = 0.08, PE = 0.02, PE_OWN = 0.2, LIFT = 5, LLR = 20, KEEP = 4;
 const here = (p: string) => new URL('../' + p, import.meta.url);
-const [lang, src] = process.argv.slice(2), hold = process.argv.includes('--hold');
-if ((lang !== 'en' && lang !== 'ko') || !src) throw new Error('usage: node tools/gloss-learn.ts en <en-ja.json> | ko <OpenSubtitles.ja-ko> [--hold]');
+const [lang, src] = process.argv.slice(2), hold = process.argv.includes('--hold'), skip = process.argv[process.argv.indexOf('--skip') + 1];
+if ((lang !== 'en' && lang !== 'ko') || !src) throw new Error('usage: node tools/gloss-learn.ts en <OpenSubtitles.en-ja> | ko <OpenSubtitles.ja-ko> [--hold] [--skip <titles>]');
 
-// [source line, Japanese line, title]
-const pairs: [string, string, string][] = lang === 'en'
-  ? readFileSync(src, 'utf8').split('\n').flatMap((l, i) => { try { const j = JSON.parse(l); return [[j.text, j.output, String(Math.floor(i / 1000))]]; } catch { return []; } })
-  : (() => {
-    const ja = readFileSync(src + '.ja', 'utf8').split('\n'), ids = readFileSync(src + '.ids', 'utf8').split('\n');
-    return readFileSync(src + '.ko', 'utf8').split('\n').map((k, i): [string, string, string] => [k, ja[i] ?? '', ids[i]?.split('\t')[1] ?? '']);
-  })();
+const pairs = readPairs(lang, src, process.argv.includes('--skip') ? skip : undefined); // [source line, Japanese line, title]
 const file = here(`assets/gloss/${lang}-ja.tsv.gz`), text = gunzipSync(readFileSync(file)).toString(), d = parseGloss(text);
 
 const seg = new Intl.Segmenter('ja', {granularity: 'word'});
