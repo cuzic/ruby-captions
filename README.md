@@ -1,8 +1,8 @@
 # Ruby Captions（旧 caption-gear）
 
-Netflix・Prime Video（amazon.co.jp）・Disney+（Web 版）を Chrome で見るときに、再生速度を変え、2 本目の字幕を同時に出す拡張機能。
+Netflix・Prime Video（amazon.co.jp）・Disney+・Hulu（hulu.jp）（Web 版）を Chrome で見るときに、再生速度を変え、2 本目の字幕を同時に出す拡張機能。
 
-対応サイト（`lib/sites.ts`）: Netflix（www.netflix.com）、Prime Video（www.amazon.co.jp。広告が動画に入っていても時刻を合わせる）、Disney+（www.disneyplus.com。HLS の字幕）。hulu.jp は未対応。
+対応サイト（`lib/sites.ts`）: Netflix（www.netflix.com）、Prime Video（www.amazon.co.jp。広告が動画に入っていても時刻を合わせる）、Disney+（www.disneyplus.com。HLS の字幕）、Hulu（www.hulu.jp。プレーヤーはページの中。日本語字幕が画像の作品でも、文字の VTT を読む）。
 仕様書: https://claude.ai/artifact/2YAnW5zZsVKBTYdtotz4XT
 
 ## 使い方

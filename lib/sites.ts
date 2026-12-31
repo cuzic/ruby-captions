@@ -34,7 +34,14 @@ export const DISNEY: Site = {
   cdn: /^https:\/\/[a-z0-9.-]+\.media\.dssott\.com\//,
 };
 
-export const SITES = [NETFLIX, PRIME, DISNEY];
+// Plays in the page, not over it (video.js). Its own subtitles (#vtt-overlay) are in the video's box; its Japanese one may be images.
+export const HULU: Site = {
+  name: 'Hulu', host: 'www.hulu.jp', watch: /^\/watch\/(\d+)/,
+  player: '.hulu-player', canvas: '.hulu-player-container', zoom: '.vjs-tech',
+  cdn: /^https:\/\/s3\.happyon\.jp\/uploads\//, next: 'button[name=playNextBtn]',
+};
+
+export const SITES = [NETFLIX, PRIME, DISNEY, HULU];
 export const MATCHES = SITES.map(s => `https://${s.host}/*`);
 // The site of this page; Netflix outside one (the tests, the web page).
 export const here = (): Site => SITES.find(s => s.host === globalThis.location?.hostname) ?? NETFLIX;

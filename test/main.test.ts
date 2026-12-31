@@ -1,6 +1,6 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {manifestTracks, primeTracks, VTT} from '../lib/main';
+import {huluTracks, manifestTracks, primeTracks, VTT} from '../lib/main';
 import {cleanTracks} from '../lib/source';
 
 // Field names as in a real manifest (2026-12-26); ids and URLs replaced.
@@ -62,4 +62,19 @@ test('reads tracks from Prime Video playback resources', () => {
 test("Prime: the title's length without its ads", () => {
   const m = primeTracks({timedTextUrls: {result: {subtitleUrls: []}}, vodPlaylistedPlaybackUrls: {result: {playbackUrls: {fullTitleDurationMs: 6452000}}}}, 'amzn1.dv.gti.0000');
   assert.equal(m!.span, 6452);
+});
+
+// Field names as in a real hulu.jp media answer (www.hulu.jp/api/v2/session/open/v1/merchants/hulu/medias/…, 2026-12-31); ids and URLs replaced.
+test('reads tracks from a hulu.jp media answer', () => {
+  const m = huluTracks({ref_id: '100276459', name: '100276459:第7回', tracks: [
+    {kind: 'thumbnails', label: 'thumbnail_tile0', src: 'https://tracks.streaks.jp/hulu/0000/track/1111/thumbnail.vtt', type: 'text/vtt'},
+    {id: 'e1', kind: 'subtitles', label: '英語', srclang: 'en', forced: false, src: 'https://s3.happyon.jp/uploads/aaaa.vtt?ts=1', type: 'text/vtt'},
+    {id: 'j1', kind: 'subtitles', label: '日本語', srclang: 'ja', forced: false, src: 'https://s3.happyon.jp/uploads/standard/bbbb.vtt?ts=1', type: 'text/vtt'},
+  ]});
+  assert.equal(m!.movieId, '100276459');
+  assert.deepEqual(m!.tracks[0], {id: 'e1', lang: 'en', label: '英語', cc: false, forced: false, none: false, fmt: 'vtt', urls: ['https://s3.happyon.jp/uploads/aaaa.vtt?ts=1']});
+  assert.deepEqual(m!.tracks.map(t => t.lang), ['en', 'ja']); // not the thumbnails
+  assert.equal(huluTracks({ref_id: 100276459, tracks: []}), null);
+  assert.equal(huluTracks({is_available: true}), null);
+  assert.equal(cleanTracks(m!.tracks).length, 2); // its CDN is one the content script takes
 });

@@ -1,7 +1,7 @@
 // Runs in the page (MAIN world) at document_start: asks Netflix for WebVTT subtitles
 // and hands the subtitle track list to content.ts (Netflix's manifest, Prime Video's playback resources, Disney+'s master playlist). Never changes what the site gets back.
 import {FROM_ISO, FROM_MAIN, type GapPost, type TracksPost} from './messages';
-import {DISNEY, here, NETFLIX, PRIME, videoOf} from './sites';
+import {DISNEY, here, HULU, NETFLIX, PRIME, videoOf} from './sites';
 import {hlsTracks} from './hls';
 import {nextGap} from './ads';
 
@@ -26,13 +26,15 @@ export function install() {
     if (found) window.postMessage({source: FROM_MAIN, type: 'tracks', ...found} satisfies TracksPost, location.origin);
   };
   if (site === NETFLIX) netflixHooks(post);
-  if (site === PRIME) {
+  if (site === PRIME || site === HULU) {
     const f = window.fetch;
     window.fetch = function (this: unknown, ...args: Parameters<typeof fetch>) {
       const res = f.apply(this, args);
       const url = String(args[0] instanceof Request ? args[0].url : args[0]);
-      if (url.includes('/GetVodPlaybackResources?'))
+      if (site === PRIME && url.includes('/GetVodPlaybackResources?'))
         res.then(r => r.clone().json()).then(v => post(primeTracks(v, new URL(url, location.href).searchParams.get('titleId'))), e => console.debug('ruby-captions: playback resources', e));
+      if (site === HULU && url.includes('/session/open/v1/merchants/'))
+        res.then(r => r.clone().json()).then(v => post(huluTracks(v)), e => console.debug('ruby-captions: media', e));
       return res;
     };
   }
@@ -144,6 +146,15 @@ export function primeTracks(value: Untyped, titleId: string | null): Found | nul
   const list = (k: string) => Array.isArray(t[k]) ? t[k] : [];
   const span = Number(value.vodPlaylistedPlaybackUrls?.result?.playbackUrls?.fullTitleDurationMs) / 1000 || undefined;
   return {movieId: titleId, span, tracks: [...list('subtitleUrls').map((s: Untyped) => one(s, false)), ...list('forcedNarrativeUrls').map((s: Untyped) => one(s, true))]};
+}
+
+// hulu.jp's media answer (its player is Streaks'): ref_id is the /watch/ id, the subtitles are its tracks of kind 'subtitles'
+export function huluTracks(value: Untyped): Found | null {
+  if (!value || typeof value.ref_id !== 'string' || !Array.isArray(value.tracks)) return null;
+  const subs = value.tracks.filter((t: Untyped) => t && t.kind === 'subtitles' && typeof t.src === 'string');
+  return {movieId: value.ref_id, tracks: subs.map((t: Untyped): TrackSummary => ({
+    id: String(t.id || ''), lang: String(t.srclang || ''), label: String(t.label || ''), cc: false, forced: !!t.forced, none: false, fmt: 'vtt', urls: [t.src],
+  }))};
 }
 
 // The master playlist's URL in Disney+'s playback answer (stream.sources), else null.
