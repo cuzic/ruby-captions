@@ -92,7 +92,10 @@ export function headOf(word: string, d: GlossDict, lang: string): string | undef
   // a verb is no likelier than the easier noun of its stem (때까진 때 + 까지는, not 때다 to burn)
   const ls2 = ls.filter(l => !(l.endsWith('다') && ls.includes(l.slice(0, -1)) && lv(l.slice(0, -1)) < lv(l)));
   if (word.length === 2 && word[0] === '하' && ls.includes('하다') && (d.get(word)?.level || 9) >= 5) return '하다'; // 하진 하오 하지: 하다, not 夏至 午後
-  return d.get(word)?.level ? word : ls2.sort((a, b) => rare(a) - rare(b))[0]; // a stable sort: koLemmas' order otherwise
+  const pick = d.get(word)?.level ? word : ls2.sort((a, b) => rare(a) - rare(b))[0]; // a stable sort: koLemmas' order otherwise
+  // a hard 2-syllable noun ending as a verb ends is likelier the easiest verb's form (피고 피다 + 고, not 被告; 입지 입다, not 立場; 풀긴 풀다)
+  const v = word[0] + '다';
+  return /^.[고지긴]$/u.test(word) && pick && lv(pick) >= 5 && ls2.includes(v) && lv(v) <= 1 ? v : pick;
 }
 
 const I_ROW: Record<string, string> = {う: 'い', く: 'き', ぐ: 'ぎ', す: 'し', つ: 'ち', ぬ: 'に', ぶ: 'び', む: 'み', る: 'り'};
