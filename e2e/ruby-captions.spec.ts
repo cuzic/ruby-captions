@@ -189,17 +189,16 @@ test('Indian English: retroflex t d underlined in the English kana, FACE as エ�
   expect(rs).toContain('テ:solid');
 });
 
-// settings.watch: the line now is the page's media title (a watch's music controls show it), its kana the artist; off: the page's own again
+// settings.watch: the line now is the page's media title (a watch's music controls show it), with nothing else; off: the page's own again
 test('the line now as the media title for a watch', async ({page, sw}) => {
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, watch: true}}));
   await page.goto('https://www.netflix.com/watch/80000001');
-  await page.evaluate(() => { navigator.mediaSession.metadata = new MediaMetadata({title: 'Episode 1', artwork: [{src: 'https://www.netflix.com/a.png'}]}); });
+  await page.evaluate(() => { navigator.mediaSession.metadata = new MediaMetadata({title: 'Episode 1', artist: 'Netflix', artwork: [{src: 'https://www.netflix.com/a.png'}]}); });
   await at(page, 1.5);
-  const meta = () => page.evaluate(() => { const m = navigator.mediaSession.metadata; return m && [m.title, m.artist, m.album]; });
-  // the basic words (settings.skip, 500 by default) have no kana: as written
-  await expect.poll(meta, {timeout: 20_000}).toEqual([expect.stringContaining('station'), expect.stringMatching(/going .*ㇲテイシャン/), 'Episode 1']);
+  const meta = () => page.evaluate(() => { const m = navigator.mediaSession.metadata; return m && [m.title, m.artist, m.album, m.artwork.length]; });
+  await expect.poll(meta, {timeout: 20_000}).toEqual(["I'm going to the station.", '', '', 0]); // no kana
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, watch: false}}));
-  await expect.poll(meta).toEqual(['Episode 1', '', '']);
+  await expect.poll(meta).toEqual(['Episode 1', 'Netflix', '', 1]);
 });
 
 test('portrait: lines below the video, no .sub', async ({page}) => {
