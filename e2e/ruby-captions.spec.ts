@@ -196,7 +196,7 @@ test('the line now as the media title for a watch', async ({page, sw}) => {
   await page.evaluate(() => { navigator.mediaSession.metadata = new MediaMetadata({title: 'Episode 1', artist: 'Netflix', artwork: [{src: 'https://www.netflix.com/a.png'}]}); });
   await at(page, 1.5);
   const meta = () => page.evaluate(() => { const m = navigator.mediaSession.metadata; return m && [m.title, m.artist, m.album, m.artwork.length]; });
-  await expect.poll(meta, {timeout: 20_000}).toEqual(["I'm going to", 'the station.', '', 0]); // no kana; cut in rows
+  await expect.poll(meta, {timeout: 20_000}).toEqual(["I'm going to", 'the station.', '', 1]); // no kana; cut in rows; a black artwork, not the site's icon
   await sw.evaluate(() => chrome.storage.local.set({settings: {second: {lang: 'en', cc: false}, watch: false}}));
   await expect.poll(meta).toEqual(['Episode 1', 'Netflix', '', 1]);
 });

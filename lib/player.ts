@@ -56,8 +56,9 @@ export function mediaKeys() {
 }
 
 // The line now as the page's media title (settings.watch): the phone's media controls, and a watch's music controls (Garmin's through
-// Garmin Connect) show it, a long line cut in up to three across the title, artist and album (three rows on the watch). No kana nor
-// artwork: a watch's small screen gave most of itself to the site's logo. The page's own metadata comes back when it is turned off.
+// Garmin Connect) show it, a long line cut in up to three across the title, artist and album (three rows on the watch). No kana, and a
+// black artwork: without one Chrome shows the site's icon, which a watch's small screen gave most of itself to. The page's own metadata
+// comes back when it is turned off.
 let own: MediaMetadata | null | undefined, ours: MediaMetadata | null = null;
 export function nowPlaying(box: HTMLElement | null, on: boolean) {
   if (!('mediaSession' in navigator)) return;
@@ -67,9 +68,18 @@ export function nowPlaying(box: HTMLElement | null, on: boolean) {
   const line = [...box.children].map(text).join(' ').replace(/\s+/g, ' ').trim();
   if (!line) return; // between lines: the last one stays
   const [title, artist = '', album = ''] = rows(line, Math.min(3, Math.ceil(line.length / 16)));
-  ms.metadata = ours = new MediaMetadata({title, artist, album});
+  ms.metadata = ours = new MediaMetadata({title, artist, album, artwork: [{src: black(), sizes: '96x96', type: 'image/png'}]});
   setKeys(); // Netflix takes previous / next away just after it starts playing: on a watch they are the lines'
 }
+let blackUrl = '';
+const black = () => blackUrl ||= (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, 96, 96);
+  return c.toDataURL('image/png');
+})();
 // A line cut at spaces in n rows of about the same length (a word longer than a row stays whole); no spaces (Japanese): by characters
 export function rows(line: string, n: number): string[] {
   if (n <= 1) return [line];
