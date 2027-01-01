@@ -45,15 +45,14 @@ export function act(a: string) {
 
 // Media keys: a headset's buttons, the lock screen and notification controls (where the browser shows them).
 // Set again on each play: Netflix may set its own handlers, and the last one set wins.
+const setKeys = () => {
+  const h: [MediaSessionAction, () => void][] = [['play', () => play('play')], ['pause', () => play('pause')],
+    // on a watch (settings.watch) its previous / next step through the lines (hear one again), not the episodes
+    ['previoustrack', () => act(ours ? 'prevLine' : 'prevEp')], ['nexttrack', () => act(ours ? 'nextLine' : 'nextEp')], ['seekbackward', () => act('back')], ['seekforward', () => act('fwd')]];
+  for (const [k, f] of h) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* an action this browser does not know */ }
+};
 export function mediaKeys() {
-  if (!('mediaSession' in navigator)) return;
-  const set = () => {
-    const h: [MediaSessionAction, () => void][] = [['play', () => play('play')], ['pause', () => play('pause')],
-      // on a watch (settings.watch) its previous / next step through the lines (hear one again), not the episodes
-      ['previoustrack', () => act(ours ? 'prevLine' : 'prevEp')], ['nexttrack', () => act(ours ? 'nextLine' : 'nextEp')], ['seekbackward', () => act('back')], ['seekforward', () => act('fwd')]];
-    for (const [k, f] of h) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* an action this browser does not know */ }
-  };
-  document.addEventListener('playing', set, true);
+  if ('mediaSession' in navigator) document.addEventListener('playing', setKeys, true);
 }
 
 // The line now as the page's media title (settings.watch): the phone's media controls, and a watch's music controls (Garmin's through
@@ -69,6 +68,7 @@ export function nowPlaying(box: HTMLElement | null, on: boolean) {
   if (!line) return; // between lines: the last one stays
   const [title, artist = '', album = ''] = rows(line, Math.min(3, Math.ceil(line.length / 16)));
   ms.metadata = ours = new MediaMetadata({title, artist, album});
+  setKeys(); // Netflix takes previous / next away just after it starts playing: on a watch they are the lines'
 }
 // A line cut at spaces in n rows of about the same length (a word longer than a row stays whole); no spaces (Japanese): by characters
 export function rows(line: string, n: number): string[] {
