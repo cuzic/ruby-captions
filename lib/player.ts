@@ -49,23 +49,37 @@ export function mediaKeys() {
   if (!('mediaSession' in navigator)) return;
   const set = () => {
     const h: [MediaSessionAction, () => void][] = [['play', () => play('play')], ['pause', () => play('pause')],
-      ['previoustrack', () => act('prevEp')], ['nexttrack', () => act('nextEp')], ['seekbackward', () => act('back')], ['seekforward', () => act('fwd')]];
+      // on a watch (settings.watch) its previous / next step through the lines (hear one again), not the episodes
+      ['previoustrack', () => act(ours ? 'prevLine' : 'prevEp')], ['nexttrack', () => act(ours ? 'nextLine' : 'nextEp')], ['seekbackward', () => act('back')], ['seekforward', () => act('fwd')]];
     for (const [k, f] of h) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* an action this browser does not know */ }
   };
   document.addEventListener('playing', set, true);
 }
 
 // The line now as the page's media title (settings.watch): the phone's media controls, and a watch's music controls (Garmin's through
-// Garmin Connect) show it. Nothing else (no kana, artist, album nor artwork): a watch's small screen gave most of itself to the site's
-// logo. The page's own metadata comes back when it is turned off.
+// Garmin Connect) show it, a long line cut in up to three across the title, artist and album (three rows on the watch). No kana nor
+// artwork: a watch's small screen gave most of itself to the site's logo. The page's own metadata comes back when it is turned off.
 let own: MediaMetadata | null | undefined, ours: MediaMetadata | null = null;
 export function nowPlaying(box: HTMLElement | null, on: boolean) {
   if (!('mediaSession' in navigator)) return;
   const ms = navigator.mediaSession;
   if (ms.metadata !== ours) own = ms.metadata; // the page set its own since
   if (!on || !box) { if (ours && ms.metadata === ours) ms.metadata = own ?? null; ours = null; return; }
-  const title = [...box.children].map(text).join(' ').trim();
-  if (title) ms.metadata = ours = new MediaMetadata({title}); // between lines: the last one stays
+  const line = [...box.children].map(text).join(' ').replace(/\s+/g, ' ').trim();
+  if (!line) return; // between lines: the last one stays
+  const [title, artist = '', album = ''] = rows(line, Math.min(3, Math.ceil(line.length / 16)));
+  ms.metadata = ours = new MediaMetadata({title, artist, album});
+}
+// A line cut at spaces in n rows of about the same length (a word longer than a row stays whole); no spaces (Japanese): by characters
+export function rows(line: string, n: number): string[] {
+  if (n <= 1) return [line];
+  const spaced = line.includes(' '), parts = spaced ? line.split(' ') : [...line], out: string[] = [], per = line.length / n;
+  let cur = '';
+  for (const p of parts) {
+    const next = cur ? cur + (spaced ? ' ' : '') + p : p;
+    if (cur && next.length > per && out.length < n - 1) { out.push(cur); cur = p; } else cur = next;
+  }
+  return [...out, cur];
 }
 // A line's words: not their kana, the meanings under them, nor the ナ・ウ cue
 const text = (n: Node): string => !(n instanceof Element) ? n.textContent ?? '' : n.matches('rt, .gl') ? '' : [...n.childNodes].map(text).join('');
