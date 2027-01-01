@@ -1,5 +1,6 @@
 // The overlay on Netflix's player: a shadow root with the second subtitle, the lines below, the OSD, the settings button and panel.
 import css from './overlay.css?inline';
+import formCss from './form.css?inline';
 import {cueLines, squeeze, type KanaCtx} from './render';
 import type {Settings} from './settings';
 import type {Cue} from './vtt';
@@ -28,7 +29,7 @@ export function attach(player: Element): Ui {
   host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:10'; // above Netflix's controls: only our button and panel take touches
   const root = host.attachShadow({mode: 'open'});
   const style = document.createElement('style');
-  style.textContent = css;
+  style.textContent = css + formCss;
   const spd = Object.assign(document.createElement('button'), {className: 'spd'});
   spd.setAttribute('aria-label', '画面の設定');
   const ui = {host, box: div('sub'), osd: div('osd'), spd, panel: div('panel'), tr: div('tr'), shade: div('shade')};

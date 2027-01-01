@@ -55,7 +55,7 @@ export function install() {
   // Popup asks for the current movie's languages; only what the popup needs leaves this script.
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || msg.type !== TRACKS) return;
-    sendResponse({movieId, tracks: Source.popupTracks(movieId), failed: Source.failed, listed: Source.tracksByMovie.has(movieId ?? '')} satisfies TracksReply); // Chrome ignores a returned Promise here
+    sendResponse(tracks()); // Chrome ignores a returned Promise here
   });
 
   window.addEventListener('message', e => {
@@ -138,7 +138,7 @@ function attachUi() {
   const player = document.querySelector(site.player);
   if (!player) return;
   ui = attach(player);
-  initPanel(ui, {settings: () => settings, setRate, toggleVisible, change, sync: syncSpeed});
+  initPanel(ui, {settings: () => settings, setRate, toggleVisible, change, sync: syncSpeed, tracks, reload: () => location.reload()});
   initTranscript(ui.tr, () => trKey, i => {
     const c = cues[i];
     if (c) seek({toMs: Math.round((c.start + shift()) * 1000)});
@@ -153,6 +153,7 @@ function findVideo() {
 }
 
 function onRate(e: Event) { osd(`${(e.target as HTMLVideoElement).playbackRate}×`); syncSpeed(); }
+function tracks(): TracksReply { return {movieId, tracks: Source.popupTracks(movieId), failed: Source.failed, listed: Source.tracksByMovie.has(movieId ?? '')}; }
 function osd(text: string) { if (ui) showOsd(ui, text); }
 function toggleVisible() { visible = !visible; invalidate(); syncSpeed(); }
 // saved like the popup does; storage.onChanged then applies it here and in gestures.ts

@@ -2,92 +2,12 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<title>Ruby Captions の設定</title>
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
 <h1>Ruby Captions</h1>
-<label for="second">2 本目の字幕</label>
-<select id="second"><option value="">オフ</option></select>
-<p id="note" role="status"></p>
-
-<label for="kana">英語・韓国語・ドイツ語の字幕のカナ</label>
-<select id="kana"></select>
-<div class="en"><label for="enAccent">英語の発音</label>
-<select id="enAccent"></select></div>
-<div class="en"><label for="skip">カナを付けない語</label>
-<select id="skip"></select></div>
-<label for="kanaScale">カナの大きさ <output id="kanaScaleOut"></output></label>
-<input id="kanaScale" type="range" min="50" max="250" step="10">
-<label for="lineHeight">行間 <output id="lineHeightOut"></output></label>
-<input id="lineHeight" type="range" min="50" max="150" step="5">
-<label class="check en"><input id="link" type="checkbox"> 語と語のつながり（リエゾン）をカナに出す</label>
-<label class="check en"><input id="enCasualT" type="checkbox"> くだけた発音（tree→チュィー、twenty→ㇳウェニ、button→バッン）</label>
-<label class="check gl"><input id="gloss" type="checkbox"> 難しい語の下に日本語の意味を出す（字幕の言語ごとの辞書を jsDelivr からダウンロード）</label>
-<div class="gl"><label for="glossLevel">意味を出す語のレベル（CEFR。字幕の言語ごと）</label>
-<select id="glossLevel"></select></div>
-<p class="gl pack" id="glPack"></p>
-<label class="check es"><input id="esTrill" type="checkbox"> スペイン語の巻き舌の r（rr、語頭の r など）を色で示す</label>
-<label class="check it"><input id="itVoiced" type="checkbox"> イタリア語の母音にはさまれた s をザ行（ズ）で書く（casa カザ。オフ: サ行）</label>
-<label class="check hi"><input id="hiAsp" type="checkbox"> ヒンディー語の有気音（ख घ ठ など）を色で示す</label>
-<label class="check id"><input id="idSchwa" type="checkbox"> インドネシア語の ə（弱い e）のカナに下線を付ける</label>
-<label class="check vi"><input id="viTone" type="checkbox"> ベトナム語のカナの上に声調の線を付ける</label>
-<label class="check th"><input id="thTone" type="checkbox"> タイ語のカナの上に声調の線を付ける</label>
-<label class="check ar"><input id="arThroat" type="checkbox"> アラビア語の喉の音（ع ح خ غ ق）を色で示す</label>
-<label class="check pt"><input id="ptNasal" type="checkbox"> ポルトガル語の鼻母音（アン・オンの ン、ão の ォン）を色で示す</label>
-<label class="check fr"><input id="frNasal" type="checkbox"> フランス語の鼻母音（アン・オンの ン）を色で示す</label>
-<div class="zh"><label for="zhRuby">中国語のルビ</label>
-<select id="zhRuby"></select></div>
-<label class="check zh"><input id="zhTone" type="checkbox"> 声調ごとに色を分ける（中国語の拼音・カナ）</label>
-<label class="check ja"><input id="jaAccent" type="checkbox"> 日本語の字幕に読みと高低アクセントの線を付ける（辞書 <span data-pack-size="ja-accent"></span> を jsDelivr からダウンロード）</label>
-<p class="ja pack" data-pack="ja-accent"></p>
-<label class="check ko"><input id="koSmall" type="checkbox"> 韓国語の終わりの子音を小さいカナで書く（マㇽ、ハングㇰ）</label>
-<label class="check ko"><input id="koHanja" type="checkbox"> 韓国語の漢字語を漢字で表示（学校에서。日本語字幕のある作品。辞書 <span data-pack-size="ko-hanja"></span> を jsDelivr からダウンロード）</label>
-<div class="ko"><label for="hanjaGlyph">漢字の字体</label>
-<select id="hanjaGlyph"></select></div>
-<p class="ko pack" data-pack="ko-hanja"></p>
-<label class="check en"><input id="prep" type="checkbox"> 語頭の l・r の前に口の準備（ナ行・ウ）を出す</label>
-<label class="check"><input id="rhythm" type="checkbox"> 文のリズムで濃さを変える（強い音は太く白く、弱い音は薄く。オフ: すべて同じ）</label>
-<label class="check"><input id="gestures" type="checkbox"> 画面のジェスチャ（明るさ・音量・移動・長押しで 2 倍速・2 本指で拡大と移動）</label>
-<label for="edge">縁取り</label>
-<select id="edge"></select>
-<label for="subBg">字幕の背景</label>
-<select id="subBg"></select>
-<label for="kanaColor">カナの色</label>
-<select id="kanaColor"></select>
-<label class="check"><input id="kanaBold" type="checkbox"> カナを太字にする</label>
-<label class="check"><input id="shade" type="checkbox"> 字幕の下の映像を暗くする</label>
-<label class="check"><input id="outside" type="checkbox"> 縦向きのとき、字幕を動画の上の余白に出す</label>
-<label class="check"><input id="transcript" type="checkbox"> 縦向きのとき、動画の下に前後の字幕を出す</label>
-<label for="side">横長の画面（21:10 より横長）で、動画を寄せて前後の字幕を出す位置</label>
-<select id="side"></select>
-<label for="sideWidth">横の欄の幅（画面幅の %、動画に重なってもよい） <output id="sideWidthOut"></output></label>
-<input id="sideWidth" type="range" min="20" max="60" step="5">
-<fieldset class="taps">
-  <legend>画面をタップしたときの動作（ジェスチャがオンのとき）</legend>
-  <table><tr><th></th><th>1 回</th><th>2 回</th></tr>
-  <tr><th>左</th><td><select id="tapL" aria-label="左を 1 回"></select></td><td><select id="dblL" aria-label="左を 2 回"></select></td></tr>
-  <tr><th>中央</th><td><select id="tapC" aria-label="中央を 1 回"></select></td><td><select id="dblC" aria-label="中央を 2 回"></select></td></tr>
-  <tr><th>右</th><td><select id="tapR" aria-label="右を 1 回"></select></td><td><select id="dblR" aria-label="右を 2 回"></select></td></tr></table>
-  <p class="hint">2 回の動作が「なにもしない」の場所は、1 回のタップがすぐ効きます。サイトのボタンの上のタップはサイトのままです。</p>
-</fieldset>
-<label class="check"><input id="speedButton" type="checkbox"> 画面の設定ボタンを出す（再生速度・カナ・リズムなど）</label>
-
-<fieldset>
-  <legend>2 本目の位置</legend>
-  <label><input type="radio" name="position" value="top"> 上</label>
-  <label><input type="radio" name="position" value="bottom"> 下</label>
-</fieldset>
-
-<label for="fontScale">文字の大きさ <output id="fontScaleOut"></output></label>
-<input id="fontScale" type="range" min="50" max="200" step="10">
-
-<label for="offsetMs">表示のずれ（ミリ秒、+ で遅く）</label>
-<input id="offsetMs" type="number" min="-2000" max="2000" step="100">
-
-<label for="defaultRate">既定の再生速度</label>
-<input id="defaultRate" type="number" min="0.25" max="3" step="0.05">
-
-<p class="keys">キー: <kbd>[</kbd> <kbd>]</kbd> 速度 ±0.1 / <kbd>R</kbd> 1.0 倍 / <kbd>V</kbd> 2 本目の表示切替</p>
+<main class="form"></main>
 <script type="module" src="./popup.ts"></script>
 </body>
 </html>

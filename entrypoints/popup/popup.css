@@ -1,14 +1,6 @@
-body{width:18rem;margin:0;padding:.8rem;font:14px system-ui,sans-serif}
-h1{font-size:1rem;margin:0 0 .6rem}
-label,legend{display:block;margin-top:.6rem}
-fieldset{border:0;padding:0;margin:0}
-fieldset label{display:inline;margin-right:1rem}
-select,input[type=number],input[type=range]{width:100%;box-sizing:border-box}
-#note{margin:.3rem 0 0;color:#b45309;font-size:.85rem}
-#note:empty{display:none}
-.taps table{width:100%;border-collapse:collapse}.taps th{font-weight:normal;text-align:left;padding-right:.3rem}.taps td{width:45%}
-.pack{margin:.3rem 0 0;font-size:.85rem}.pack button{font-size:.8rem}
-.hint{margin:.3rem 0 0;font-size:.8rem;color:#666}
-[hidden]{display:none!important}
-.keys{margin-top:.9rem;color:#555;font-size:.8rem}
-@media (prefers-color-scheme:dark){body{background:#1c1b22;color:#eee}.keys{color:#aaa}#note{color:#fbbf24}}
+@import '../../lib/form.css';
+:root{--fg:#1c1b22;--sub:#555;--chip:#e7e7ea;--line:#ddd}
+@media (prefers-color-scheme:dark){:root{--fg:#eee;--sub:#aaa;--chip:#3a3a3a;--line:#444}body{background:#1c1b22}}
+body{width:22rem;margin:0;padding:.8rem;font:14px system-ui,sans-serif;color:var(--fg)}
+h1{font-size:1.1rem;margin:0}
+.form section:first-child{border-top:0}

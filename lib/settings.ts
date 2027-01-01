@@ -6,12 +6,13 @@ const TAP = [['controls', '操作ボタン', 'サイトの操作ボタンを出�
   ['fwd', '+10 秒', '10 秒進む'], ['prevLine', '前の行', '前の字幕の行へ'], ['nextLine', '次の行', '次の字幕の行へ'],
   ['prevEp', '前の話', '前のエピソード'], ['nextEp', '次の話', '次のエピソード'], ['none', 'なし', 'なにもしない']] as const;
 
-// The settings picked from a list: [value, label on the player's panel, label in the popup]. Both UIs are built from these.
+// The settings picked from a list: [value, short label (the settings form's buttons), long label (a list's options)]. The settings form (form.ts) is built from these.
 export const CHOICES = {
   kana: [['kana', 'カナ', 'カナ（英語は三省堂式）'], ['ipa', 'IPA', '詳しい読みは IPA で（発音記号。英語・ドイツ語・スペイン語・フランス語・イタリア語・ポルトガル語・インドネシア語・ヒンディー語・アラビア語・ベトナム語・タイ語）'], ['off', 'なし', '付けない']],
   enAccent: [['us', 'アメリカ', 'アメリカ英語（既定）'], ['uk', 'イギリス', 'イギリス英語（RP）'], ['au', 'オーストラリア', 'オーストラリア英語（General Australian）'], ['in', 'インド', 'インド英語（General Indian English）']],
   skip: [[0, '全部に付ける', 'なし（全部に付ける）'], [1, '弱い語', '弱く読む語（the, a, to など）'], [500, '+基本 500', '弱く読む語＋基本語 500'],
     [1000, '+基本 1000', '弱く読む語＋基本語 1000'], [2000, '+基本 2000', '弱く読む語＋基本語 2000']],
+  position: [['top', '上', '上'], ['bottom', '下', '下']], // the second subtitle's
   zhRuby: [['pinyin', '拼音', '拼音'], ['kana', 'カナ', 'カナ']],
   below: [['lines', '前後の行', '前後の行'], ['pair', '日本語つき', '日本語つき'], ['big', '今の行を大きく', '今の行を大きく']],
   edge: [['stroke', 'くっきり', 'くっきり（黒い線）'], ['shadow', 'ぼかし', 'ぼかし（影）']],

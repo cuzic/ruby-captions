@@ -211,6 +211,9 @@ test('panel opens, closes and saves a choice', async ({page, sw}) => {
   await pointer(page, 'button[data-c=enAccent][data-v=in]');
   await expect.poll(() => stored(sw).then(s => s.enAccent)).toBe('in');
   expect(await inShadow(page, 'button[data-c=enAccent][data-v=au]')).toBeTruthy();
+  // the second subtitle is picked here too, without reloading (the same form as the popup's)
+  await pointer(page, 'button[data-c=second][data-v=""]');
+  await expect.poll(() => stored(sw).then(s => s.second)).toBeNull();
   await pointer(page, 'button[data-close]');
   expect((await inShadow(page, '.panel'))!.cls).not.toContain('on');
 });
@@ -528,7 +531,7 @@ test('Korean meanings: under a hard word once its pack is there, with kana or wi
   await expect.poll(() => inShadow(page, '.sub').then(e => e?.text)).toBe('사기 당했어遭う?');
 });
 
-// The pack's line in the popup: the checkbox downloads the pack; a failure offers a retry; the pack can be deleted (turning the feature off keeps it).
+// The pack's line in the popup: the toggle downloads the pack; a failure offers a retry; the pack can be deleted (turning the feature off keeps it).
 test('language pack line in the popup: download, failure and retry, delete', async ({context, sw}) => {
   test.skip(built, 'the pack is built in: nothing to download');
   let fail = true;
@@ -540,12 +543,12 @@ test('language pack line in the popup: download, failure and retry, delete', asy
   await expect(status).toHaveText('辞書（1.3 MB）は入っていません');
   await expect(line.getByRole('button')).toBeHidden(); // off: nothing to offer
   await expect(line.getByRole('link', {name: '出典'})).toHaveAttribute('href', '/licenses/ko.txt');
-  await popup.locator('#koHanja').check();
+  await popup.locator('button[data-t=koHanja]').click();
   await expect(status).toHaveText('ダウンロードできませんでした');
   fail = false;
   await line.getByRole('button', {name: '再試行'}).click();
   await expect(status).toHaveText('辞書は準備できています');
-  await popup.locator('#koHanja').uncheck();
+  await popup.locator('button[data-t=koHanja]').click();
   await expect(status).toHaveText('辞書は準備できています');
   await line.getByRole('button', {name: '辞書を削除'}).click();
   await expect(status).toHaveText('辞書（1.3 MB）は入っていません');

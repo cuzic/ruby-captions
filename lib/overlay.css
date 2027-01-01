@@ -69,7 +69,7 @@ ruby>.b{display:inline-block} /* Chrome spreads a base under a wider rt and pull
   opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 .spd.on{opacity:1;visibility:visible}
 .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94%,32em);max-height:92cqh;overflow-y:auto;box-sizing:border-box;
-  padding:.6em .9em .8em;border-radius:.7em;background:rgba(18,18,18,.95);color:#fff;pointer-events:auto;
+  padding:.6em .9em .8em;border-radius:.7em;background:rgba(18,18,18,.95);pointer-events:auto;
   font:calc(max(var(--vh), 55cqh) * .032) system-ui,sans-serif;display:none;overscroll-behavior:contain}
 .panel.on{display:block}
 .panel [hidden]{display:none!important}
@@ -98,11 +98,6 @@ ruby>.b{display:inline-block} /* Chrome spreads a base under a wider rt and pull
 .tr.big .cue{font-size:1.5em;filter:none}
 .tr .ja{font-size:.75em;line-height:1.4;color:#ddd}
 .tr.k .cue{line-height:calc((1.4 + 1.5 * var(--kscale, 1)) * var(--lh, 1))}
-.panel h3{font-size:1em;font-weight:600;margin:.7em 0 .35em;color:#bbb}
-.panel .row{display:flex;flex-wrap:wrap;gap:.4em}
-.panel button{font:inherit;min-width:3.4em;min-height:2.3em;padding:0 .8em;border:0;border-radius:1.15em;background:#3a3a3a;color:#fff}
-.panel button.cur,.panel button[aria-pressed=true]{background:#e50914}
-.panel input{display:block;width:100%;margin:.5em 0 0;accent-color:#e50914}
-.panel .pack{margin:.4em 0 0;color:#bbb}.panel .pack button{margin-left:.4em}
+.panel{--fg:#fff;--sub:#bbb;--chip:#3a3a3a;--line:#444}
 .panel .head{display:flex;justify-content:space-between;align-items:center}
 .panel .head b{font-size:1.1em}
