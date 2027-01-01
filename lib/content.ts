@@ -2,7 +2,7 @@
 import {FROM_MAIN, TRACKS, type TracksReply} from './messages';
 import {attach, showLines, showOsd, styleBox, type Ui} from './overlay';
 import {initPanel, showSpd, syncPanel} from './panel';
-import {mediaKeys, seek, setLineStep, setOsd} from './player';
+import {mediaKeys, nowPlaying, seek, setLineStep, setOsd} from './player';
 import * as Settings from './settings';
 import * as Source from './source';
 import * as Kana from './kana';
@@ -106,6 +106,7 @@ function apply(s: Settings.Settings) {
   const old = settings.second;
   settings = s;
   if (ui) styleBox(ui, s);
+  if (!s.watch) nowPlaying(null, false); // the page's own title back
   invalidate(); // kana mode or cue may have changed
   ensureDict();
   syncSpeed();
@@ -127,7 +128,7 @@ function tick() {
   const t = video.currentTime - shift();
   const now = visible ? activeCues(cues, t) : [];
   const key = now.map(c => c.start).join();
-  if (key !== shown) { shown = key; trKey = null; showLines(ui, now, settings, kanaCtx()); }
+  if (key !== shown) { shown = key; trKey = null; showLines(ui, now, settings, kanaCtx()); nowPlaying(ui.box, settings.watch); }
   if (settings.transcript && cues.length) {
     const i = Math.max(0, cues.findLastIndex(c => c.start <= t));
     if (i !== trKey) { trKey = i; renderTranscript(ui.tr, cues, i, now, jaCues, settings, kanaCtx()); }

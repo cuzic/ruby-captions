@@ -49,6 +49,7 @@ export const FORM_HTML = `
 <section><h2>画面の配置</h2>
   ${h('縦向き')}<div class="row">${toggle('transcript', '動画の下に前後の字幕')}${toggle('outside', '字幕を動画の上の余白に')}</div>
   ${h('動画の下の欄')}${choice('below')}
+  ${h('腕時計')}<div class="row">${toggle('watch', '今の字幕を腕時計に（メディアの曲名に載せる。Garmin などの音楽の操作に出る）')}</div>
   ${h('横長の画面（21:10 より横長）で前後の字幕を出す位置')}${choice('side')}
   ${slider('sideWidth', '横の欄の幅（画面幅。動画に重なってもよい）', 20, 60, 5, '%')}</section>
 <section><h2>操作</h2>

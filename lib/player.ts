@@ -55,6 +55,25 @@ export function mediaKeys() {
   document.addEventListener('playing', set, true);
 }
 
+// The line now as the page's media title, its kana as the artist (settings.watch): the phone's media controls, and a watch's music
+// controls (Garmin's through Garmin Connect) show them. The page's own metadata comes back when it is turned off.
+let own: MediaMetadata | null | undefined, ours: MediaMetadata | null = null;
+export function nowPlaying(box: HTMLElement | null, on: boolean) {
+  if (!('mediaSession' in navigator)) return;
+  const ms = navigator.mediaSession;
+  if (ms.metadata !== ours) own = ms.metadata; // the page set its own since
+  if (!on || !box) { if (ours && ms.metadata === ours) ms.metadata = own ?? null; ours = null; return; }
+  const lines = [...box.children], title = lines.map(l => text(l, false)).join(' ').trim();
+  if (!title) return; // between lines: the last one stays
+  const artist = box.querySelector('rt') ? lines.map(l => text(l, true)).join(' ').trim() : '';
+  ms.metadata = ours = new MediaMetadata({title, artist, album: own?.title ?? '', artwork: own ? [...own.artwork] : []});
+}
+// A line's text: its words (reading false), or their kana where they have it (true); not the meanings under them, nor the ナ・ウ cue
+const text = (n: Node, reading: boolean): string => !(n instanceof Element) ? n.textContent ?? ''
+  : n.matches('.gl, .prep') ? '' : n.tagName === 'RT' ? (reading ? [...n.childNodes].map(c => text(c, true)).join('') : '')
+  : n.tagName === 'RUBY' && reading ? [...n.querySelectorAll(':scope > rt')].map(c => text(c, true)).join('')
+  : [...n.childNodes].map(c => text(c, reading)).join('');
+
 // The short text over the video (speed, levels); content.ts shows it once its overlay is up.
 let show: ((text: string) => void) | null = null;
 export const setOsd = (f: (text: string) => void) => { show = f; };
