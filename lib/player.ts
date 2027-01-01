@@ -71,7 +71,7 @@ export function nowPlaying(box: HTMLElement | null, on: boolean) {
 // A line's text: its words (reading false), or their kana where they have it (true); not the meanings under them, nor the ナ・ウ cue
 const text = (n: Node, reading: boolean): string => !(n instanceof Element) ? n.textContent ?? ''
   : n.matches('.gl, .prep') ? '' : n.tagName === 'RT' ? (reading ? [...n.childNodes].map(c => text(c, true)).join('') : '')
-  : n.tagName === 'RUBY' && reading ? [...n.querySelectorAll(':scope > rt')].map(c => text(c, true)).join('')
+  : n.tagName === 'RUBY' && reading ? [...n.querySelectorAll(':scope > rt')].map(c => text(c, true)).join('') || text(n, false) // a word without kana (a basic one): as written
   : [...n.childNodes].map(c => text(c, reading)).join('');
 
 // The short text over the video (speed, levels); content.ts shows it once its overlay is up.
