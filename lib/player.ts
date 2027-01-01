@@ -45,54 +45,15 @@ export function act(a: string) {
 
 // Media keys: a headset's buttons, the lock screen and notification controls (where the browser shows them).
 // Set again on each play: Netflix may set its own handlers, and the last one set wins.
-const setKeys = () => {
-  const h: [MediaSessionAction, () => void][] = [['play', () => play('play')], ['pause', () => play('pause')],
-    // on a watch (settings.watch) its previous / next step through the lines (hear one again), not the episodes
-    ['previoustrack', () => act(ours ? 'prevLine' : 'prevEp')], ['nexttrack', () => act(ours ? 'nextLine' : 'nextEp')], ['seekbackward', () => act('back')], ['seekforward', () => act('fwd')]];
-  for (const [k, f] of h) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* an action this browser does not know */ }
-};
 export function mediaKeys() {
-  if ('mediaSession' in navigator) document.addEventListener('playing', setKeys, true);
-}
-
-// The line now as the page's media title (settings.watch): the phone's media controls, and a watch's music controls (Garmin's through
-// Garmin Connect) show it, a long line cut in up to three across the title, artist and album (three rows on the watch). No kana, and a
-// black artwork: without one Chrome shows the site's icon, which a watch's small screen gave most of itself to. The page's own metadata
-// comes back when it is turned off.
-let own: MediaMetadata | null | undefined, ours: MediaMetadata | null = null;
-export function nowPlaying(box: HTMLElement | null, on: boolean) {
   if (!('mediaSession' in navigator)) return;
-  const ms = navigator.mediaSession;
-  if (ms.metadata !== ours) own = ms.metadata; // the page set its own since
-  if (!on || !box) { if (ours && ms.metadata === ours) ms.metadata = own ?? null; ours = null; return; }
-  const line = [...box.children].map(text).join(' ').replace(/\s+/g, ' ').trim();
-  if (!line) return; // between lines: the last one stays
-  const [title, artist = '', album = ''] = rows(line, Math.min(3, Math.ceil(line.length / 16)));
-  ms.metadata = ours = new MediaMetadata({title, artist, album, artwork: [{src: black(), sizes: '96x96', type: 'image/png'}]});
-  setKeys(); // Netflix takes previous / next away just after it starts playing: on a watch they are the lines'
+  const set = () => {
+    const h: [MediaSessionAction, () => void][] = [['play', () => play('play')], ['pause', () => play('pause')],
+      ['previoustrack', () => act('prevEp')], ['nexttrack', () => act('nextEp')], ['seekbackward', () => act('back')], ['seekforward', () => act('fwd')]];
+    for (const [k, f] of h) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* an action this browser does not know */ }
+  };
+  document.addEventListener('playing', set, true);
 }
-let blackUrl = '';
-const black = () => blackUrl ||= (() => {
-  const c = document.createElement('canvas');
-  c.width = c.height = 96;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#000';
-  g.fillRect(0, 0, 96, 96);
-  return c.toDataURL('image/png');
-})();
-// A line cut at spaces in n rows of about the same length (a word longer than a row stays whole); no spaces (Japanese): by characters
-export function rows(line: string, n: number): string[] {
-  if (n <= 1) return [line];
-  const spaced = line.includes(' '), parts = spaced ? line.split(' ') : [...line], out: string[] = [], per = line.length / n;
-  let cur = '';
-  for (const p of parts) {
-    const next = cur ? cur + (spaced ? ' ' : '') + p : p;
-    if (cur && next.length > per && out.length < n - 1) { out.push(cur); cur = p; } else cur = next;
-  }
-  return [...out, cur];
-}
-// A line's words: not their kana, the meanings under them, nor the ナ・ウ cue
-const text = (n: Node): string => !(n instanceof Element) ? n.textContent ?? '' : n.matches('rt, .gl') ? '' : [...n.childNodes].map(text).join('');
 
 // The short text over the video (speed, levels); content.ts shows it once its overlay is up.
 let show: ((text: string) => void) | null = null;

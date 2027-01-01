@@ -41,12 +41,12 @@ export interface Settings {
   second: Second | null; position: 'top' | 'bottom'; fontScale: number; offsetMs: number; defaultRate: number;
   kana: Of<'kana'>; kanaScale: number; prep: boolean; rhythm: boolean; gestures: boolean; transcript: boolean;
   below: Of<'below'>; side: Of<'side'>; sideWidth: number; speedButton: boolean; edge: Of<'edge'>; subBg: Of<'subBg'>;
-  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; watch: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; enCasualT: boolean; enAccent: Of<'enAccent'>; koSmall: boolean; koHanja: boolean; hanjaGlyph: Of<'hanjaGlyph'>; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; jaAccent: boolean; gloss: boolean; glossLevel: Partial<Record<string, Of<'glossLevel'>>>; lineHeight: number;
+  kanaColor: Of<'kanaColor'>; kanaBold: boolean; shade: boolean; skip: Of<'skip'>; outside: boolean; link: boolean; enCasualT: boolean; enAccent: Of<'enAccent'>; koSmall: boolean; koHanja: boolean; hanjaGlyph: Of<'hanjaGlyph'>; esTrill: boolean; frNasal: boolean; ptNasal: boolean; hiAsp: boolean; idSchwa: boolean; viTone: boolean; thTone: boolean; arThroat: boolean; itVoiced: boolean; zhTone: boolean; zhRuby: Of<'zhRuby'>; jaAccent: boolean; gloss: boolean; glossLevel: Partial<Record<string, Of<'glossLevel'>>>; lineHeight: number;
   tapL: Of<'tapL'>; tapC: Of<'tapC'>; tapR: Of<'tapR'>; dblL: Of<'dblL'>; dblC: Of<'dblC'>; dblR: Of<'dblR'>;
 }
 
 export const DEFAULTS: Settings = {second: null, position: 'top', fontScale: 100, offsetMs: 0, defaultRate: 1, kana: 'kana', kanaScale: 100, prep: true, rhythm: true, gestures: true, speedButton: true, transcript: true,
-  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, watch: false, outside: false, skip: 500, link: true, enCasualT: true, enAccent: 'us', below: 'lines', side: 'right', sideWidth: 40, koSmall: false, koHanja: false, hanjaGlyph: 'jp', esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', jaAccent: false, gloss: false, glossLevel: {}, lineHeight: 80,
+  edge: 'stroke', subBg: 'none', kanaColor: 'yellow', kanaBold: false, shade: false, outside: false, skip: 500, link: true, enCasualT: true, enAccent: 'us', below: 'lines', side: 'right', sideWidth: 40, koSmall: false, koHanja: false, hanjaGlyph: 'jp', esTrill: true, frNasal: true, ptNasal: true, hiAsp: true, idSchwa: true, viTone: true, thTone: true, arThroat: true, itVoiced: true, zhTone: true, zhRuby: 'pinyin', jaAccent: false, gloss: false, glossLevel: {}, lineHeight: 80,
   tapL: 'controls', tapC: 'toggle', tapR: 'controls', dblL: 'back', dblC: 'none', dblR: 'fwd'};
 const pick = <T>(v: unknown, ok: readonly T[], d: T): T => ok.includes(v as T) ? v as T : d;
 
@@ -81,7 +81,6 @@ export function clean(raw: unknown): Settings {
     kanaColor: pick(s.kanaColor, values('kanaColor'), DEFAULTS.kanaColor),
     kanaBold: s.kanaBold === true,
     shade: s.shade === true, // darken the video under the subtitles
-    watch: s.watch === true, // the line now as the media's title (player.ts nowPlaying): a watch's music controls show it
     skip: pick(s.skip, values('skip'), DEFAULTS.skip), // no ruby: 0 none, 1 weak words, N weak words + the N most basic words
     outside: s.outside === true, // portrait: subtitles in the black band above the video
     link: s.link !== false, // liaison across words in the kana
